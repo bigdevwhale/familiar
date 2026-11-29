@@ -118,8 +118,11 @@ class VillageProvider : ContentProvider() {
     companion object {
         const val VERSION = 2
         const val HUB = "app.lingvale"
-        /** SHA-256 of Lingvale's release certificate. */
-        private val HUB_CERTS = listOf(hex("CEF40A1786896D829CFA53115693AC9A53FC0349EAB84BAF64EFA648592D1ABF"))
+        /** SHA-256 of Lingvale's certificates: our release key (GitHub) and the key Google Play signs it with. */
+        private val HUB_CERTS = listOf(
+            hex("CEF40A1786896D829CFA53115693AC9A53FC0349EAB84BAF64EFA648592D1ABF"),
+            hex("6C264B7D86407B8DD761F54A065D5EE47815209358E9A7D448737E0AE1535752"),
+        )
         private val ART = Regex("""(pet|egg|item|find)_[a-z0-9_]+|[a-z]+_bg""")
         private fun hex(s: String) = ByteArray(s.length / 2) { s.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
         private fun color(c: Long) = "#%06X".format(c and 0xFFFFFF)
