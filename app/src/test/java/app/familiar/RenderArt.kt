@@ -192,7 +192,7 @@ class RenderArt {
     }
 
     @Test
-    fun newcomers() = sheet("newcomers", newcomers.map { sp -> Stage.entries.map { Sprites.frame(look(sp, it), 0) } + listOf(Sprites.frame(look(sp, Stage.ADULT).copy(shiny = true), 0)) }, scale = 4)
+    fun newcomers() = sheet("newcomers", newcomers.map { sp -> Stage.entries.map { Sprites.frame(look(sp, it), 0) } }, scale = 4)
 
     @Test
     fun forms() = sheet("forms", Species.entries.map { sp -> app.familiar.domain.Form.entries.map { Sprites.frame(look(sp, Stage.ADULT).copy(form = it), 2) } }, scale = 2)
@@ -281,14 +281,14 @@ class RenderArt {
         Mood.entries.map { Sprites.frame(look(sp, Stage.ADULT, it), 1) } + listOf(Sprites.frame(look(sp, Stage.ADULT, stone = 0.45f), 1), Sprites.frame(look(sp, Stage.ADULT, stone = 1f), 1))
     }, scale = 2)
 
-    /** Every grown familiar's eyes: open, blinking, asleep, stroked, suspicious; then shiny and in a form. */
+    /** Every grown familiar's eyes: open, blinking, asleep, stroked, suspicious; then in a form. */
     @Test
     fun eyes() = sheet("eyes", Species.entries.map { sp ->
         val a = look(sp, Stage.ADULT)
         listOf(
             Sprites.frame(a, 0), Sprites.frame(a, (Sprites.BEATS - 2) * Sprites.STEP), Sprites.frame(a.copy(sleeping = true), 0),
             Sprites.frame(a.copy(happy = true), 0), Sprites.frame(a.copy(mood = Mood.SUSPICIOUS), 0),
-            Sprites.frame(a.copy(shiny = true), 0), Sprites.frame(a.copy(form = app.familiar.domain.Form.entries[1]), 0),
+            Sprites.frame(a.copy(form = app.familiar.domain.Form.entries[1]), 0),
             Sprites.frame(look(sp, Stage.BABY).copy(sleeping = true), 0), Sprites.frame(look(sp, Stage.ANCIENT).copy(happy = true), 0),
         )
     }, scale = 3)
@@ -323,10 +323,6 @@ class RenderArt {
         }
     }, scale = 1)
 
-    /** Every familiar at every stage in its rare colouring. */
-    @Test
-    fun shinies() = sheet("shinies", Species.entries.map { sp -> Stage.entries.drop(1).map { Sprites.frame(look(sp, it).copy(shiny = true), 0) } + listOf(Sprites.frame(look(sp, Stage.ADULT), 0)) }, scale = 3)
-
     /**
      * Frames for a review of everything, every frame of the idle loop: each familiar (a row) as an egg, at every
      * stage, in each grown form, asleep, stroked and in its rare colouring. art/review/fNN.png; tools/review.py makes the GIF.
@@ -342,7 +338,6 @@ class RenderArt {
                 listOf(
                     Sprites.frame(grown.copy(sleeping = true), f),
                     Sprites.frame(grown.copy(happy = true), f),
-                    Sprites.frame(grown.copy(shiny = true), f),
                 )
         }, scale = 2)
     }
@@ -360,13 +355,13 @@ class RenderArt {
         val a = setOf(app.familiar.domain.Item.WINDOW_MOON, app.familiar.domain.Item.BOOKSHELF, app.familiar.domain.Item.BANNER, app.familiar.domain.Item.LANTERN,
             app.familiar.domain.Item.RUG_RED, app.familiar.domain.Item.CAULDRON, app.familiar.domain.Item.MANDRAKE, app.familiar.domain.Item.CANDLES)
         val b = all.toSet() - a
-        fun withFox(room: Px, shiny: Boolean): Px {
-            val fox = Sprites.frame(look(Species.KITSUNE, Stage.ADULT).copy(shiny = shiny), 0)
+        fun withFox(room: Px): Px {
+            val fox = Sprites.frame(look(Species.KITSUNE, Stage.ADULT), 0)
             room.blit(fox, (app.familiar.ui.pix.Room.W - fox.w) / 2, app.familiar.ui.pix.Room.FLOOR_Y - fox.h + 3)
             return room
         }
         val rows = listOf(
-            listOf(withFox(app.familiar.ui.pix.Room.scene(a, tails, true, 0), false), withFox(app.familiar.ui.pix.Room.scene(b, tails, false, 1), true), app.familiar.ui.pix.Room.scene(emptySet(), tails, true, 0)),
+            listOf(withFox(app.familiar.ui.pix.Room.scene(a, tails, true, 0)), withFox(app.familiar.ui.pix.Room.scene(b, tails, false, 1)), app.familiar.ui.pix.Room.scene(emptySet(), tails, true, 0)),
         )
         val cw = app.familiar.ui.pix.Room.W * 4
         val bmp = Bitmap.createBitmap(cw * 3, app.familiar.ui.pix.Room.H * 4, Bitmap.Config.ARGB_8888)
@@ -390,10 +385,6 @@ class RenderArt {
             File(out, "visit_$lang.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
     }
-
-    @Test
-    fun shiny() = sheet("shiny", Species.entries.chunked(4).map { row -> row.map { Sprites.frame(look(it, Stage.ADULT).copy(shiny = true), 0) } } +
-        listOf(listOf(Sprites.frame(look(Species.KITSUNE, Stage.ADULT).copy(happy = true), 0), Sprites.frame(look(Species.KITSUNE, Stage.ADULT).copy(sleeping = true), 3), app.familiar.ui.pix.Scenes.gramophone(1), Sprites.frame(look(Species.MIMIC, Stage.ADULT).copy(sleeping = true), 5))), scale = 4)
 
     /** The launcher icon: a kitsune with three tails, pixel for pixel, on the night-violet ground. */
     @Test

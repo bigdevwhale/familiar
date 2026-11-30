@@ -89,6 +89,18 @@ fun speciesRes(sp: Species): Int = (
         Species.RAVEN -> R.string.sp_raven
         Species.SPHINX -> R.string.sp_sphinx
         Species.OWLET -> R.string.sp_owlet
+        Species.WISP -> R.string.sp_wisp
+        Species.LOVEBIRDS -> R.string.sp_lovebirds
+        Species.FERRET -> R.string.sp_ferret
+        Species.KRAKEN -> R.string.sp_kraken
+        Species.HARE -> R.string.sp_hare
+        Species.SLOTH -> R.string.sp_sloth
+        Species.TOAD -> R.string.sp_toad
+        Species.MOUSE -> R.string.sp_mouse
+        Species.RACCOON -> R.string.sp_raccoon
+        Species.MYNA -> R.string.sp_myna
+        Species.YETI -> R.string.sp_yeti
+        Species.TORTOISE -> R.string.sp_tortoise
     }
 )
 
@@ -118,6 +130,18 @@ fun speciesLore(sp: Species): String = stringResource(
         Species.RAVEN -> R.string.lore_raven
         Species.SPHINX -> R.string.lore_sphinx
         Species.OWLET -> R.string.lore_owlet
+        Species.WISP -> R.string.lore_wisp
+        Species.LOVEBIRDS -> R.string.lore_lovebirds
+        Species.FERRET -> R.string.lore_ferret
+        Species.KRAKEN -> R.string.lore_kraken
+        Species.HARE -> R.string.lore_hare
+        Species.SLOTH -> R.string.lore_sloth
+        Species.TOAD -> R.string.lore_toad
+        Species.MOUSE -> R.string.lore_mouse
+        Species.RACCOON -> R.string.lore_raccoon
+        Species.MYNA -> R.string.lore_myna
+        Species.YETI -> R.string.lore_yeti
+        Species.TORTOISE -> R.string.lore_tortoise
     }
 )
 
@@ -148,6 +172,18 @@ fun speciesLoves(sp: Species): String = stringResource(
         Species.RAVEN -> R.string.loves_raven
         Species.SPHINX -> R.string.loves_sphinx
         Species.OWLET -> R.string.loves_owlet
+        Species.WISP -> R.string.loves_wisp
+        Species.LOVEBIRDS -> R.string.loves_lovebirds
+        Species.FERRET -> R.string.loves_ferret
+        Species.KRAKEN -> R.string.loves_kraken
+        Species.HARE -> R.string.loves_hare
+        Species.SLOTH -> R.string.loves_sloth
+        Species.TOAD -> R.string.loves_toad
+        Species.MOUSE -> R.string.loves_mouse
+        Species.RACCOON -> R.string.loves_raccoon
+        Species.MYNA -> R.string.loves_myna
+        Species.YETI -> R.string.loves_yeti
+        Species.TORTOISE -> R.string.loves_tortoise
     }
 )
 
@@ -174,6 +210,18 @@ fun speciesHow(sp: Species): String = when (sp) {
     Species.RAVEN -> pluralStringResource(R.plurals.how_raven, Unlocks.RAVEN_QUOTES, Unlocks.RAVEN_QUOTES)
     Species.SPHINX -> pluralStringResource(R.plurals.how_sphinx, Unlocks.SPHINX_BOOKS, Unlocks.SPHINX_BOOKS)
     Species.OWLET -> stringResource(R.string.how_owlet)
+    Species.WISP -> pluralStringResource(R.plurals.how_wisp, Unlocks.GENRE_BOOKS, Unlocks.GENRE_BOOKS)
+    Species.LOVEBIRDS -> pluralStringResource(R.plurals.how_lovebirds, Unlocks.GENRE_BOOKS, Unlocks.GENRE_BOOKS)
+    Species.FERRET -> pluralStringResource(R.plurals.how_ferret, Unlocks.GENRE_BOOKS, Unlocks.GENRE_BOOKS)
+    Species.KRAKEN -> pluralStringResource(R.plurals.how_kraken, Unlocks.GENRE_BOOKS, Unlocks.GENRE_BOOKS)
+    Species.HARE -> stringResource(R.string.how_hare, Unlocks.HARE_PAGES)
+    Species.SLOTH -> pluralStringResource(R.plurals.how_sloth, Unlocks.SLOTH_WEEKENDS, Unlocks.SLOTH_WEEKENDS)
+    Species.TOAD -> stringResource(R.string.how_toad)
+    Species.MOUSE -> pluralStringResource(R.plurals.how_mouse, Unlocks.MOUSE_NOTES, Unlocks.MOUSE_NOTES)
+    Species.RACCOON -> pluralStringResource(R.plurals.how_raccoon, Unlocks.RACCOON_BOOKS, Unlocks.RACCOON_BOOKS)
+    Species.MYNA -> stringResource(R.string.how_myna)
+    Species.YETI -> pluralStringResource(R.plurals.how_yeti, Unlocks.YETI_DAYS, Unlocks.YETI_DAYS)
+    Species.TORTOISE -> stringResource(R.string.how_tortoise)
     else -> pluralStringResource(R.plurals.how_starter, Unlocks.STARTERS_BOOKS, Unlocks.STARTERS_BOOKS)
 }
 
@@ -446,7 +494,7 @@ fun timeShort(t: Long): String = DateTimeFormatter.ofLocalizedTime(FormatStyle.S
 
 /** The look of a familiar from what's been read so far. */
 fun lookOf(
-    sp: Species, mana: Int, s: Stats, activeOne: Boolean, sleeping: Boolean = false, chew: Boolean = false, shiny: Boolean = false,
+    sp: Species, mana: Int, s: Stats, activeOne: Boolean, sleeping: Boolean = false, chew: Boolean = false,
     form: Form = Form.NONE, season: Season = Season.NONE, trait: Trait? = null,
 ): Look {
     val stage = Stage.of(mana)
@@ -463,7 +511,6 @@ fun lookOf(
         sleeping = sleeping,
         chew = chew,
         hatch = if (stage == Stage.EGG) (mana / Stage.BABY.from.toFloat()).coerceIn(0f, 1f) else 0f,
-        shiny = shiny && stage != Stage.EGG,
         blooms = s.mornings,
         wisps = s.spooky,
         patches = s.ownFinished.map { it.argb.toInt() },

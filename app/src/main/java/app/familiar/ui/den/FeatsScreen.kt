@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,16 +61,31 @@ fun featGroupName(g: FeatGroup): String = stringResource(
     }
 )
 
-/** The book of achievements: every medal, page by page, the earned ones in their metal. */
+/**
+ * The book of achievements: every medal, page by page, the earned ones in their metal.
+ * With [focus], it opens on that medal: scrolled to it, its card shown (#90).
+ */
 @Composable
-fun FeatsScreen(data: FamiliarData, go: Go) {
+fun FeatsScreen(data: FamiliarData, go: Go, focus: String = "") {
     val l = locale()
     val earned = data.earned
-    var open by remember { mutableStateOf<Achievement?>(null) }
+    var open by remember { mutableStateOf(Feats.all.firstOrNull { it.id == focus }) }
+    // The grid's items: the header, then each group's title and its medals.
+    val grid = rememberLazyGridState(initialFirstVisibleItemIndex = remember(focus) {
+        var i = 1
+        for (g in FeatGroup.entries) {
+            val list = Feats.of(g)
+            val at = list.indexOfFirst { it.id == focus }
+            if (at >= 0) return@remember i + 1 + at - at % 4
+            i += 1 + list.size
+        }
+        0
+    })
     Column(Modifier.fillMaxSize().background(U.screen).statusBarsPadding()) {
         TopBar(stringResource(R.string.feats), { go.back() })
         LazyVerticalGrid(
             GridCells.Fixed(4),
+            state = grid,
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),

@@ -99,7 +99,7 @@ fun VisitScreen(data: FamiliarData, go: Go) {
     val book = recs.firstOrNull { it.id == rec }
     val card = remember(pet, book, data.settings.name) {
         Visit(
-            sp, pet.name, pet.mana, pet.shiny, Form.of(pet.form), Trait.of(pet.trait, pet.joined), data.settings.name,
+            sp, pet.name, pet.mana, false, Form.of(pet.form), Trait.of(pet.trait, pet.joined), data.settings.name,
             book?.title.orEmpty(), book?.author.orEmpty(), Genre.of(book?.genre ?: ""),
         ).encode()
     }
@@ -179,7 +179,7 @@ fun VisitScreen(data: FamiliarData, go: Go) {
             onDismiss = { welcomed = null; go.back() },
         ) {
             Box(Modifier.fillMaxSize()) {
-                FamiliarArt(app.familiar.ui.pix.Look(v.species, st, shiny = v.shiny, form = if (st >= app.familiar.domain.Stage.ADULT) v.form else Form.NONE, hatch = 0.5f), Modifier.fillMaxSize())
+                FamiliarArt(app.familiar.ui.pix.Look(v.species, st, form = if (st >= app.familiar.domain.Stage.ADULT) v.form else Form.NONE, hatch = 0.5f), Modifier.fillMaxSize())
                 gift?.let { TrinketArt(it, Modifier.align(Alignment.BottomEnd).size(44.dp)) }
             }
         }

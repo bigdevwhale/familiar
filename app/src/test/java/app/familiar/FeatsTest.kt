@@ -74,7 +74,7 @@ class FeatsTest {
     fun theNineHaveTheirFavourites() {
         fun fav(sp: Species, s: Mana.Sitting) = Mana.feast(sp, s).parts.any { it.first == Part.FAVOURITE }
         fun sit(genre: Genre = Genre.FANTASY, bookPages: Int = 300, still: Float = 0f) = Mana.Sitting(30, true, 30, still, false, genre, null, bookPages, 1, 0, false, "")
-        val plain = sit()
+        val plain = sit(Genre.OTHER)
         for (sp in Species.entries.filter { it.ordinal > Species.MAGPIE.ordinal }) assertFalse(sp.name, fav(sp, plain))
         assertTrue(fav(Species.HYDRA, Mana.Sitting(30, true, 30, 0f, false, Genre.FANTASY, null, 300, 1, 0, false, "", series = true)))
         assertTrue(fav(Species.BAYUN, Mana.Sitting(30, true, 30, 0f, false, Genre.FANTASY, null, 300, 1, 0, false, "", reread = true)))

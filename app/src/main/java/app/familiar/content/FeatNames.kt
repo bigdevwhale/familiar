@@ -72,7 +72,7 @@ object FeatNames {
         Feat.OWN to Text("Shelves and genres of your own: {n}", "A shelf of one's own", "Cataloguer"),
         Feat.LIBRARY to Text("Books in the library: {n}", "Home library", "Reading room", "The great library"),
 
-        Feat.PETS to Text("Familiars in the den: {n}", "Good company", "Lucky seven", "Menagerie", "The whole bestiary"),
+        Feat.PETS to Text("Familiars in the den: {n}", "Good company", "Lucky seven", "Menagerie", "A full ark", "The whole bestiary"),
         Feat.GROWN to Text("Grown familiars: {n}", "All grown up", "Five grown", "Ten grown"),
         Feat.ANCIENT to Text("Ancient familiars: {n}", "The ancient one", "Council of elders", "Seven ancients"),
         Feat.FORMS to Text("Different forms among your familiars: {n}", "True form", "Three forms", "Every form"),
@@ -81,7 +81,6 @@ object FeatNames {
         Feat.STARTERS to Text("Bring the mimic, the kitsune and the slime together", "The first three"),
         Feat.COMPANION to Text("Settle a second familiar in the den", "Two's company"),
         Feat.GUESTS to Text("Guests welcomed: {n}", "Open door", "Host of the den"),
-        Feat.SHINY to Text("Hatch a shining familiar", "One in sixteen"),
 
         Feat.FINDS to Text("Different finds in the casket: {n}", "Odds and ends", "Cabinet of curiosities", "The full casket"),
         Feat.SEASONAL to Text("Seasonal finds: {n}", "A find of the season", "All year round"),
@@ -144,7 +143,7 @@ object FeatNames {
         Feat.OWN to Text("Своих полок и жанров: {n}", "Своя полка", "Каталогизатор"),
         Feat.LIBRARY to Text("Книг в библиотеке: {n}", "Домашняя библиотека", "Читальный зал", "Великая библиотека"),
 
-        Feat.PETS to Text("Фамильяров в логове: {n}", "Хорошая компания", "Счастливая семёрка", "Зверинец", "Весь бестиарий"),
+        Feat.PETS to Text("Фамильяров в логове: {n}", "Хорошая компания", "Счастливая семёрка", "Зверинец", "Полный ковчег", "Весь бестиарий"),
         Feat.GROWN to Text("Взрослых фамильяров: {n}", "Совсем большой", "Пятеро взрослых", "Десять взрослых"),
         Feat.ANCIENT to Text("Древних фамильяров: {n}", "Древний", "Совет старейшин", "Семеро древних"),
         Feat.FORMS to Text("Разных форм у фамильяров: {n}", "Истинная форма", "Три формы", "Все формы"),
@@ -153,7 +152,6 @@ object FeatNames {
         Feat.STARTERS to Text("Собери мимика, кицунэ и слайма", "Первая троица"),
         Feat.COMPANION to Text("Посели в логове второго фамильяра", "Вдвоём веселее"),
         Feat.GUESTS to Text("Принято гостей: {n}", "Открытая дверь", "Радушный хозяин"),
-        Feat.SHINY to Text("Вылупи сияющего фамильяра", "Один из шестнадцати"),
 
         Feat.FINDS to Text("Разных находок в шкатулке: {n}", "Всякая всячина", "Кабинет редкостей", "Полная шкатулка"),
         Feat.SEASONAL to Text("Сезонных находок: {n}", "Находка сезона", "Круглый год"),

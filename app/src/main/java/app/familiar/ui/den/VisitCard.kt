@@ -94,7 +94,7 @@ object VisitCard {
 
         // Who is coming.
         var y = den.bottom + 104
-        val name = (if (pet.shiny) "✦ " else "") + pet.name
+        val name = pet.name
         cv.drawText(name, W / 2f, y, fit(name, paint(104f, INK, serif), W - 2f * M))
         val form = Form.of(pet.form)
         val stage = Stage.of(pet.mana)

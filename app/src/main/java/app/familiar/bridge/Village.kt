@@ -210,6 +210,9 @@ class VillageProvider : ContentProvider() {
             Species.CHIMERA to 0xB5523E, Species.MAGPIE to 0x3A4A6A, Species.HYDRA to 0x3E8F6E, Species.BAYUN to 0x5C6CA0,
             Species.SNAIL to 0xC8A070, Species.SALAMANDER to 0xE05A2A, Species.AUTOMATON to 0xB08A3A, Species.PIXIE to 0xE47FA6,
             Species.RAVEN to 0x3A3550, Species.SPHINX to 0xD4B060, Species.OWLET to 0xA08060,
+            Species.WISP to 0x7FD8E0, Species.LOVEBIRDS to 0x6CC46A, Species.FERRET to 0xB08050, Species.KRAKEN to 0x8C5CC8,
+            Species.HARE to 0xC8B090, Species.SLOTH to 0x9A7A5A, Species.TOAD to 0x6A9A4A, Species.MOUSE to 0xA8A0A8,
+            Species.RACCOON to 0x7A7A84, Species.MYNA to 0x3A3A5A, Species.YETI to 0xE0E8F0, Species.TORTOISE to 0x6A8A4A,
         )
         /** The hardest to meet. */
         private val RARE = setOf(Species.PHOENIX, Species.DRAGON, Species.GRIFFIN, Species.SPHINX)
@@ -245,7 +248,7 @@ class VillageProvider : ContentProvider() {
                 petsJson.put(JSONObject()
                     .put("id", p.id).put("species", idOf(Species.of(p.species))).put("name", p.name)
                     .put("stage", stage.ordinal).put("progress", Stage.progress(p.mana).toDouble())
-                    .put("slot", if (p.id == active?.id) 0 else -1).put("shiny", p.shiny)
+                    .put("slot", if (p.id == active?.id) 0 else -1).put("shiny", false)
                     .put("found", dayOf(p.joined)).put("hatched", hatched))
             }
             val ruCtx = inLocale(ctx, "ru")

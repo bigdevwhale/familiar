@@ -31,8 +31,6 @@ data class Look(
     val chew: Boolean = false,
     /** Egg: 0 just laid .. 1 about to hatch. */
     val hatch: Float = 0f,
-    /** The rare colouring. */
-    val shiny: Boolean = false,
     /** Being stroked: eyes squeezed shut with pleasure. */
     val happy: Boolean = false,
     /** Sprout: a flower for every morning of reading. */
@@ -54,7 +52,7 @@ enum class EyeState { OPEN, BLINK, CLOSED, SCARED, SQUINT, HAPPY }
 class Face(val eyes: List<Pair<Int, Int>>, val eyeW: Int, val headX: Int, val headY: Int, val headR: Int, val drawn: Boolean = false)
 
 /** It hovers over the floor rather than standing on it: no breath, a smaller shadow, a slow bob. */
-val Species.floats: Boolean get() = this == Species.MOTH || this == Species.GHOST || this == Species.PIXIE
+val Species.floats: Boolean get() = this == Species.MOTH || this == Species.GHOST || this == Species.PIXIE || this == Species.WISP
 
 /** It has a classic look (drawn in code, as before 1.10): the first fourteen. */
 val Species.hasClassic: Boolean get() = ordinal <= Species.MAGPIE.ordinal
@@ -137,8 +135,6 @@ object Sprites {
         // One dark line around the whole sprite so it reads on any background.
         val solid = BooleanArray(SIZE * SIZE) { body.c[it].al() >= 160 }
         body.ring(solid, OUT)
-        // The drawn ones are recoloured by their own palette (Drawn.shiny); the old turn of the hue is for the rest.
-        if (look.shiny && drawn == null) shine(body, look.species)
         if (stone > 0f) petrify(body, stone, look.species == Species.PHOENIX, f)
         val out = Px(SIZE, SIZE)
         shadow(out, look)
@@ -151,12 +147,6 @@ object Sprites {
         if (face != null && stone < 0.6f && !look.sleeping && !look.happy) marks(out, face, look, f, drawn != null)
         if (face != null && look.happy) stamp(out, HEART, face.headX + face.headR, face.headY - face.headR - (f % 6), R.pink[2], WHITE)
         if (face != null && look.sleeping && stone < 0.85f) snore(out, face, f)
-        if (look.shiny && stone < 0.5f) for (i in 0 until 3) {
-            if ((f + i * 4) % BEATS >= 4) continue
-            val x = (SIZE * (0.2f + 0.6f * (noise(i, f / 4, 44) + 0.5f))).toInt()
-            val y = (SIZE * (0.15f + 0.6f * (noise(i, f / 4, 45) + 0.5f))).toInt()
-            stamp(out, SPARK, x, y, rgb(230, 240, 255), WHITE, 220)
-        }
         return out
     }
 
@@ -349,14 +339,8 @@ object Sprites {
                 px.set(x, y, R.sky[5]); px.set(x - 1, y, R.sky[3], 180); px.set(x + 1, y, R.sky[3], 180); px.set(x, y - 1, R.sky[3], 180); px.set(x, y + 1, R.sky[3], 180)
             }
             Mood.SCARED -> stamp(px, DROP, f.headX + f.headR, f.headY - f.headR / 2 + (frame % 6) / 2, R.sky[4], WHITE)
-            Mood.GLASSES -> glasses(px, f)
             Mood.SUSPICIOUS, Mood.NONE -> {}
         }
-        // The drawn ones already wear theirs.
-        if (drawn) return
-        if (look.species == Species.OWLBEAR && look.stage >= Stage.ADULT && look.mood != Mood.GLASSES) glasses(px, f)
-        // The bookworm can't read without its spectacles.
-        if (look.species == Species.WYRM && look.stage >= Stage.YOUNG && look.mood != Mood.GLASSES) glasses(px, f)
     }
 
     private val ZED = arrayOf("xxx", "..x", ".x.", "xxx")
@@ -367,62 +351,6 @@ object Sprites {
             val x = f.headX + f.headR / 2 + (p * 8).toInt() + i * 3
             val y = f.headY - f.headR - (p * 14).toInt()
             stamp(px, ZED, x, y, R.sky[5], R.sky[5], (255 * sin(p * PI).toFloat()).toInt().coerceAtLeast(120))
-        }
-    }
-
-    /** The rare colouring: each species gets its own turn of hue (a moonlit kitsune, an ice phoenix…). */
-    private fun shine(px: Px, sp: Species) {
-        val (shift, sat) = when (sp) {
-            Species.MIMIC -> 18f to 1.6f
-            Species.KITSUNE -> 190f to 0.6f
-            Species.SLIME -> 150f to 1f
-            Species.DRAGON -> 170f to 1f
-            Species.PHOENIX -> 190f to 0.9f
-            Species.GRIFFIN -> 0f to 0.05f
-            Species.OWLBEAR -> 0f to 0.08f
-            Species.MOTH -> 110f to 1f
-            Species.TANUKI -> 200f to 0.7f
-            Species.SPROUT -> 250f to 1f
-            Species.GHOST -> 0f to 1f
-            Species.WYRM -> 130f to 1f
-            Species.CHIMERA -> 160f to 0.8f
-            Species.MAGPIE -> 200f to 1.4f
-            Species.HYDRA -> 110f to 1f
-            Species.BAYUN -> 170f to 1.6f
-            Species.SNAIL -> 100f to 0.9f
-            Species.SALAMANDER -> 180f to 0.9f
-            Species.AUTOMATON -> 150f to 0.6f
-            Species.PIXIE -> 130f to 1f
-            Species.RAVEN -> 100f to 0.9f
-            Species.SPHINX -> 300f to 0.6f
-            Species.OWLET -> 0f to 0.1f
-        }
-        val hsv = FloatArray(3)
-        for (i in px.c.indices) px.map(i) { c ->
-            if (c.al() == 0 || c and 0xFFFFFF == OUT and 0xFFFFFF || c and 0xFFFFFF == EYE and 0xFFFFFF) return@map c
-            android.graphics.Color.RGBToHSV(c.r(), c.g(), c.b(), hsv)
-            if (hsv[1] < 0.12f) return@map c
-            hsv[0] = (hsv[0] + shift) % 360f
-            hsv[1] = (hsv[1] * sat).coerceIn(0f, 1f)
-            if (sat < 0.2f) hsv[2] = (hsv[2] * 1.12f + 0.08f).coerceAtMost(1f)
-            (c.al() shl 24) or (android.graphics.Color.HSVToColor(hsv) and 0xFFFFFF)
-        }
-    }
-
-    private fun glasses(px: Px, f: Face) {
-        val rim = R.gold[1]
-        val r = f.eyeW / 2 + 2
-        f.eyes.forEach { (cx, cy) ->
-            for (a in 0 until 360 step 10) {
-                val x = (cx + kotlin.math.cos(a * PI / 180) * r).roundToInt()
-                val y = (cy + sin(a * PI / 180) * r).roundToInt()
-                px.set(x, y, rim)
-            }
-            px.set(cx - r + 2, cy - r + 2, WHITE, 160)
-        }
-        if (f.eyes.size == 2) {
-            val (a, b) = f.eyes
-            px.hline(a.first + r, b.first - r, a.second - 1, rim)
         }
     }
 

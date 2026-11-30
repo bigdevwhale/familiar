@@ -59,14 +59,26 @@ All the art is pixel art painted by the app itself (shaded shapes, hue-shifted r
 | 🐦‍⬛ | **Raven** | books you copy quotes out of | a quill, a scroll, an inkwell |
 | 🦁 | **Sphinx** | the classics | a headcloth, wings, a golden collar |
 | 🦉 | **Post owlet** | reading while a guest is staying | a postman's cap and a satchel of letters |
+| 🔥 | **Will-o'-the-wisp** | fantasy | a lantern, then a crown of three blue flames |
+| 🦜 | **Lovebirds** | romance | a pair from the nest on: a heart between them, a swing with crowns |
+| 🦦 | **Ferret detective** | mysteries | a deerstalker, a magnifying glass, a cape and a pipe |
+| 🐙 | **Little kraken** | adventures | a sailor's cap, a map, a captain's hat and a spyglass |
+| 🐇 | **Marathon hare** | 50 pages or more at a sitting | a sweatband, a runner's bib, a gold medal and laurels |
+| 🦥 | **Sloth** | reading at the weekend | a branch, a hammock with a book, a blanket and tea |
+| 🐸 | **Fortune toad** | books the lottery picked | a headscarf, a crystal ball, a robe of stars |
+| 🐭 | **Chronicler mouse** | books you write notes on | a quill, a notebook, glasses and a candle |
+| 🦝 | **Raccoon** | switching between books | a bookmark, a backpack, a pile of books to sit on |
+| 🐦‍⬛ | **Polyglot myna** | books in another language | a satchel of dictionaries, a scarf and a globe |
+| ❄️ | **Yeti** | reading in winter | a scarf, a hot mug, a bobble hat |
+| 🐢 | **Ancient tortoise** | books that waited a year on the shelf | moss and flowers on its shell, then a beard and a little tree |
 
-Three can hatch at the start; the other twenty are found by reading: a 400-page book, five late nights, seven days in a row, three volumes of one cycle, a book read again, five quotes copied out, a friend's guest and more. One more familiar can live in the den beside yours and picks up a tenth of every feast.
+Three can hatch at the start; the other thirty-two are found by reading: a 400-page book, five late nights, seven days in a row, three volumes of one cycle, a book read again, five quotes copied out, a friend's guest, a book read in a day, four weekends in a row, a book in another language, a December of reading, a year together and more. One more familiar can live in the den beside yours and picks up a tenth of every feast.
 
 **Forms.** A grown familiar takes one of five forms for good, after the books it was fed on, with its own colours: astral (fantasy, sci-fi), shadow (mystery, horror), bloom (romance, poetry), sage (classic, history, non-fiction) or wild (adventure and the rest). The bestiary shows which way it leans.
 
 **Character.** Every egg hatches with a nature of its own: a sleepy one goes to bed early, a glutton chews longer, a curious one brings back more finds, a grumpy one wants a longer stroke, a playful one hops twice, a brave one isn't scared of horror.
 
-<img src="docs/evolutions.png" alt="Every familiar: five stages and five grown forms" width="100%" /> About one egg in sixteen hatches **shining**, in a rare colouring: a moonlit kitsune, an ice phoenix, a snowy owlbear.
+<img src="docs/evolutions.png" alt="Every familiar: five stages and five grown forms" width="100%" />
 
 ## The den
 

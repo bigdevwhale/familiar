@@ -75,7 +75,6 @@ class DenWidget : AppWidgetProvider() {
                     patches = st.ownFinished.map { o -> o.argb.toInt() },
                     stars = st.nights, items = st.items.take(7),
                     hatch = (it.mana / Stage.BABY.from.toFloat()).coerceIn(0f, 1f),
-                    shiny = it.shiny && stage != Stage.EGG,
                     form = if (stage >= Stage.ADULT) app.familiar.domain.Form.of(it.form) else app.familiar.domain.Form.NONE,
                 )
                 val px = Sprites.frame(look, 0)

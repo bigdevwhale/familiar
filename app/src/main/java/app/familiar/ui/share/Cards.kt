@@ -645,7 +645,7 @@ private class Painter(val context: Context, val cv: Canvas, val f: Cards.Format,
                 cv.restore()
                 cv.drawRoundRect(rect, 28f, 28f, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 4f; color = ColorUtils.setAlphaComponent(st.gold, 160) })
             })
-            add(title((if (pet.shiny) "✦ " else "") + pet.name, if (story) 110f else 92f, lines = 1))
+            add(title(pet.name, if (story) 110f else 92f, lines = 1))
             add(line(kind, 38f, st.muted))
             data.reading.firstOrNull()?.let { add(line(str(R.string.postcard_reading, it.title), 38f, st.accent, bold, spare = 1)) }
             if (facts.isNotEmpty()) add(line(facts.joinToString("  ·  "), 34f, st.ink, sans, spare = 2))

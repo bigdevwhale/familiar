@@ -128,6 +128,12 @@ object DemoSeed {
             Triple(Species.AUTOMATON, "Винтик" to "Cog", 4500), Triple(Species.PIXIE, "Фиалка" to "Violet", 1200),
             Triple(Species.RAVEN, "Чернила" to "Inky", 650), Triple(Species.SPHINX, "Загадка" to "Riddle", 4400),
             Triple(Species.OWLET, "Почтальон" to "Postie", 300),
+            Triple(Species.WISP, "Искорка" to "Flicker", 4200), Triple(Species.LOVEBIRDS, "Чик и Чирик" to "Pip & Peep", 1300),
+            Triple(Species.FERRET, "Шерлок" to "Sherlock", 4400), Triple(Species.KRAKEN, "Капитан" to "Captain", 1250),
+            Triple(Species.HARE, "Пулька" to "Dash", 600), Triple(Species.SLOTH, "Соня" to "Snooze", 4100),
+            Triple(Species.TOAD, "Мадам Ква" to "Madame Croak", 1400), Triple(Species.MOUSE, "Летописец" to "Scribe", 4300),
+            Triple(Species.RACCOON, "Шнырь" to "Rummage", 700), Triple(Species.MYNA, "Полиглот" to "Polyglot", 1200),
+            Triple(Species.YETI, "Снежок" to "Snowball", 4500), Triple(Species.TORTOISE, "Мудрец" to "Sage", 350),
         ).also { extra -> met = extra.sumOf { it.third } }.forEachIndexed { i, (sp, names, mana) ->
             dao.insertPet(Pet(species = sp.name, name = if (ru) names.first else names.second, joined = at(start.plusDays(i * 6L), 20, 0), mana = mana, trait = traits[i % traits.size].name))
         }

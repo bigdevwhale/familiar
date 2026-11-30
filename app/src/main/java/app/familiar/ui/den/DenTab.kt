@@ -179,7 +179,7 @@ fun DenTab(data: FamiliarData, go: Go, onTab: (Tab) -> Unit) {
             // Up in the corner, across from the dream: along the floor it covered the familiar, and what the slime holds (#35).
             if (pet != null && sp != null) Row(Modifier.align(Alignment.TopStart).padding(10.dp)) {
                 val form = Form.of(pet.form)
-                Tag("${if (pet.shiny) "✦ " else ""}${speciesName(sp)} · ${stageName(s.stage)}" + if (form != Form.NONE && s.stage >= Stage.ADULT) " · " + formName(form) else "")
+                Tag("${speciesName(sp)} · ${stageName(s.stage)}" + if (form != Form.NONE && s.stage >= Stage.ADULT) " · " + formName(form) else "")
             }
             // A thought bubble in the morning: what it dreamt of after last night's book.
             if (dream != null && !asleep) Box(
@@ -538,7 +538,7 @@ private fun NextFeat(data: FamiliarData, go: Go) {
     val (a, share) = next
     val have = data.feats[a.feat] ?: 0
     Spacer(Modifier.height(8.dp))
-    UCard(onClick = { go.feats() }, padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
+    UCard(onClick = { go.feats(a.id) }, padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             app.familiar.ui.components.BadgeArt(a, false, Modifier.size(44.dp))
             Spacer(Modifier.width(12.dp))

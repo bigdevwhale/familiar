@@ -115,7 +115,7 @@ fun LotteryScreen(data: FamiliarData, go: Go) {
         if (wanted.isNotEmpty()) Column(Modifier.navigationBarsPadding().padding(horizontal = 18.dp, vertical = 12.dp)) {
             PrimaryButton(stringResource(R.string.lottery_take), {
                 book?.let { b ->
-                    container.write { dao().updateBook(b.copy(shelf = Shelf.READING.name, started = b.started ?: System.currentTimeMillis())) }
+                    container.write { dao().updateBook(b.copy(shelf = Shelf.READING.name, started = b.started ?: System.currentTimeMillis(), drawn = true)) }
                     go.back()
                     go.book(b.id)
                 }

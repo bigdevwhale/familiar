@@ -8,9 +8,9 @@ enum class Genre(val argb: Long, val mood: Mood) {
     HORROR(0xFFB8394A, Mood.SCARED),
     ROMANCE(0xFFE2789C, Mood.HEARTS),
     ADVENTURE(0xFFE08A3C, Mood.SPARKLE),
-    CLASSIC(0xFFC9A04A, Mood.GLASSES),
-    HISTORY(0xFFA4673E, Mood.GLASSES),
-    NONFICTION(0xFF4E9A69, Mood.GLASSES),
+    CLASSIC(0xFFC9A04A, Mood.NONE),
+    HISTORY(0xFFA4673E, Mood.NONE),
+    NONFICTION(0xFF4E9A69, Mood.NONE),
     POETRY(0xFFC27FD0, Mood.HEARTS),
     OTHER(0xFF8C8577, Mood.NONE);
 
@@ -23,7 +23,7 @@ enum class Genre(val argb: Long, val mood: Mood) {
 }
 
 /** How the familiar looks after the last book: hiding after horror, blushing after romance. */
-enum class Mood { NONE, SPARKLE, STARS, SUSPICIOUS, SCARED, HEARTS, GLASSES }
+enum class Mood { NONE, SPARKLE, STARS, SUSPICIOUS, SCARED, HEARTS }
 
 /** The familiars of the den. The first three can hatch at the start; the rest are found by reading. */
 enum class Species(val starter: Boolean) {
@@ -32,7 +32,9 @@ enum class Species(val starter: Boolean) {
     TANUKI(false), SPROUT(false), GHOST(false), WYRM(false),
     CHIMERA(false), MAGPIE(false),
     HYDRA(false), BAYUN(false), SNAIL(false), SALAMANDER(false), AUTOMATON(false),
-    PIXIE(false), RAVEN(false), SPHINX(false), OWLET(false);
+    PIXIE(false), RAVEN(false), SPHINX(false), OWLET(false),
+    WISP(false), LOVEBIRDS(false), FERRET(false), KRAKEN(false), HARE(false), SLOTH(false),
+    TOAD(false), MOUSE(false), RACCOON(false), MYNA(false), YETI(false), TORTOISE(false);
 
     companion object {
         fun of(name: String): Species = entries.firstOrNull { it.name == name } ?: MIMIC

@@ -124,7 +124,7 @@ internal object Newcomers {
     fun ghost(pen: Pen, ctx: Sprites.Ctx): Face {
         val px = pen.px
         val st = ctx.look.stage
-        val ramp = if (ctx.look.shiny) Ramp(rgb(30, 70, 70), rgb(70, 140, 130), rgb(130, 200, 180), rgb(190, 238, 218), rgb(226, 252, 240), rgb(248, 255, 252)) else R.fluff
+        val ramp = R.fluff
         val wave = if (ctx.f % 6 < 3) 0f else 1.6f
         val path = pen.path().m(50f, 24f).c(69f, 24f, 75f, 42f, 75f, 60f).l(75f, 82f)
         val xs = listOf(75f, 67f, 58f, 50f, 42f, 33f, 25f)

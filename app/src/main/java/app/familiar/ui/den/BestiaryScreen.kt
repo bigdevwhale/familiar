@@ -109,7 +109,7 @@ fun BestiaryScreen(data: FamiliarData, go: Go) {
                             Text(if (pet != null) pet.name else speciesName(sp), style = UType.Strong)
                             Text(
                                 when {
-                                    pet != null -> (if (pet.shiny) "✦ " + stringResource(R.string.shiny) + " · " else "") + "${speciesName(sp)} · ${stageName(Stage.of(pet.mana))}" + if (pet.active) " · " + stringResource(R.string.with_you) else if (data.settings.companion == pet.id) " · " + stringResource(R.string.companion_tag) else ""
+                                    pet != null -> "${speciesName(sp)} · ${stageName(Stage.of(pet.mana))}" + if (pet.active) " · " + stringResource(R.string.with_you) else if (data.settings.companion == pet.id) " · " + stringResource(R.string.companion_tag) else ""
                                     open -> stringResource(R.string.egg_waiting)
                                     else -> stringResource(R.string.not_found)
                                 },

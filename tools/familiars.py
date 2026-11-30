@@ -21,7 +21,9 @@ DEBUG = os.path.join(ROOT, "app", "build", "art", "familiars.png")
 
 SPECIES = ["mimic", "kitsune", "slime", "dragon", "phoenix", "griffin", "owlbear", "moth",
            "tanuki", "sprout", "ghost", "wyrm", "chimera", "magpie",
-           "hydra", "bayun", "snail", "salamander", "automaton", "pixie", "raven", "sphinx", "owlet"]
+           "hydra", "bayun", "snail", "salamander", "automaton", "pixie", "raven", "sphinx", "owlet",
+           "wisp", "lovebirds", "ferret", "kraken", "hare", "sloth",
+           "toad", "mouse", "raccoon", "myna", "yeti", "tortoise"]
 STAGES = ["baby", "young", "adult", "ancient"]
 SIZE = 80
 GROUND = 77          # the bottom row a familiar stands on
@@ -30,6 +32,26 @@ MAX_W, MAX_H = 78, 76
 # Eyes the finder gets wrong, by hand: (x0, y0, x1, y1) of each eye in sprite pixels.
 EYES = {
     "owlet_baby": [(32, 51, 38, 57), (43, 51, 49, 57)],
+    # The twelve of 2026-11-30.
+    "toad_ancient": [(24, 20, 31, 29), (49, 20, 57, 29)],
+    "mouse_adult": [(29, 42, 36, 49), (42, 42, 49, 49)],
+    "mouse_ancient": [(20, 30, 28, 39), (37, 30, 44, 39)],
+    "wisp_ancient": [(29, 48, 35, 55), (44, 48, 50, 55)],
+    "kraken_adult": [(29, 40, 35, 48), (42, 40, 48, 48)],
+    "myna_young": [(29, 38, 36, 45), (44, 38, 50, 45)],
+    "myna_adult": [(25, 26, 33, 35), (44, 26, 51, 35)],
+    # Two birds, four eyes: the left bird's pair first.
+    "lovebirds_baby": [(28, 50, 32, 55), (36, 50, 40, 55), (43, 50, 47, 55), (50, 50, 54, 55)],
+    "lovebirds_young": [(25, 45, 30, 50), (34, 45, 39, 50), (40, 45, 45, 50), (50, 45, 55, 50)],
+    "lovebirds_adult": [(22, 39, 27, 45), (33, 39, 38, 45), (40, 39, 45, 45), (51, 39, 56, 45)],
+    "lovebirds_ancient": [(21, 23, 28, 30), (33, 23, 40, 30), (40, 23, 46, 30), (53, 23, 59, 30)],
+    "sloth_baby": [(31, 52, 36, 57), (44, 52, 48, 57)],
+    "sloth_young": [(30, 46, 35, 51), (44, 46, 49, 51)],
+    "sloth_adult": [(30, 30, 35, 35), (45, 30, 50, 35)],
+    "sloth_ancient": [(27, 25, 33, 32), (46, 25, 52, 32)],
+    "toad_baby": [(30, 51, 35, 56), (43, 51, 49, 56)],
+    "ferret_baby": [(31, 50, 36, 55), (40, 50, 46, 55)],
+    "mouse_baby": [(33, 54, 38, 59), (41, 54, 46, 59)],
     "owlet_young": [(31, 43, 37, 49), (43, 43, 50, 49)],
     "owlet_adult": [(30, 34, 37, 42), (44, 34, 51, 42)],
     "owlet_ancient": [(28, 25, 37, 34), (45, 25, 54, 34)],
@@ -264,6 +286,9 @@ def copy_eye(sprite, src, dst):
 
 # Small sprites whose eyes came out uneven, mended from the better one: (from box, to box).
 MEND = {
+    # The sloth's right eye came out a crescent at 80 pixels, like a wink (the user saw it half shut).
+    "sloth_ancient": ((27, 25, 33, 32), (46, 25, 52, 32)),
+    "sloth_adult": ((30, 30, 35, 35), (45, 30, 50, 35)),
 }
 
 
@@ -382,8 +407,8 @@ def eye_mask(sprite, box, glasses=False, core=False):
     return m
 
 
-# The eggs: two sheets of seven and one of nine (art/eggs/eggs_1.png, eggs_2.png, eggs_3.png), in this order.
-EGGS = [SPECIES[:7], SPECIES[7:14], SPECIES[14:]]
+# The eggs: two sheets of seven, one of nine and two of six (art/eggs/eggs_1.png ... eggs_5.png), in this order.
+EGGS = [SPECIES[:7], SPECIES[7:14], SPECIES[14:23], SPECIES[23:29], SPECIES[29:]]
 EGG_W, EGG_H = 34, 42
 
 
@@ -405,9 +430,17 @@ def eggs():
             part = im[y0:y1, x0:x1].copy()
             part[..., 3] = np.where(solid[y0:y1, x0:x1], part[..., 3], 0)
             parts.append((name, part))
-    k = min(min(EGG_W / p.shape[1], EGG_H / p.shape[0]) for _, p in parts)
+    # The scale is set by the first twenty-three eggs, so the old ones keep their size when new sheets come
+    # (the wisp's egg wears a flame and would shrink them all); the new ones are cut at that same scale.
+    first = set(SPECIES[:23])
+    k = min(min(EGG_W / p.shape[1], EGG_H / p.shape[0]) for name, p in parts if name in first)
+    # The new sheets drew their eggs bigger: they are brought to the old ones' usual width.
+    old_w = sorted(p.shape[1] for name, p in parts if name in first)
+    new_w = sorted(p.shape[1] for name, p in parts if name not in first)
+    k_new = old_w[len(old_w) // 2] / new_w[len(new_w) // 2] * k if new_w else k
     for name, part in parts:
-        w, h = max(1, round(part.shape[1] * k)), max(1, round(part.shape[0] * k))
+        kk = k if name in first else k_new
+        w, h = max(1, round(part.shape[1] * kk)), max(1, round(part.shape[0] * kk))
         sprite = np.zeros((SIZE, SIZE, 4), np.uint8)
         ox, oy = (SIZE - w) // 2, GROUND + 1 - h
         sprite[oy:oy + h, ox:ox + w] = crisp(part, w, h)
@@ -504,7 +537,7 @@ def main():
                 lids = np.zeros((SIZE, SIZE, 4), np.uint8)
                 tight = []
                 for box in eyes:
-                    m = eye_mask(sprite, box, glasses=sp in ("owlbear", "wyrm"), core=sp == "tanuki")
+                    m = eye_mask(sprite, box, glasses=sp in ("owlbear", "wyrm"), core=sp in ("tanuki", "sloth", "raccoon"))
                     if m is None or m.sum() < 4:
                         tight.append(box)
                         continue

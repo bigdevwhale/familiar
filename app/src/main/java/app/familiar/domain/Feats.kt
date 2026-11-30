@@ -65,7 +65,7 @@ enum class Feat(val group: FeatGroup, vararg val steps: Int) {
     OWN(FeatGroup.SHELF, 1, 5),
     LIBRARY(FeatGroup.SHELF, 50, 200, 500),
 
-    PETS(FeatGroup.FAMILIARS, 3, 7, 14, 23),
+    PETS(FeatGroup.FAMILIARS, 3, 7, 14, 23, 35),
     GROWN(FeatGroup.FAMILIARS, 1, 5, 10),
     ANCIENT(FeatGroup.FAMILIARS, 1, 3, 7),
     FORMS(FeatGroup.FAMILIARS, 1, 3, 5),
@@ -74,7 +74,6 @@ enum class Feat(val group: FeatGroup, vararg val steps: Int) {
     STARTERS(FeatGroup.FAMILIARS, 3),
     COMPANION(FeatGroup.FAMILIARS, 1),
     GUESTS(FeatGroup.FAMILIARS, 1, 5),
-    SHINY(FeatGroup.FAMILIARS, 1),
 
     FINDS(FeatGroup.DEN, 5, 15, 25),
     SEASONAL(FeatGroup.DEN, 1, 5),
@@ -84,8 +83,8 @@ enum class Feat(val group: FeatGroup, vararg val steps: Int) {
     QUESTS(FeatGroup.DEN, 1, 10, 30),
     ITEMS(FeatGroup.DEN, 1, 10);
 
-    /** Kept secret until it is earned: luck, not effort. */
-    val hidden: Boolean get() = this == SHINY
+    /** Kept secret until it is earned (there are none such now; the rare colouring that was is gone). */
+    val hidden: Boolean get() = false
 
     /** The built-in genre this measure counts finished books of, or null. */
     val genre: Genre? get() = Genre.entries.firstOrNull { it.name == name && it != Genre.OTHER }
@@ -199,7 +198,6 @@ object Feats {
                 Feat.STARTERS -> s.pets.map { Species.of(it.species) }.distinct().count { it.starter }
                 Feat.COMPANION -> if (d.companion) 1 else 0
                 Feat.GUESTS -> s.visits
-                Feat.SHINY -> if (s.pets.any { it.shiny }) 1 else 0
 
                 Feat.FINDS -> trinkets.distinct().size
                 Feat.SEASONAL -> trinkets.filter { it.season != null }.distinct().size

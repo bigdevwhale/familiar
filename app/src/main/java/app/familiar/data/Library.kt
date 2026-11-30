@@ -10,6 +10,7 @@ import app.familiar.domain.Species
 import app.familiar.domain.Stage
 import app.familiar.domain.Trait
 import app.familiar.domain.Trinket
+import app.familiar.domain.Unlocks
 import app.familiar.domain.isMorning
 import app.familiar.domain.isNight
 import java.time.Instant
@@ -17,8 +18,6 @@ import java.time.ZoneId
 
 /** The writes that feed the familiar: a sitting with a book, a guild reward. */
 object Library {
-    const val SHINY_ODDS = 16
-
     /** [crumbs]: what fell from the table to the familiar keeping company, [companionId]. */
     class Result(val reading: Reading, val feast: Feast, val petId: Long, val manaBefore: Int, val find: Trinket? = null, val crumbs: Int = 0, val companionId: Long = 0)
 
@@ -54,6 +53,7 @@ object Library {
         val done = finish || (book.pages > 0 && to >= book.pages)
         val past = dao.readings()
         val books = dao.books().associateBy { it.id }
+        val previousBook = past.maxByOrNull { it.end }?.bookId
         val previousGenre = past.filter { it.bookId != book.id }.maxByOrNull { it.end }?.let { books[it.bookId] }?.let { Genre.of(it.genre) }
         val lastEnd = past.filter { it.counts }.maxOfOrNull { it.end }
         val gapDays = lastEnd?.let { ((start - it) / 86_400_000L).toInt() } ?: 0
@@ -80,6 +80,11 @@ object Library {
                 ebook = book.ebook, series = book.series.isNotBlank(), reread = book.reread > 0, fire = ambience == Ambience.FIRE.name,
                 quoted = dao.quotes().any { it.bookId == book.id && !it.note }, guest = guest, audio = book.audio,
                 pace = pace, quick = book.quick,
+                weekend = Instant.ofEpochMilli(start).atZone(zone).dayOfWeek.let { it == java.time.DayOfWeek.SATURDAY || it == java.time.DayOfWeek.SUNDAY },
+                drawn = book.drawn, noted = dao.quotes().any { it.bookId == book.id && it.note },
+                otherBook = previousBook != null && previousBook != book.id, foreign = book.foreign,
+                winter = Instant.ofEpochMilli(start).atZone(zone).monthValue.let { it == 12 || it <= 2 },
+                aged = start - book.added >= Unlocks.TORTOISE_WAIT_DAYS * 86_400_000L,
             ),
         )
         val reading = Reading(
@@ -153,7 +158,7 @@ object Library {
         val existing = dao.pets().firstOrNull { it.species == sp.name }
         // One egg in sixteen hatches in a rare colouring.
         val id = existing?.id ?: dao.insertPet(
-            Pet(species = sp.name, name = name, joined = now, shiny = kotlin.random.Random.nextInt(SHINY_ODDS) == 0, trait = Trait.entries.random().name)
+            Pet(species = sp.name, name = name, joined = now, trait = Trait.entries.random().name)
         )
         dao.activate(id)
         return id

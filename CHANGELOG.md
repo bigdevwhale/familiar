@@ -6,6 +6,33 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.21.0] - 2026-11-30
+
+### Added
+- **Twelve new familiars:** a will-o'-the-wisp, lovebirds, a ferret detective, a little kraken, a marathon hare, a sloth, a fortune toad, a chronicler mouse, a raccoon, a polyglot myna, a yeti and an ancient tortoise, each found its own way.
+- **Books in another language:** mark it in the book's form; the myna loves them (#39).
+
+### Changed
+- The nearest medal in the den opens that medal, not the whole list (#90).
+
+### Removed
+- Rare colourings and the reading glasses are gone (#88).
+
+<details>
+<summary>More</summary>
+
+- How the new ones are found: three fantasy books (the wisp), three romances (the lovebirds), three mysteries (the ferret), three adventures (the kraken), a book of 100 pages or more read in one day (the hare), four weekends in a row (the sloth), a book the lottery picked, read to the end (the toad), five notes on books (the mouse), three books paused or put down (the raccoon), a book in another language (the myna), seven days of reading in December (the yeti), a year with your familiars (the tortoise).
+- Each loves its own kind of reading for +50% mana: its genre, 50 pages at a sitting, weekends, lottery books, books with notes, switching books, books in another language, winter, books that waited a year on the shelf.
+- "Familiars in the den" has a new last step at 35, «The whole bestiary»; the one at 23 is now «A full ark».
+- Familiars that hatched shining look like the others now, and the medal for one is gone; the reading glasses after classics, history and non-fiction are gone too.
+</details>
+
+<!-- tg
+Двенадцать новых фамильяров: огонёк, неразлучники, хорёк-сыщик, малыш-кракен, заяц-марафонец, ленивец, жаба-гадалка, мышка-летописец, енот, майна-полиглот, йети и древняя черепаха.
+У книги можно отметить «На другом языке», а «Ближайшая медаль» открывает саму медаль.
+Редких окрасов и очков больше нет.
+-->
+
 ## [1.20.2] - 2026-11-29
 
 ### Fixed

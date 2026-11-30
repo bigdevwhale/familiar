@@ -87,10 +87,10 @@ internal object Drawn {
         if (look.species == Species.KITSUNE) tails(px, s, ctx, dy)
         if (look.species == Species.DRAGON) hoard(px, s, ctx, dy)
         val n = Sprites.SIZE
-        val c = colours(s, look.species, look.form, look.shiny)
+        val c = colours(s, look.species, look.form)
         val pic = Px(n, n)
         c.copyInto(pic.c)
-        val fine = fineColours(s, look.species, look.form, look.shiny)
+        val fine = fineColours(s, look.species, look.form)
         if (fine != null) fine.copyInto(pic.fine) else pic.coarsen()
         px.blit(pic, 0, dy)
         // The wisps on the near side of their circle pass in front of the ghost.
@@ -118,7 +118,7 @@ internal object Drawn {
             }
         } else eyes
         // The tanuki's eyes sit in dark patches: a closed eye is the patch, not the light ring round it.
-        val patch = look.species == Species.TANUKI
+        val patch = look.species == Species.TANUKI || look.species == Species.SLOTH || look.species == Species.RACCOON
         lids.forEachIndexed { i, e -> lid(px, e, ctx.eyes, if (lids.size < 2) 0 else if (i == 0) -1 else 1, s.lids, dy, eyes[i], patch, look.species == Species.OWLBEAR || look.species == Species.WYRM) }
 
         // The top of the head, above the eyes: hats and hearts go from there.
@@ -248,9 +248,10 @@ internal object Drawn {
     }
 
     /**
-     * A recolouring for the rare one: one or two hue bands of the body's own colours (from, to degrees) are
-     * moved to a new hue, with saturation and brightness scaled. Everything else stays as drawn: the eyes,
-     * blush, mouth and tongue, the outline, white and black, and what it carries (the magpie's nest).
+     * Where each body's own colours lie: one or two hue bands (from, to degrees), which a grown form moves to its
+     * own shade, scaling saturation and brightness. Everything else stays as drawn: the eyes, blush, mouth and
+     * tongue, the outline, white and black, and what it carries (the magpie's nest). [hue] and the comments below
+     * are the rare colourings these bands were first made for; those are gone from the game (2026-11-30).
      */
     private class Band(val from: Float, val to: Float, val hue: Float, val sat: Float = 1f, val value: Float = 1f, val pale: Boolean = false)
 
@@ -302,6 +303,31 @@ internal object Drawn {
         Species.SPHINX to listOf(Band(24f, 54f, 345f, 0.55f, 1.05f)),
         // A snowy owlet, from warm brown.
         Species.OWLET to listOf(Band(14f, 44f, 210f, 0.3f, 1.22f)),
+        // The twelve of 2026-11-30, from the hues measured on their sheets.
+        // A rose wisp, from cyan; the lantern stays.
+        Species.WISP to listOf(Band(160f, 215f, 320f, 0.8f, 1.05f)),
+        // Sky-blue lovebirds, from leaf green; the peach faces stay.
+        Species.LOVEBIRDS to listOf(Band(55f, 90f, 195f, 0.9f, 1.0f)),
+        // A snowy ferret, from sandy tan.
+        Species.FERRET to listOf(Band(15f, 48f, 210f, 0.25f, 1.18f)),
+        // A teal kraken, from violet.
+        Species.KRAKEN to listOf(Band(265f, 315f, 175f, 0.8f, 1.0f)),
+        // A silver hare, from sandy beige; the pink ears stay.
+        Species.HARE to listOf(Band(20f, 48f, 220f, 0.22f, 1.15f)),
+        // A golden sloth, from brown.
+        Species.SLOTH to listOf(Band(5f, 45f, 45f, 0.9f, 1.2f)),
+        // A frost toad in an emerald robe, from olive and purple.
+        Species.TOAD to listOf(Band(36f, 62f, 185f, 0.7f, 1.0f), Band(295f, 335f, 160f, 0.9f, 1.0f)),
+        // A white mouse, from grey.
+        Species.MOUSE to listOf(Band(0f, 30f, 0f, 0.3f, 1.25f)),
+        // A silver-blue raccoon, from grey-brown.
+        Species.RACCOON to listOf(Band(0f, 35f, 215f, 0.5f, 1.05f)),
+        // A jade myna, from blue-black.
+        Species.MYNA to listOf(Band(225f, 265f, 160f, 1.0f, 1.05f)),
+        // A lavender yeti with a pink face, from cream and pale blue.
+        Species.YETI to listOf(Band(25f, 60f, 270f, 0.6f, 1.0f, pale = true), Band(170f, 200f, 330f, 0.8f, 1.0f)),
+        // A sea-blue tortoise, from moss green.
+        Species.TORTOISE to listOf(Band(45f, 75f, 190f, 0.8f, 1.0f)),
     )
 
     /** How many of a species' bands are its body (the rest are wings, bands, leaves): what a form recolours. */
@@ -323,36 +349,33 @@ internal object Drawn {
         Form.WILD to Tone(108f, 0.6f, 0.95f),
     )
 
-    private val recolours = HashMap<Triple<Sprite, Species, Pair<Form, Boolean>>, IntArray>()
+    private val recolours = HashMap<Triple<Sprite, Species, Form>, IntArray>()
 
-    /** The picture's colours for this look: as drawn, in its rare colouring, or in its grown form's shade. */
-    fun colours(s: Sprite, sp: Species, form: Form, shiny: Boolean): IntArray {
-        if (form == Form.NONE && !shiny) return s.c
+    /** The picture's colours for this look: as drawn, or in its grown form's shade. */
+    fun colours(s: Sprite, sp: Species, form: Form): IntArray {
+        if (form == Form.NONE) return s.c
         return synchronized(recolours) {
-            recolours.getOrPut(Triple(s, sp, form to shiny)) { recolour(s.c, 1, s, sp, bands(sp, form, shiny)) }
+            recolours.getOrPut(Triple(s, sp, form)) { recolour(s.c, 1, s, sp, bands(sp, form)) }
         }
     }
 
     /** The fine picture in the same colours as [colours], or null when there is no fine one. */
-    private fun fineColours(s: Sprite, sp: Species, form: Form, shiny: Boolean): IntArray? {
+    private fun fineColours(s: Sprite, sp: Species, form: Form): IntArray? {
         val fine = s.fine ?: return null
-        if (form == Form.NONE && !shiny) return fine
+        if (form == Form.NONE) return fine
         return synchronized(fineRecolours) {
-            fineRecolours.getOrPut(Triple(s, sp, form to shiny)) { recolour(fine, DETAIL, s, sp, bands(sp, form, shiny)) }
+            fineRecolours.getOrPut(Triple(s, sp, form)) { recolour(fine, DETAIL, s, sp, bands(sp, form)) }
         }
     }
 
-    private val fineRecolours = HashMap<Triple<Sprite, Species, Pair<Form, Boolean>>, IntArray>()
+    private val fineRecolours = HashMap<Triple<Sprite, Species, Form>, IntArray>()
 
-    private fun bands(sp: Species, form: Form, shiny: Boolean): List<Band> {
-        val own = palettes[sp].orEmpty()
-        val tone = tones[form] ?: return own
-        return own.take(body(sp)).map { b ->
-            // A rare one in a form is a lighter, warmer turn of the same shade.
-            val hue = if (shiny) (tone.hue + 28f) % 360f else tone.hue
+    private fun bands(sp: Species, form: Form): List<Band> {
+        val tone = tones[form] ?: return emptyList()
+        return palettes[sp].orEmpty().take(body(sp)).map { b ->
             // A grey coat (the storyteller cat) has little colour to scale: it is given more, or a form wouldn't show.
             val grey = if (sp == Species.BAYUN) 2.6f else 1f
-            Band(b.from, b.to, hue, if (b.pale) tone.sat + 0.6f else tone.sat * grey, tone.value * if (shiny) 1.1f else 1f, b.pale)
+            Band(b.from, b.to, tone.hue, if (b.pale) tone.sat + 0.6f else tone.sat * grey, tone.value, b.pale)
         }
     }
 

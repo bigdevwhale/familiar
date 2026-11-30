@@ -34,6 +34,8 @@ class Stats(
     val quotes: List<Quote> = emptyList(),
     /** Guests welcomed to the den so far: the owlet's stamps. */
     val visits: Int = 0,
+    /** The reader's own notes on books: the mouse's chronicle. */
+    val notes: List<Quote> = emptyList(),
 ) {
     val today: LocalDate = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
     private fun day(t: Long): LocalDate = Instant.ofEpochMilli(t).atZone(zone).toLocalDate()
@@ -95,6 +97,52 @@ class Stats(
     val totalMinutes: Int = readings.filter { it.timed }.sumOf { it.minutes }
     val items: List<String> = readings.filter { it.item.isNotBlank() }.sortedByDescending { it.end }.map { it.item }
 
+    val fantasy: Int = finished.count { it.genre == Genre.FANTASY.name }
+    val romance: Int = finished.count { it.genre == Genre.ROMANCE.name }
+    val mysteries: Int = finished.count { it.genre == Genre.MYSTERY.name }
+    val adventures: Int = finished.count { it.genre == Genre.ADVENTURE.name }
+
+    /** Books of a hundred pages or more read from the first sitting to the last in one day: the hare's sprints. */
+    val sprints: Int = run {
+        val byBook = readings.filter { it.counts }.groupBy { it.bookId }
+        finished.count { b ->
+            val l = byBook[b.id].orEmpty()
+            !b.audio && b.pages >= Unlocks.HARE_PAGES && l.isNotEmpty() && day(l.minOf { it.start }) == day(l.maxOf { it.end })
+        }
+    }
+
+    /** The most weekends in a row with reading on the Saturday or the Sunday: the sloth's lazy days. */
+    val weekends: Int = run {
+        val saturdays = readDays.mapNotNull { d ->
+            when (d.dayOfWeek) {
+                java.time.DayOfWeek.SATURDAY -> d
+                java.time.DayOfWeek.SUNDAY -> d.minusDays(1)
+                else -> null
+            }
+        }.toSet()
+        var best = 0
+        for (d in saturdays) {
+            if (d.minusWeeks(1) in saturdays) continue
+            var n = 0
+            var x = d
+            while (x in saturdays) { n++; x = x.plusWeeks(1) }
+            best = maxOf(best, n)
+        }
+        best
+    }
+
+    /** Books the lottery picked, read to the end: the toad's prophecies come true. */
+    val drawnDone: Int = finished.count { it.drawn }
+    /** Books put down for a while or for good: what the raccoon rummages through. */
+    val dropped: Int = books.count { it.shelfOf == Shelf.PAUSED || it.shelfOf == Shelf.ABANDONED }
+    /** Books finished in another language: the myna's words. */
+    val foreignDone: Int = finished.count { it.foreign }
+    /** Days of reading in December, any year: the yeti's snowflakes. */
+    val decemberDays: Int = readDays.count { it.monthValue == 12 }
+    /** Days since the first familiar came or the first sitting, whichever was earlier: the tortoise counts them. */
+    val daysWithUs: Int = listOfNotNull(pets.minOfOrNull { it.joined }, readings.minOfOrNull { it.start }).minOrNull()
+        ?.let { java.time.temporal.ChronoUnit.DAYS.between(day(it), today).toInt() } ?: 0
+
     /** A sitting after five or more quiet days: the phoenix rises from that. */
     val cameBack: Boolean = readings.filter { it.counts }.sortedBy { it.start }.zipWithNext().any { (a, b) -> b.start - a.end >= 5 * 86_400_000L }
 
@@ -142,6 +190,18 @@ object Unlocks {
     const val PIXIE_PAGES = 150
     const val RAVEN_QUOTES = 5
     const val SPHINX_BOOKS = 2
+    /** Books of its own genre the wisp, the lovebirds, the ferret and the kraken each wait for. */
+    const val GENRE_BOOKS = 3
+    const val HARE_PAGES = 100
+    /** Pages in one sitting the hare loves. */
+    const val HARE_SPRINT = 50
+    const val SLOTH_WEEKENDS = 4
+    const val MOUSE_NOTES = 5
+    const val RACCOON_BOOKS = 3
+    const val YETI_DAYS = 7
+    const val TORTOISE_DAYS = 365
+    /** A book that has waited on the shelf this long is the tortoise's favourite. */
+    const val TORTOISE_WAIT_DAYS = 365
 
     /** A poem, or a book on paper or screen shorter than [PIXIE_PAGES] pages. */
     fun little(genre: String, pages: Int, audio: Boolean): Boolean = genre == Genre.POETRY.name || (!audio && pages in 1 until PIXIE_PAGES)
@@ -169,6 +229,18 @@ object Unlocks {
         if (s.quotes.size >= RAVEN_QUOTES) out += Species.RAVEN
         if (s.classics >= SPHINX_BOOKS) out += Species.SPHINX
         if (s.visits >= 1) out += Species.OWLET
+        if (s.fantasy >= GENRE_BOOKS) out += Species.WISP
+        if (s.romance >= GENRE_BOOKS) out += Species.LOVEBIRDS
+        if (s.mysteries >= GENRE_BOOKS) out += Species.FERRET
+        if (s.adventures >= GENRE_BOOKS) out += Species.KRAKEN
+        if (s.sprints >= 1) out += Species.HARE
+        if (s.weekends >= SLOTH_WEEKENDS) out += Species.SLOTH
+        if (s.drawnDone >= 1) out += Species.TOAD
+        if (s.notes.size >= MOUSE_NOTES) out += Species.MOUSE
+        if (s.dropped >= RACCOON_BOOKS) out += Species.RACCOON
+        if (s.foreignDone >= 1) out += Species.MYNA
+        if (s.decemberDays >= YETI_DAYS) out += Species.YETI
+        if (s.daysWithUs >= TORTOISE_DAYS) out += Species.TORTOISE
         return out
     }
 
@@ -194,6 +266,18 @@ object Unlocks {
         Species.RAVEN -> s.quotes.size.coerceAtMost(RAVEN_QUOTES) to RAVEN_QUOTES
         Species.SPHINX -> s.classics.coerceAtMost(SPHINX_BOOKS) to SPHINX_BOOKS
         Species.OWLET -> s.visits.coerceAtMost(1) to 1
+        Species.WISP -> s.fantasy.coerceAtMost(GENRE_BOOKS) to GENRE_BOOKS
+        Species.LOVEBIRDS -> s.romance.coerceAtMost(GENRE_BOOKS) to GENRE_BOOKS
+        Species.FERRET -> s.mysteries.coerceAtMost(GENRE_BOOKS) to GENRE_BOOKS
+        Species.KRAKEN -> s.adventures.coerceAtMost(GENRE_BOOKS) to GENRE_BOOKS
+        Species.HARE -> s.sprints.coerceAtMost(1) to 1
+        Species.SLOTH -> s.weekends.coerceAtMost(SLOTH_WEEKENDS) to SLOTH_WEEKENDS
+        Species.TOAD -> s.drawnDone.coerceAtMost(1) to 1
+        Species.MOUSE -> s.notes.size.coerceAtMost(MOUSE_NOTES) to MOUSE_NOTES
+        Species.RACCOON -> s.dropped.coerceAtMost(RACCOON_BOOKS) to RACCOON_BOOKS
+        Species.MYNA -> s.foreignDone.coerceAtMost(1) to 1
+        Species.YETI -> s.decemberDays.coerceAtMost(YETI_DAYS) to YETI_DAYS
+        Species.TORTOISE -> s.daysWithUs.coerceAtMost(TORTOISE_DAYS) to TORTOISE_DAYS
         else -> s.finished.size.coerceAtMost(STARTERS_BOOKS) to STARTERS_BOOKS
     }
 }
@@ -279,6 +363,20 @@ object Mana {
         val pace: Float = 0f,
         /** A book read in a flash (a comic, manga, poems): no pace is too fast for it (#83). */
         val quick: Boolean = false,
+        /** On a Saturday or a Sunday. */
+        val weekend: Boolean = false,
+        /** The book was picked by the lottery. */
+        val drawn: Boolean = false,
+        /** The reader has written a note on this book. */
+        val noted: Boolean = false,
+        /** A different book from the one read last time. */
+        val otherBook: Boolean = false,
+        /** The book is in another language. */
+        val foreign: Boolean = false,
+        /** In December, January or February. */
+        val winter: Boolean = false,
+        /** The book waited on the shelf a year or more before this. */
+        val aged: Boolean = false,
     )
 
     private fun loves(sp: Species, s: Sitting): Boolean = when (sp) {
@@ -303,6 +401,18 @@ object Mana {
         Species.RAVEN -> s.quoted
         Species.SPHINX -> s.genre == Genre.CLASSIC
         Species.OWLET -> s.guest
+        Species.WISP -> s.genre == Genre.FANTASY
+        Species.LOVEBIRDS -> s.genre == Genre.ROMANCE
+        Species.FERRET -> s.genre == Genre.MYSTERY
+        Species.KRAKEN -> s.genre == Genre.ADVENTURE
+        Species.HARE -> !s.audio && s.pages >= Unlocks.HARE_SPRINT
+        Species.SLOTH -> s.weekend
+        Species.TOAD -> s.drawn
+        Species.MOUSE -> s.noted
+        Species.RACCOON -> s.otherBook
+        Species.MYNA -> s.foreign
+        Species.YETI -> s.winter
+        Species.TORTOISE -> s.aged
         Species.MIMIC, Species.SLIME -> false
     }
 

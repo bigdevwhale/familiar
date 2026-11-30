@@ -91,3 +91,51 @@ owlet_baby 32 51 38 58 43 51 48 59
 owlet_young 31 43 37 49 43 43 50 50
 owlet_adult 30 34 37 43 44 34 51 42
 owlet_ancient 28 25 37 34 45 25 53 35
+wisp_baby 32 66 37 71 41 66 46 71
+wisp_young 31 58 37 65 42 58 48 64
+wisp_adult 32 51 39 57 46 51 52 57
+wisp_ancient 29 48 36 55 44 48 51 55
+lovebirds_baby 26 51 32 55 36 50 40 55 43 52 47 56 50 49 54 57
+lovebirds_young 25 45 30 51 34 45 39 50 41 45 45 49 50 45 55 50
+lovebirds_adult 22 39 28 44 33 38 38 45 40 38 47 45 51 39 57 45
+lovebirds_ancient 21 23 28 30 32 22 40 30 40 22 47 29 52 23 59 30
+ferret_baby 31 50 36 55 40 50 46 55
+ferret_young 28 39 35 47 41 40 46 44
+ferret_adult 29 29 34 32 41 29 48 36
+ferret_ancient 24 21 32 28 40 20 47 29
+kraken_baby 34 55 38 58 42 55 47 60
+kraken_young 31 48 37 55 43 48 50 54
+kraken_adult 27 40 35 49 42 40 50 49
+kraken_ancient 31 35 41 45 50 35 59 45
+hare_baby 33 58 37 62 40 58 46 62
+hare_young 29 49 37 54 40 48 48 54
+hare_adult 28 40 38 48 41 40 50 47
+hare_ancient 28 32 36 41 43 32 51 41
+sloth_baby 32 53 36 57 44 53 48 57
+sloth_young 31 47 35 51 44 47 48 51
+sloth_adult 30 30 35 35 45 30 50 35
+sloth_ancient 28 26 33 31 47 26 52 31
+toad_baby 30 52 36 58 43 52 49 58
+toad_young 24 45 32 53 41 42 49 53
+toad_adult 22 32 31 42 43 32 52 42
+toad_ancient 23 21 33 30 47 21 58 31
+mouse_baby 33 54 38 59 41 54 47 59
+mouse_young 30 44 36 50 42 44 48 50
+mouse_adult 27 41 37 49 41 41 51 49
+mouse_ancient 18 29 29 40 36 29 45 40
+raccoon_baby 30 54 36 59 38 54 45 59
+raccoon_young 27 44 34 51 37 44 45 51
+raccoon_adult 24 37 31 44 37 38 43 44
+raccoon_ancient 27 24 33 30 38 24 47 30
+myna_baby 28 48 38 57 41 48 50 57
+myna_young 29 38 37 46 43 38 50 45
+myna_adult 27 27 34 37 43 27 51 37
+myna_ancient 17 16 30 29 38 16 49 28
+yeti_baby 34 57 38 61 42 57 46 61
+yeti_young 31 47 37 52 43 47 48 52
+yeti_adult 30 39 36 44 43 39 50 44
+yeti_ancient 29 34 36 41 44 34 50 40
+tortoise_baby 33 59 37 66 43 61 47 66
+tortoise_young 32 56 37 62 43 56 47 62
+tortoise_adult 31 50 36 55 43 50 49 57
+tortoise_ancient 27 40 36 50 42 40 53 50

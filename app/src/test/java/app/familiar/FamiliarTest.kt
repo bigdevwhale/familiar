@@ -184,7 +184,7 @@ class FamiliarTest {
 
     @Test
     fun unlocks() {
-        val s0 = stats(emptyList())
+        val s0 = stats(emptyList(), pets = listOf(pet.copy(joined = at(10))))
         assertEquals(setOf(Species.KITSUNE), s0.unlocked)
         val two = stats(emptyList(), listOf(book(1, done = 2), book(2, done = 1)))
         assertTrue(Species.MIMIC in two.unlocked && Species.SLIME in two.unlocked)

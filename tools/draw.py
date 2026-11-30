@@ -81,6 +81,53 @@ FAMILIARS = {
     "owlet": "Clearly a BIRD, not a cat or a fox: a round owl with feathered wings instead of arms, a small yellow hooked beak (no nose, no whiskers, no mouth with teeth), two short feathered ear tufts and bird feet with three toes. A post owlet: a warm brown baby owl with a cream face disc and small ear tufts. Baby: a fluffy chick "
              "holding one white letter. Young: a little blue postman's cap. Adult: the cap and a blue satchel full of "
              "letters. Ancient: the cap with a gold badge, a bulging satchel and a sealed scroll under its wing.",
+    # Twelve more, 2026-11-30: four genres without a familiar, habits, and the season.
+    "wisp": "A will-o'-the-wisp: a small round spirit made of soft pale cyan light with a teardrop flame tail on top, "
+            "floating a little above the ground, its body glowing gently (but keep clean edges and the dark outline). "
+            "Baby: a tiny spark. Young: a bigger flame with two little sparks orbiting it. Adult: holds a tiny "
+            "lantern. Ancient: a crown of three blue flames and a few floating sparks close to it.",
+    "lovebirds": "A PAIR of lovebird parrots sitting side by side and touching, drawn as ONE figure: fresh leaf-green "
+                 "feathers, peach-orange faces and small red beaks, feathered wings and bird feet. Both have the big "
+                 "eyes and blush. Baby: two fluffy chicks in a little nest. Young: two young birds leaning on each "
+                 "other. Adult: holding a small pink heart between them. Ancient: on a small swing, each with a "
+                 "tiny gold crown, a thin pink ribbon tying their two tails together in a small bow just under the "
+                 "seat (no big bow hanging below).",
+    "ferret": "A ferret detective: a long slim sandy-tan ferret with a cream face mask and a darker tail tip, "
+              "with exactly four legs in all (two front paws, two hind feet; never extra paws). Baby: "
+              "a tiny kit. Young: a small brown deerstalker cap. Adult: the cap and a magnifying glass in its paw. "
+              "Ancient: the cap, a brown cape over its shoulders and a curved pipe.",
+    "kraken": "A baby kraken: a round soft violet-purple octopus with lighter suckers and six short curly tentacles. "
+              "Baby: tiny, sitting in a little puddle. Young: a small sailor hat. Adult: the hat and a rolled map in "
+              "one tentacle. Ancient: a captain's hat with a gold anchor, a spyglass and a small gold earring.",
+    "hare": "A marathon hare: a light sandy-beige hare with long upright ears (one slightly bent), a cream belly and "
+            "big feet. Baby: a tiny leveret. Young: a red sweatband on its head. Adult: the sweatband and a runner's "
+            "bib on its chest: a white square with a small red book drawn on it (no letters, no digits). Ancient: a gold medal on a ribbon and a laurel "
+            "wreath round its ears.",
+    "sloth": "A sloth: warm brown fur with a cream face and dark eye patches, long arms with three small claws, a "
+             "sleepy happy smile, but both eyes always fully open, big and round. Baby: tiny, hugging a leaf. Young: hanging from a short branch. Adult: in a small "
+             "striped hammock with an open book on its tummy. Ancient: wrapped in a cosy blanket, a cup of tea, "
+             "moss and a small flower on its head.",
+    "toad": "A fortune-teller toad: a plump moss-green toad with a pale yellow belly and warty spots. Baby: a "
+            "tiny toadlet. Young: a small purple headscarf. Adult: the scarf and a small crystal ball in front of "
+            "it. Ancient: a purple robe with gold stars and a crystal ball; nothing in its mouth.",
+    "mouse": "A chronicler mouse: a small soft grey mouse with round pink ears, a cream belly and a thin long tail. "
+             "Baby: a tiny pup. Young: holds a white quill. Adult: the quill and a small notebook held turned towards itself, as if "
+             "reading it (the viewer sees its cover). Ancient: round reading glasses, a tall candle beside it and a "
+             "scroll, also turned towards itself.",
+    "raccoon": "A raccoon: grey fur with a black eye mask, a cream muzzle and a striped ringed tail. Baby: a tiny kit. "
+               "Young: holds a bookmark. Adult: a small backpack with a book poking out. Ancient: sits on a pile of "
+               "three books, wearing a little round cap, holding a shiny trinket.",
+    "myna": "Clearly a BIRD: a myna, glossy blue-black feathers with a bright yellow beak and a yellow patch round "
+            "the eyes, feathered wings and bird feet. Baby: a fluffy chick. Young: a tiny round "
+            "pin with a flag on its chest. Adult: a little satchel of "
+            "dictionaries. Ancient: a scarf of many colours and a small globe beside it.",
+    "yeti": "A baby yeti: a fluffy white snow creature with pale blue skin on the face, palms and feet, small round "
+            "ears. Baby: tiny and round. Young: a red knitted scarf. Adult: the scarf and a steaming mug. Ancient: "
+            "the scarf, a knitted hat with a pom-pom and snowflakes on its fur.",
+    "tortoise": "An ancient tortoise: a moss-green tortoise with a tan belly and a warm brown domed shell with "
+                "lighter plates. Baby: a tiny hatchling with a piece of eggshell on its head. Young: a small leaf on "
+                "the shell. Adult: a little moss garden on the shell. Ancient: a long white beard, the shell covered "
+                "in moss with a tiny tree, round glasses.",
 }
 
 EGGS = (
@@ -91,6 +138,22 @@ EGGS = (
     "5) a brass egg with rivets and a small wind-up key on top; 6) a lilac egg with two tiny mint leaves like wings; "
     "7) a deep indigo-blue egg with one dark feather stuck to it; 8) a sandy-gold egg with teal and gold stripes; "
     "9) a warm brown speckled egg with a small blue stamp on it."
+)
+
+# The twelve that came on 2026-11-30, six to a sheet (art/eggs/eggs_4.png, eggs_5.png).
+EGGS_4 = (
+    "A wide sheet with SIX different eggs in a single row, left to right, all the same size, standing upright on "
+    "the same ground line and clearly separated by empty magenta. No faces on the eggs. In this order: "
+    "1) a pale cyan egg with a soft inner glow and a little flame on top; 2) a leaf-green egg with two small peach "
+    "hearts; 3) a sandy-tan egg with a tiny magnifying glass mark; 4) a violet egg with curly tentacle marks; "
+    "5) a sandy-beige egg with two long ear shapes painted on it; 6) a warm brown egg with a green leaf on top."
+)
+EGGS_5 = (
+    "A wide sheet with SIX different eggs in a single row, left to right, all the same size, standing upright on "
+    "the same ground line and clearly separated by empty magenta. No faces on the eggs. In this order: "
+    "1) a moss-green warty egg with a few gold stars; 2) a soft grey egg with a quill feather mark; "
+    "3) a grey egg with a black mask stripe and ringed bands; 4) a glossy blue-black egg with a yellow band; "
+    "5) a white fluffy egg with pale blue snowflakes; 6) an egg patterned like a brown tortoise shell."
 )
 
 PIECE = (
@@ -233,6 +296,8 @@ def jobs():
         out.append(Job(name, "familiars", os.path.join(ART, "familiars", name + ".png"), os.path.join(ART, "familiars", "kitsune.png"),
                        STYLE + FAMILIAR + what))
     out.append(Job("eggs_3", "eggs", os.path.join(ART, "eggs", "eggs_3.png"), os.path.join(ART, "eggs", "eggs_1.png"), STYLE + EGGS))
+    out.append(Job("eggs_4", "eggs", os.path.join(ART, "eggs", "eggs_4.png"), os.path.join(ART, "eggs", "eggs_1.png"), STYLE + EGGS_4))
+    out.append(Job("eggs_5", "eggs", os.path.join(ART, "eggs", "eggs_5.png"), os.path.join(ART, "eggs", "eggs_1.png"), STYLE + EGGS_5))
     for name, what in ROOM.items():
         out.append(Job(name, "room", os.path.join(ART, "room", name + ".png"), os.path.join(ART, "room", "armchair.png"), STYLE + PIECE + what))
     for name, (what, day, night) in DENS.items():

@@ -128,7 +128,7 @@
     <string name="book_edit">Edit book</string>
     <string name="from_shelf">Pick from the shelf</string>
     <string name="bestiary">Bestiary</string>
-    <string name="bestiary_text">Twenty-three familiars live in these pages. Read and they come to you one by one, as eggs. You read with one at a time; the others rest in the den with all they\'ve eaten.</string>
+    <string name="bestiary_text">Thirty-five familiars live in these pages. Read and they come to you one by one, as eggs. You read with one at a time; the others rest in the den with all they\'ve eaten.</string>
     <string name="bestiary_note">Mana goes to the familiar you read with. Switch any time.</string>
     <string name="with_you">with you</string>
     <string name="egg_waiting">An egg is waiting</string>
@@ -477,9 +477,6 @@
     <string name="item_remove">Take it out</string>
     <string name="item_owned">Yours</string>
     <string name="item_standing">In the den</string>
-    <string name="shiny">shining</string>
-    <string name="cel_shiny">A shining one!</string>
-    <string name="cel_shiny_text">A rare colouring: about one egg in %d hatches like this.</string>
     <string name="goal_title">Goal for %d</string>
     <string name="goal_none">No goal yet</string>
     <string name="goal_none_text">Tap to choose how many books to finish this year.</string>
@@ -507,6 +504,7 @@
     <string name="f_ebook">E-book</string>
     <string name="f_quick">Reads fast: a comic, manga, poems</string>
     <string name="f_quick_note">The familiar won\'t wonder how fast you turn the pages of this one.</string>
+    <string name="f_foreign">In another language</string>
     <string name="f_minutes">Length</string>
     <string name="f_minute_now">Now at</string>
     <string name="audio_playing">Every minute listened counts by itself.</string>
@@ -1114,6 +1112,78 @@
     <plurals name="how_sphinx">
         <item quantity="one">Finish %d classic.</item>
         <item quantity="other">Finish %d classics.</item>
+    </plurals>
+    <string name="sp_wisp">Will-o\'-the-wisp</string>
+    <string name="sp_lovebirds">Lovebirds</string>
+    <string name="sp_ferret">Ferret detective</string>
+    <string name="sp_kraken">Little kraken</string>
+    <string name="sp_hare">Marathon hare</string>
+    <string name="sp_sloth">Sloth</string>
+    <string name="sp_toad">Fortune toad</string>
+    <string name="sp_mouse">Chronicler mouse</string>
+    <string name="sp_raccoon">Raccoon</string>
+    <string name="sp_myna">Polyglot myna</string>
+    <string name="sp_yeti">Yeti</string>
+    <string name="sp_tortoise">Ancient tortoise</string>
+    <string name="lore_wisp">In the old tales it leads travellers off the path into the woods. This one leads readers into other worlds, and lights the page on the way.</string>
+    <string name="lore_lovebirds">Two little parrots who never sit apart. When a story ends happily, they press close together.</string>
+    <string name="lore_ferret">Sniffs out every clue and has suspected the butler since the first chapter. For once, sniffing is its job.</string>
+    <string name="lore_kraken">Too small to sink a ship, just right to sail one. Waves a tentacle at every new map.</string>
+    <string name="lore_hare">Starts a book in the morning and turns the last page by night. Then sleeps for two days.</string>
+    <string name="lore_sloth">Reads only at weekends, slowly, upside down, in a hammock. Every page is savoured.</string>
+    <string name="lore_toad">Sits on the lottery drum and croaks out prophecies. They come true when you read to the end.</string>
+    <string name="lore_mouse">Writes your notes in a tiny chronicle by candlelight, in letters no bigger than a crumb.</string>
+    <string name="lore_raccoon">Rummages through books that were put down and finds what was good in them. Putting a book aside is no shame.</string>
+    <string name="lore_myna">Repeats words in every language it hears, and is very proud of its accent.</string>
+    <string name="lore_yeti">Comes down from the mountains in December, when the evenings are long and the tea is hot.</string>
+    <string name="lore_tortoise">Has seen a whole year go round with you. In no hurry: the best books have waited, and so can it.</string>
+    <string name="loves_wisp" formatted="false">fantasy (+50%)</string>
+    <string name="loves_lovebirds" formatted="false">romance (+50%)</string>
+    <string name="loves_ferret" formatted="false">detective stories (+50%)</string>
+    <string name="loves_kraken" formatted="false">adventures (+50%)</string>
+    <string name="loves_hare" formatted="false">50 pages or more at a sitting (+50%)</string>
+    <string name="loves_sloth" formatted="false">reading at the weekend (+50%)</string>
+    <string name="loves_toad" formatted="false">books the lottery picked (+50%)</string>
+    <string name="loves_mouse" formatted="false">books you have written a note on (+50%)</string>
+    <string name="loves_raccoon" formatted="false">switching to another book (+50%)</string>
+    <string name="loves_myna" formatted="false">books in another language (+50%)</string>
+    <string name="loves_yeti" formatted="false">reading in winter (+50%)</string>
+    <string name="loves_tortoise" formatted="false">books that waited a year on the shelf (+50%)</string>
+    <string name="how_hare">Read a book of %d pages or more in one day, from the first page to the last.</string>
+    <string name="how_toad">Finish a book the lottery picked.</string>
+    <string name="how_myna">Finish a book in another language (mark it so in the book\'s form).</string>
+    <string name="how_tortoise">Spend a year with your familiars.</string>
+    <plurals name="how_wisp">
+        <item quantity="one">Finish %d fantasy book.</item>
+        <item quantity="other">Finish %d fantasy books.</item>
+    </plurals>
+    <plurals name="how_lovebirds">
+        <item quantity="one">Finish %d romance.</item>
+        <item quantity="other">Finish %d romances.</item>
+    </plurals>
+    <plurals name="how_ferret">
+        <item quantity="one">Finish %d detective story.</item>
+        <item quantity="other">Finish %d detective stories.</item>
+    </plurals>
+    <plurals name="how_kraken">
+        <item quantity="one">Finish %d adventure book.</item>
+        <item quantity="other">Finish %d adventure books.</item>
+    </plurals>
+    <plurals name="how_sloth">
+        <item quantity="one">Read on %d weekend in a row.</item>
+        <item quantity="other">Read on %d weekends in a row.</item>
+    </plurals>
+    <plurals name="how_mouse">
+        <item quantity="one">Write %d note on a book.</item>
+        <item quantity="other">Write %d notes on books.</item>
+    </plurals>
+    <plurals name="how_raccoon">
+        <item quantity="one">Put %d book on pause or down for good.</item>
+        <item quantity="other">Put %d books on pause or down for good.</item>
+    </plurals>
+    <plurals name="how_yeti">
+        <item quantity="one">Read on %d day in December.</item>
+        <item quantity="other">Read on %d days in December.</item>
     </plurals>
     <!-- The second lot of furniture -->
     <string name="it_fireplace">Fireplace</string>

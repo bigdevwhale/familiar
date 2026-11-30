@@ -66,6 +66,7 @@ fun BookEditScreen(id: Long, data: FamiliarData, go: Go, newSeries: String = "")
     var audio by remember { mutableStateOf(old?.audio ?: false) }
     var ebook by remember { mutableStateOf(old?.ebook ?: false) }
     var quick by remember { mutableStateOf(old?.quick ?: false) }
+    var foreign by remember { mutableStateOf(old?.foreign ?: false) }
     val context = androidx.compose.ui.platform.LocalContext.current
     var series by remember { mutableStateOf(old?.series ?: newSeries) }
     // The whole cycle at once (#37): how many volumes it has; the missing ones go to «Want to read».
@@ -122,6 +123,9 @@ fun BookEditScreen(id: Long, data: FamiliarData, go: Go, newSeries: String = "")
                 Chip(stringResource(R.string.f_quick), quick, { quick = !quick })
                 if (quick) Text(stringResource(R.string.f_quick_note), style = UType.Small.copy(color = U.c.muted))
             }
+            // A book in a language being learned: the myna's favourite (#39).
+            Spacer(Modifier.height(4.dp))
+            Chip(stringResource(R.string.f_foreign), foreign, { foreign = !foreign })
             if (audio) {
                 // An audiobook's length as the shop or the player shows it: hours and minutes.
                 SectionTitle(stringResource(R.string.f_minutes))
@@ -203,7 +207,7 @@ fun BookEditScreen(id: Long, data: FamiliarData, go: Go, newSeries: String = "")
                 val read = old == null && shelf == Shelf.DONE
                 val p = if (read) total else (page.toIntOrNull() ?: 0).coerceIn(0, if (total > 0) total else 99_999)
                 val b = (old ?: Book(title = "", pages = total, genre = genre.name, added = if (read) finished else now)).copy(
-                    title = title.trim(), author = author.trim(), pages = total, genre = genre.name, sub = sub.trim(), page = p, cover = cover, audio = audio, ebook = ebook && !audio, quick = quick && !audio, tags = tags.joinToString("\n"), series = series.trim(), volume = volume.toIntOrNull()?.takeIf { series.isNotBlank() },
+                    title = title.trim(), author = author.trim(), pages = total, genre = genre.name, sub = sub.trim(), page = p, cover = cover, audio = audio, ebook = ebook && !audio, quick = quick && !audio, foreign = foreign, tags = tags.joinToString("\n"), series = series.trim(), volume = volume.toIntOrNull()?.takeIf { series.isNotBlank() },
                     shelf = if (old == null) shelf.name else old.shelf,
                     started = old?.started ?: if (shelf == Shelf.READING) now else if (read) begun?.coerceAtMost(finished) else null,
                     finished = if (read) finished else old?.finished,

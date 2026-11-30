@@ -110,7 +110,7 @@ class FamiliarData(
     /** The reader's own notes, newest first as stored. */
     val notes: List<app.familiar.data.Quote> = emptyList(),
 ) {
-    val stats = Stats(books, readings, pets, now, ZoneId.systemDefault(), settings.dailyGoal, settings.guardedDays, quotes, settings.visits)
+    val stats = Stats(books, readings, pets, now, ZoneId.systemDefault(), settings.dailyGoal, settings.guardedDays, quotes, settings.visits, notes)
     val pet: Pet? = stats.active
     val species: Species? = stats.activeSpecies
     val trait: Trait? = pet?.let { Trait.of(it.trait, it.joined) }
@@ -123,15 +123,15 @@ class FamiliarData(
     /** Your own shelves, with any that only books remember. */
     val shelves: List<String> = (settings.shelves + books.flatMap { it.tagList }).distinct()
     fun look(chew: Boolean = false, sleeping: Boolean = false) = species?.let {
-        lookOf(it, pet?.mana ?: 0, stats, true, sleeping, chew, pet?.shiny == true, Form.of(pet?.form ?: ""), season, trait)
+        lookOf(it, pet?.mana ?: 0, stats, true, sleeping, chew, Form.of(pet?.form ?: ""), season, trait)
     }
-    fun lookOfPet(p: Pet) = lookOf(Species.of(p.species), p.mana, stats, p.active, shiny = p.shiny, form = Form.of(p.form), season = season, trait = Trait.of(p.trait, p.joined))
+    fun lookOfPet(p: Pet) = lookOf(Species.of(p.species), p.mana, stats, p.active, form = Form.of(p.form), season = season, trait = Trait.of(p.trait, p.joined))
 
     /** A friend's familiar staying in the den today, or null. */
     val guest: Visit? = settings.guest.takeIf { settings.guestUntil > now }?.let { Visit.decode(it) }
     val guestLook: app.familiar.ui.pix.Look? = guest?.let {
         val st = Stage.of(it.mana)
-        app.familiar.ui.pix.Look(it.species, st, shiny = it.shiny && st != Stage.EGG, form = if (st >= Stage.ADULT) it.form else Form.NONE, season = season, hatch = 0.5f)
+        app.familiar.ui.pix.Look(it.species, st, form = if (st >= Stage.ADULT) it.form else Form.NONE, season = season, hatch = 0.5f)
     }
     val owned: Set<Trinket> = finds.mapNotNull { Trinket.of(it.kind) }.toSet()
 
@@ -168,7 +168,8 @@ class Go(private val nav: NavHostController) {
     fun casket() = nav.navigate("casket")
     fun lottery() = nav.navigate("lottery")
     fun visit() = nav.navigate("visit")
-    fun feats() = nav.navigate("feats")
+    /** The book of medals; with [focus], scrolled to that medal and its card open (#90). */
+    fun feats(focus: String = "") = nav.navigate("feats?open=" + android.net.Uri.encode(focus))
     fun quotes(bookId: Long = 0) = nav.navigate("quotes?book=$bookId")
     fun wrapped(year: Int) = nav.navigate("wrapped/$year")
     fun share(kind: app.familiar.ui.share.Cards.Kind, bookId: Long = 0) = nav.navigate("share/${kind.name}?book=$bookId")
@@ -299,7 +300,9 @@ fun FamiliarRoot(settings: Settings, dim: (Boolean) -> Unit) {
         composable("casket") { app.familiar.ui.den.CasketScreen(data, go) }
         composable("lottery") { app.familiar.ui.books.LotteryScreen(data, go) }
         composable("visit") { app.familiar.ui.den.VisitScreen(data, go) }
-        composable("feats") { app.familiar.ui.den.FeatsScreen(data, go) }
+        composable("feats?open={open}", arguments = listOf(navArgument("open") { type = NavType.StringType; defaultValue = "" })) { e ->
+            app.familiar.ui.den.FeatsScreen(data, go, e.arguments?.getString("open").orEmpty())
+        }
         composable("quotes?book={book}", arguments = listOf(navArgument("book") { type = NavType.LongType; defaultValue = 0L })) { e ->
             app.familiar.ui.books.QuotesScreen(e.arguments?.getLong("book") ?: 0L, data, go)
         }
@@ -340,10 +343,9 @@ private fun Celebrations(data: FamiliarData) {
             val hatched = data.stats.stage == Stage.BABY
             CelebrateDialog(
                 color = U.c.accent,
-                eyebrow = if (hatched && pet.shiny) stringResource(R.string.cel_shiny) else stringResource(if (hatched) R.string.cel_hatched else R.string.cel_grew),
+                eyebrow = stringResource(if (hatched) R.string.cel_hatched else R.string.cel_grew),
                 title = if (hatched) stringResource(R.string.cel_hatched_title, pet.name) else stageName(data.stats.stage),
-                text = stringResource(if (hatched) R.string.cel_hatched_text else R.string.cel_grew_text, pet.name) +
-                    if (hatched && pet.shiny) "\n\n" + stringResource(R.string.cel_shiny_text, Library.SHINY_ODDS) else "",
+                text = stringResource(if (hatched) R.string.cel_hatched_text else R.string.cel_grew_text, pet.name),
                 onDismiss = { container.scope.launch { container.settings.update { it.copy(seenStages = it.seenStages + stageKey!!) } } },
             ) { FamiliarArt(data.look()!!, Modifier.fillMaxSize()) }
         }

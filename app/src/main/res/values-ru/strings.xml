@@ -131,7 +131,7 @@
     <string name="book_edit">Книга</string>
     <string name="from_shelf">Выбрать с полки</string>
     <string name="bestiary">Бестиарий</string>
-    <string name="bestiary_text">На этих страницах живут двадцать три фамильяра. Читай, и они придут к тебе один за другим, яйцами. Читаешь всегда с одним; остальные отдыхают в логове со всем, что успели съесть.</string>
+    <string name="bestiary_text">На этих страницах живут тридцать пять фамильяров. Читай, и они придут к тебе один за другим, яйцами. Читаешь всегда с одним; остальные отдыхают в логове со всем, что успели съесть.</string>
     <string name="bestiary_note">Мана достаётся тому, с кем ты читаешь. Сменить можно когда угодно.</string>
     <string name="with_you">с тобой</string>
     <string name="egg_waiting">Яйцо ждёт тебя</string>
@@ -490,9 +490,6 @@
     <string name="item_remove">Убрать</string>
     <string name="item_owned">Твоё</string>
     <string name="item_standing">В логове</string>
-    <string name="shiny">сияющий</string>
-    <string name="cel_shiny">Сияющий!</string>
-    <string name="cel_shiny_text">Редкий окрас: так вылупляется примерно одно яйцо из %d.</string>
     <string name="goal_title">Цель на %d год</string>
     <string name="goal_none">Цели пока нет</string>
     <string name="goal_none_text">Нажми, чтобы выбрать, сколько книг дочитать в этом году.</string>
@@ -520,6 +517,7 @@
     <string name="f_ebook">Электронная</string>
     <string name="f_quick">Читается быстро: комикс, манга, стихи</string>
     <string name="f_quick_note">Фамильяр не будет удивляться, как быстро ты листаешь эту книгу.</string>
+    <string name="f_foreign">На другом языке</string>
     <string name="f_minutes">Длительность</string>
     <string name="f_minute_now">Сейчас на</string>
     <string name="audio_playing">Каждая прослушанная минута засчитывается сама.</string>
@@ -1181,6 +1179,94 @@
         <item quantity="few">Дочитай %d книги классики.</item>
         <item quantity="many">Дочитай %d книг классики.</item>
         <item quantity="other">Дочитай %d книги классики.</item>
+    </plurals>
+    <string name="sp_wisp">Блуждающий огонёк</string>
+    <string name="sp_lovebirds">Неразлучники</string>
+    <string name="sp_ferret">Хорёк-сыщик</string>
+    <string name="sp_kraken">Малыш-кракен</string>
+    <string name="sp_hare">Заяц-марафонец</string>
+    <string name="sp_sloth">Ленивец</string>
+    <string name="sp_toad">Жаба-гадалка</string>
+    <string name="sp_mouse">Мышка-летописец</string>
+    <string name="sp_raccoon">Енот</string>
+    <string name="sp_myna">Майна-полиглот</string>
+    <string name="sp_yeti">Йети</string>
+    <string name="sp_tortoise">Древняя черепаха</string>
+    <string name="lore_wisp">В старых сказках уводит путников с тропы в лес. Этот уводит читателей в другие миры и по дороге подсвечивает страницу.</string>
+    <string name="lore_lovebirds">Два попугайчика, которые никогда не сидят порознь. Когда история кончается хорошо, прижимаются друг к другу.</string>
+    <string name="lore_ferret">Чует каждую улику и с первой главы подозревает дворецкого. Принюхиваться — его работа.</string>
+    <string name="lore_kraken">Слишком маленький, чтобы топить корабли, в самый раз, чтобы на них плавать. Машет щупальцем каждой новой карте.</string>
+    <string name="lore_hare">Утром открывает книгу, к ночи переворачивает последнюю страницу. Потом спит два дня.</string>
+    <string name="lore_sloth">Читает только по выходным, медленно, вниз головой, в гамаке. Смакует каждую страницу.</string>
+    <string name="lore_toad">Сидит на лотерейном барабане и квакает пророчества. Они сбываются, если дочитать до конца.</string>
+    <string name="lore_mouse">При свече записывает твои заметки в крошечную летопись буквами не больше крошки.</string>
+    <string name="lore_raccoon">Роется в отложенных книгах и находит в них хорошее. Отложить книгу не стыдно.</string>
+    <string name="lore_myna">Повторяет слова на всех языках, что слышит, и очень гордится своим акцентом.</string>
+    <string name="lore_yeti">Спускается с гор в декабре, когда вечера длинные, а чай горячий.</string>
+    <string name="lore_tortoise">Прожила с тобой целый год. Никуда не спешит: лучшие книги ждали, подождёт и она.</string>
+    <string name="loves_wisp" formatted="false">фэнтези (+50%)</string>
+    <string name="loves_lovebirds" formatted="false">любовные романы (+50%)</string>
+    <string name="loves_ferret" formatted="false">детективы (+50%)</string>
+    <string name="loves_kraken" formatted="false">приключения (+50%)</string>
+    <string name="loves_hare" formatted="false">50 страниц и больше за раз (+50%)</string>
+    <string name="loves_sloth" formatted="false">чтение по выходным (+50%)</string>
+    <string name="loves_toad" formatted="false">книги, выбранные лотереей (+50%)</string>
+    <string name="loves_mouse" formatted="false">книги, к которым ты пишешь заметки (+50%)</string>
+    <string name="loves_raccoon" formatted="false">чтение вперемешку, то одну книгу, то другую (+50%)</string>
+    <string name="loves_myna" formatted="false">книги на другом языке (+50%)</string>
+    <string name="loves_yeti" formatted="false">чтение зимой (+50%)</string>
+    <string name="loves_tortoise" formatted="false">книги, пролежавшие на полке год (+50%)</string>
+    <string name="how_hare">Прочитай книгу от %d страниц за один день, от первой страницы до последней.</string>
+    <string name="how_toad">Дочитай книгу, которую выбрала лотерея.</string>
+    <string name="how_myna">Дочитай книгу на другом языке (отметь это в карточке книги).</string>
+    <string name="how_tortoise">Проведи с фамильярами год.</string>
+    <plurals name="how_wisp">
+        <item quantity="one">Дочитай %d книгу фэнтези.</item>
+        <item quantity="few">Дочитай %d книги фэнтези.</item>
+        <item quantity="many">Дочитай %d книг фэнтези.</item>
+        <item quantity="other">Дочитай %d книги фэнтези.</item>
+    </plurals>
+    <plurals name="how_lovebirds">
+        <item quantity="one">Дочитай %d любовный роман.</item>
+        <item quantity="few">Дочитай %d любовных романа.</item>
+        <item quantity="many">Дочитай %d любовных романов.</item>
+        <item quantity="other">Дочитай %d любовных романа.</item>
+    </plurals>
+    <plurals name="how_ferret">
+        <item quantity="one">Дочитай %d детектив.</item>
+        <item quantity="few">Дочитай %d детектива.</item>
+        <item quantity="many">Дочитай %d детективов.</item>
+        <item quantity="other">Дочитай %d детектива.</item>
+    </plurals>
+    <plurals name="how_kraken">
+        <item quantity="one">Дочитай %d книгу приключений.</item>
+        <item quantity="few">Дочитай %d книги приключений.</item>
+        <item quantity="many">Дочитай %d книг приключений.</item>
+        <item quantity="other">Дочитай %d книги приключений.</item>
+    </plurals>
+    <plurals name="how_sloth">
+        <item quantity="one">Читай %d выходные подряд.</item>
+        <item quantity="few">Читай %d выходных подряд.</item>
+        <item quantity="many">Читай %d выходных подряд.</item>
+        <item quantity="other">Читай %d выходных подряд.</item>
+    </plurals>
+    <plurals name="how_mouse">
+        <item quantity="one">Напиши %d заметку к книге.</item>
+        <item quantity="few">Напиши %d заметки к книгам.</item>
+        <item quantity="many">Напиши %d заметок к книгам.</item>
+        <item quantity="other">Напиши %d заметки к книгам.</item>
+    </plurals>
+    <plurals name="how_raccoon">
+        <item quantity="one">Поставь на паузу или брось %d книгу.</item>
+        <item quantity="few">Поставь на паузу или брось %d книги.</item>
+        <item quantity="many">Поставь на паузу или брось %d книг.</item>
+        <item quantity="other">Поставь на паузу или брось %d книги.</item>
+    </plurals>
+    <plurals name="how_yeti">
+        <item quantity="one">Читай %d день в декабре.</item>
+        <item quantity="few">Читай %d дня в декабре.</item>
+        <item quantity="many">Читай %d дней в декабре.</item>
+        <item quantity="other">Читай %d дня в декабре.</item>
     </plurals>
     <!-- Вторая партия мебели -->
     <string name="it_fireplace">Камин</string>
