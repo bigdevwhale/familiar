@@ -25,6 +25,7 @@ then close it like any HTML comment. The release notes carry it, and the chat bo
 - Each loves its own kind of reading for +50% mana: its genre, 50 pages at a sitting, weekends, lottery books, books with notes, switching books, books in another language, winter, books that waited a year on the shelf.
 - "Familiars in the den" has a new last step at 35, «The whole bestiary»; the one at 23 is now «A full ark».
 - Familiars that hatched shining look like the others now, and the medal for one is gone; the reading glasses after classics, history and non-fiction are gone too.
+- Lingvale can reach Familiar on Android 8 too: asking there made the app crash.
 </details>
 
 <!-- tg

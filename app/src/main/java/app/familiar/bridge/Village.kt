@@ -67,8 +67,17 @@ class VillageProvider : ContentProvider() {
         val pkg = callingPackage ?: return false
         if (pkg != HUB && !pkg.startsWith("$HUB.")) return false
         val pm = ctx.packageManager
-        if (HUB_CERTS.any { pm.hasSigningCertificate(pkg, it, PackageManager.CERT_INPUT_SHA256) }) return true
+        if (signedByHub(pm, pkg)) return true
         return BuildConfig.DEBUG && pm.checkSignatures(pkg, ctx.packageName) == PackageManager.SIGNATURE_MATCH
+    }
+
+    /** Lingvale signed with one of [HUB_CERTS]. Android 8 has no hasSigningCertificate: there the certificates are hashed by hand. */
+    private fun signedByHub(pm: PackageManager, pkg: String): Boolean {
+        if (android.os.Build.VERSION.SDK_INT >= 28) return HUB_CERTS.any { pm.hasSigningCertificate(pkg, it, PackageManager.CERT_INPUT_SHA256) }
+        @Suppress("DEPRECATION")
+        val signatures = runCatching { pm.getPackageInfo(pkg, PackageManager.GET_SIGNATURES).signatures }.getOrNull() ?: return false
+        val sha = java.security.MessageDigest.getInstance("SHA-256")
+        return signatures.any { s -> val d = sha.digest(s.toByteArray()); HUB_CERTS.any { it.contentEquals(d) } }
     }
 
     private fun art(ctx: Context, name: String?): Bundle? {
