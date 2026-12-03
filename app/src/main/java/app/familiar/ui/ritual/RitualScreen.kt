@@ -277,8 +277,8 @@ fun RitualScreen(id: Long, data: FamiliarData, go: Go, dim: (Boolean) -> Unit) {
     if (quoting) app.familiar.ui.books.QuoteDialog(book, null, {
         quoting = false
         if (autoPaused) { autoPaused = false; val t = System.currentTimeMillis(); update { it.resume(t) } }
-    }, page = if (book.audio || s.pagesAtEnd || listening) 0 else ritual.page, note = noting) { text, page ->
-        container.write { dao().insertQuote(app.familiar.data.Quote(bookId = book.id, text = text, page = page, at = System.currentTimeMillis(), note = noting)) }
+    }, page = if (book.audio || s.pagesAtEnd || listening) 0 else ritual.page, note = noting) { text, page, picture ->
+        container.write { dao().insertQuote(app.familiar.data.Quote(bookId = book.id, text = text, page = page, at = System.currentTimeMillis(), note = noting, picture = picture)) }
     }
     if (discarding) ConfirmDialog(
         title = stringResource(R.string.ritual_discard_title),

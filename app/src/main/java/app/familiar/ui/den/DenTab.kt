@@ -171,6 +171,7 @@ fun DenTab(data: FamiliarData, go: Go, onTab: (Tab) -> Unit) {
                 // The companion sleeps when the familiar does, and purrs along when it is stroked.
                 companion = data.companionLook(sleeping = asleep, happy = purring && !asleep),
                 sky = app.familiar.domain.Sky.of(s.today),
+                moves = data.moves,
                 hops = if (trait == Trait.PLAYFUL) 2 else 1,
                 stroke = if (trait == Trait.GRUMPY) 560f else 260f,
                 onTap = { if (asleep || now < wokenUntil) wokenUntil = System.currentTimeMillis() + 8_000 },

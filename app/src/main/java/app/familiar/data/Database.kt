@@ -75,6 +75,8 @@ data class Book(
     @ColumnInfo(defaultValue = "0") val foreign: Boolean = false,
     /** Picked by the lottery: the toad's prophecy. */
     @ColumnInfo(defaultValue = "0") val drawn: Boolean = false,
+    /** What the book is about, in the reader's own words or the catalogue's (#100); empty for none. */
+    @ColumnInfo(defaultValue = "") val about: String = "",
 ) {
     val tagList: List<String> get() = tags.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
     /** The last page you can reach: the book's end, or no limit when its length isn't known. */
@@ -185,6 +187,8 @@ data class Quote(
     val at: Long,
     /** The reader's own note made while reading, not a line of the book (#67). */
     @ColumnInfo(defaultValue = "0") val note: Boolean = false,
+    /** A picture the reader put with it, a hero or a map ([Covers.LOCAL] address, #100); empty for none. */
+    @ColumnInfo(defaultValue = "") val picture: String = "",
 )
 
 class Snapshot(val books: List<Book>, val readings: List<Reading>, val pets: List<Pet>, val finds: List<Find> = emptyList(), val quotes: List<Quote> = emptyList())
@@ -292,7 +296,7 @@ abstract class FamiliarDao {
 // Every schema change gets a new version and a migration that keeps what's there (1.1.0 lost data without one).
 @Database(
     entities = [Book::class, Reading::class, Pet::class, Find::class, Quote::class],
-    version = 13,
+    version = 14,
     exportSchema = true,
     autoMigrations = [AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8), AutoMigration(from = 8, to = 9), AutoMigration(from = 9, to = 10)],
 )
@@ -303,7 +307,7 @@ abstract class FamiliarDatabase : RoomDatabase() {
         fun create(context: Context, name: String = "familiar.db"): FamiliarDatabase =
             Room.databaseBuilder(context.applicationContext, FamiliarDatabase::class.java, name)
                 // Only a database older than the migrations (1.0.0) starts fresh (and onboarding again, see FamiliarApp).
-                .addMigrations(M10_11, M11_12, M12_13)
+                .addMigrations(M10_11, M11_12, M12_13, M13_14)
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
     }
@@ -329,5 +333,13 @@ internal val M12_13 = object : androidx.room.migration.Migration(12, 13) {
     override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `books` ADD COLUMN `foreign` INTEGER NOT NULL DEFAULT 0")
         db.execSQL("ALTER TABLE `books` ADD COLUMN `drawn` INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+/** A book can say what it is about, and a note can carry a picture (#100). */
+internal val M13_14 = object : androidx.room.migration.Migration(13, 14) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `books` ADD COLUMN `about` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `quotes` ADD COLUMN `picture` TEXT NOT NULL DEFAULT ''")
     }
 }

@@ -23,7 +23,7 @@ import java.security.MessageDigest
  * Books when neither finds anything.
  */
 object Covers {
-    class Found(val title: String, val author: String, val pages: Int?, val year: Int?, val thumb: String, val cover: String)
+    class Found(val title: String, val author: String, val pages: Int?, val year: Int?, val thumb: String, val cover: String, val about: String = "")
 
     private fun get(url: String): ByteArray? = runCatching {
         val c = URL(url).openConnection() as HttpURLConnection
@@ -147,6 +147,8 @@ object Covers {
                 year = v.optString("publishedDate").take(4).toIntOrNull(),
                 thumb = img,
                 cover = img,
+                // What it's about, as the catalogue puts it (#100), without its markup.
+                about = android.text.Html.fromHtml(v.optString("description"), android.text.Html.FROM_HTML_MODE_LEGACY).toString().trim().take(ABOUT_MAX),
             )
         }.filter { it.title.isNotBlank() }
     }
@@ -155,6 +157,9 @@ object Covers {
         val h = MessageDigest.getInstance("SHA-1").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }
         return File(File(context.filesDir, "covers").apply { mkdirs() }, "$h.jpg")
     }
+
+    /** The longest description a book keeps. */
+    const val ABOUT_MAX = 2_000
 
     /** Covers picked from the gallery are stored as files and referred to like this. */
     const val LOCAL = "file://"

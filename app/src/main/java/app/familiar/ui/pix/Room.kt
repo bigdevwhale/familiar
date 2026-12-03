@@ -51,8 +51,35 @@ object Room {
      * Frame [at] of [FRAMES] of the den. The room and its pieces are drawn pictures (tools/scenery.py);
      * flames, the brew and the bulbs are lit over them frame by frame. [night] shows the moon in the window.
      */
+    /**
+     * A piece of the den the reader can move (#96): a thing bought, or one of the season's decorations.
+     * [key] is what its place is kept under ([Moves]); [path] the picture.
+     */
+    class Piece(val key: String, val path: String)
+
+    /** The season's drawn decorations, by their pictures' names (room/season_<name>). */
+    private fun seasonal(season: Season, placed: Set<Item>): List<String> = when (season) {
+        Season.SAMHAIN -> listOf("cobweb", "pumpkins")
+        Season.WINTER -> listOf("fir") + if (Item.WINDOW_MOON in placed || Item.WINDOW_STAINED in placed) emptyList() else listOf("wreath")
+        Season.VALENTINE -> listOf("hearts")
+        Season.BOOKDAY -> listOf("bunting", "books")
+        Season.MIDSUMMER -> listOf("daisies")
+        Season.NONE -> emptyList()
+    }.filter { Painted.of("room/season_$it") != null }
+
+    /** Everything in the den that can be moved, in the order it is drawn: the den itself stays where it is. */
+    fun pieces(placed: Set<Item>, season: Season, night: Boolean): List<Piece> =
+        order.filter { it in placed && Painted.of(layer(it, night)) != null }.map { Piece(it.name, layer(it, night)) } +
+            seasonal(season, placed).map { Piece("season_$it", "room/season_$it") }
+
+    /** The bare den, with nothing in it: what the pieces are arranged on. */
+    fun bare(placed: Set<Item>, night: Boolean): Px = scene(placed.filter { it.place == Place.ROOM }.toSet(), emptyList(), night, STEP)
+
+    /** The picture of a piece where it was drawn, and the box its pixels fill. */
+    internal fun picture(path: String): Painted.Layer? = Painted.of(path)
+
     @Suppress("UNUSED_PARAMETER")
-    fun scene(placed: Set<Item>, books: List<Int>, night: Boolean, at: Int, season: Season = Season.NONE, sky: Sky = Sky.CLEAR, toys: Boolean = true): Px {
+    fun scene(placed: Set<Item>, books: List<Int>, night: Boolean, at: Int, season: Season = Season.NONE, sky: Sky = Sky.CLEAR, toys: Boolean = true, moves: Moves = Moves.NONE): Px {
         val px = Px(W, H)
         val f = at / STEP
         val ph = at / FRAMES.toFloat()
@@ -62,15 +89,15 @@ object Room {
         for (item in order) {
             if (item !in placed) continue
             if (item.place == Place.TOY) {
-                if (toys) toy(px, item, night, ph)
+                if (toys) toy(px, item, night, ph, moves)
                 continue
             }
-            val l = Painted.lay(px, layer(item, night)) ?: continue
+            val l = Painted.lay(px, layer(item, night), moves[item.name]) ?: continue
             light(px, item, l, night, f, ph)
             // Snow in winter is the season's own (dress); the rest of the year's weather goes by the day.
             if (item == Item.WINDOW_MOON && season != Season.WINTER) weather(px, l, sky, night, ph)
         }
-        dress(px, season, placed, night, f, ph)
+        dress(px, season, placed, night, f, ph, moves)
         // Warm light around where the familiar sits, stronger with candles and lanterns.
         val warmth = 34 + (if (Item.CANDLES in placed) 18 else 0) + (if (Item.LANTERN in placed) 18 else 0)
         px.glow(72f, 74f, 70f, rgb(255, 190, 110), warmth, 5, onlyDrawn = true)
@@ -78,20 +105,21 @@ object Room {
     }
 
     /** A plaything rolls a little from side to side, as if just batted. */
-    private fun toy(px: Px, item: Item, night: Boolean, ph: Float) {
+    private fun toy(px: Px, item: Item, night: Boolean, ph: Float, moves: Moves) {
         val l = Painted.of(layer(item, night)) ?: return
-        px.blit(l.px, (sin(ph * 2 * PI) * 1.6).roundToInt(), 0)
+        val (dx, dy) = moves[item.name] ?: (0 to 0)
+        px.blit(l.px, dx + (sin(ph * 2 * PI) * 1.6).roundToInt(), dy)
     }
 
     /**
      * Frame [at] of the playthings alone, to lay in front of the familiars: on the floor at their feet,
      * a ball of yarn would otherwise hide under a tail. Null when there are none.
      */
-    fun toys(placed: Set<Item>, night: Boolean, at: Int): Px? {
+    fun toys(placed: Set<Item>, night: Boolean, at: Int, moves: Moves = Moves.NONE): Px? {
         val items = order.filter { it in placed && it.place == Place.TOY }
         if (items.isEmpty()) return null
         val px = Px(W, H)
-        items.forEach { toy(px, it, night, at / FRAMES.toFloat()) }
+        items.forEach { toy(px, it, night, at / FRAMES.toFloat(), moves) }
         return px
     }
 
@@ -207,9 +235,11 @@ object Room {
     }
 
     /** The den dressed for the days of a season. */
-    private fun dress(px: Px, season: Season, placed: Set<Item>, night: Boolean, f: Int, ph: Float) {
-        // The drawn decorations (tools/scenery.py); what moves is painted over them frame by frame.
-        fun lay(name: String) = Painted.lay(px, "room/season_$name")
+    private fun dress(px: Px, season: Season, placed: Set<Item>, night: Boolean, f: Int, ph: Float, moves: Moves) {
+        // The drawn decorations (tools/scenery.py), wherever the reader put them; what moves is painted over them frame by frame.
+        fun lay(name: String) = Painted.lay(px, "room/season_$name", moves["season_$name"])
+        // Snow falls in the window wherever it hangs.
+        val (wx, wy) = placed.firstOrNull { it.place == Place.WINDOW }?.let { moves[it.name] } ?: (0 to 0)
         when (season) {
             Season.SAMHAIN -> {
                 // A cobweb in the corner, bats on the wall, two carved pumpkins by the familiar.
@@ -237,7 +267,7 @@ object Room {
                 if (Item.WINDOW_MOON in placed || Item.WINDOW_STAINED in placed) for (i in 0 until 10) {
                     val sx = 11 + ((noise(i, 3, 94) + 0.5f) * 24).toInt()
                     val sy = 12 + ((noise(i, 4, 94) + 0.5f) * 30 + ph * 12).toInt() % 34
-                    px.set(sx, sy, WHITE, 220)
+                    px.set(sx + wx, sy + wy, WHITE, 220)
                 } else lay("wreath") // A wreath on the wall instead.
             }
             Season.VALENTINE -> lay("hearts")
@@ -258,5 +288,27 @@ object Room {
             }
             Season.NONE -> {}
         }
+    }
+}
+
+/**
+ * Where the reader moved the den's pieces (#96), in the room's pixels from where each was drawn, by
+ * [Room.Piece.key]. Kept in the settings as "<key>|<dx>,<dy>" lines.
+ */
+data class Moves(val by: Map<String, Pair<Int, Int>>) {
+    operator fun get(key: String): Pair<Int, Int>? = by[key]
+
+    fun with(key: String, at: Pair<Int, Int>?): Moves = Moves(if (at == null || at == (0 to 0)) by - key else by + (key to at))
+
+    fun encode(): Set<String> = by.map { (k, v) -> "$k|${v.first},${v.second}" }.toSet()
+
+    companion object {
+        val NONE = Moves(emptyMap())
+
+        fun parse(lines: Set<String>): Moves = Moves(lines.mapNotNull { l ->
+            val k = l.substringBeforeLast('|', "").takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            val (x, y) = l.substringAfterLast('|').split(',').mapNotNull { it.trim().toIntOrNull() }.takeIf { it.size == 2 } ?: return@mapNotNull null
+            k to (x to y)
+        }.toMap())
     }
 }

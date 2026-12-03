@@ -380,7 +380,7 @@
     <string name="book_tab_notes">Notes</string>
     <string name="book_tab_sittings">Sittings</string>
     <string name="book_tab_place">On the shelf</string>
-    <string name="book_notes_later">Quotes and notes come once you start reading.</string>
+    <string name="book_notes_later">Quotes come once you start reading.</string>
     <string name="wr_today">Today: %1$d of %2$d pages</string>
     <string name="wr_today_none">Not read today yet</string>
     <string name="wr_today_full">Today: %1$d pages – goal reached</string>
@@ -1342,4 +1342,23 @@
     <string name="subgenre_delete_title">Delete the subgenre «%s»?</string>
     <string name="genre_delete_none">There are no books in it.</string>
     <string name="genre_delete_n">Its books (%1$d) will stay, in «%2$s».</string>
+    <string name="f_about">About the book</string>
+    <string name="f_about_hint">What it\'s about: from the catalogue or in your own words</string>
+    <string name="note_picture_add">Add a picture</string>
+    <string name="note_picture_change">Another picture</string>
+    <string name="note_picture_remove">Remove picture</string>
+    <string name="lottery_from">The draw: %1$s</string>
+    <string name="bestiary_all">All</string>
+    <string name="bestiary_den">In the den</string>
+    <string name="bestiary_eggs">Eggs</string>
+    <string name="bestiary_hidden">Not found yet</string>
+    <string name="bestiary_usual">As listed</string>
+    <string name="bestiary_oldest">Oldest first</string>
+    <string name="bestiary_newest">Newest first</string>
+    <string name="bestiary_grown">Most grown</string>
+    <string name="arrange">Arrange the den</string>
+    <string name="arrange_text">Drag a piece with your finger and let go where you like it. Tap one to pick it.</string>
+    <string name="arrange_empty">Nothing to move yet: buy something for the den first.</string>
+    <string name="arrange_back">Put it back</string>
+    <string name="arrange_reset">All as it was</string>
 </resources>

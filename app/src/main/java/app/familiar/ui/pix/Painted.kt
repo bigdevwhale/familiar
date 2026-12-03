@@ -110,6 +110,27 @@ internal object Painted {
     /** Lays the picture at [path] over [px], from its top left corner. */
     fun lay(px: Px, path: String): Layer? = of(path)?.also { px.blit(it.px, 0, 0) }
 
+    /** Lays the picture at [path] over [px] moved by [by] pixels (#96): the layer returned is where it now stands. */
+    fun lay(px: Px, path: String, by: Pair<Int, Int>?): Layer? = (if (by == null || by == ZERO) of(path) else moved(path, by))?.also { px.blit(it.px, 0, 0) }
+
+    private val ZERO = 0 to 0
+    private val shifted = HashMap<String, Layer>()
+
+    /** The picture at [path] moved by [by] pixels, its glass, flames and box found again where it now stands. */
+    fun moved(path: String, by: Pair<Int, Int>): Layer? {
+        val l = of(path) ?: return null
+        val key = "$path@${by.first},${by.second}"
+        return synchronized(shifted) {
+            shifted[key] ?: run {
+                val px = Px(l.px.w, l.px.h).also { it.blit(l.px, by.first, by.second) }
+                Layer(
+                    px, (l.left + by.first).coerceIn(0, px.w - 1), (l.top + by.second).coerceIn(0, px.h - 1),
+                    (l.right + by.first).coerceIn(0, px.w - 1), (l.bottom + by.second).coerceIn(0, px.h - 1),
+                ).also { if (shifted.size > 200) shifted.clear(); shifted[key] = it }
+            }
+        }
+    }
+
     /** The lines of resources/[path], comments and blanks left out. */
     fun lines(path: String): List<List<String>> =
         (Painted::class.java.getResourceAsStream("/$path")?.bufferedReader()?.use { it.readText() }.orEmpty())

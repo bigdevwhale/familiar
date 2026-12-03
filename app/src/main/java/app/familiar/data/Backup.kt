@@ -29,7 +29,7 @@ object Backup {
             w.beginObject()
             body.keys().forEach { k -> w.name(k); w.any(body.get(k)) }
             w.name("covers").beginObject()
-            s.books.flatMap { listOf(it.cover, it.spine) }.filter { it.isNotBlank() }.distinct().forEach { url ->
+            pictures(s).forEach { url ->
                 Covers.bytes(context, url)?.let { w.name(url).value(Base64.getEncoder().encodeToString(it)) }
             }
             w.endObject()
@@ -69,7 +69,7 @@ object Backup {
             require(parsed.isSuccess && root.optString("app") == "familiar") { "Not a Familiar backup" }
             val books = snapshot(root, emptyMap())   // read in full before a picture is put in place
             val moved = pictures.mapValues { (url, f) -> Covers.restore(context, url, f.readBytes()) }
-            dao.replaceAll(Snapshot(books.books.map { b -> b.copy(cover = moved[b.cover] ?: b.cover, spine = moved[b.spine] ?: b.spine) }, books.readings, books.pets, books.finds, books.quotes))
+            dao.replaceAll(Snapshot(books.books.map { b -> b.copy(cover = moved[b.cover] ?: b.cover, spine = moved[b.spine] ?: b.spine) }, books.readings, books.pets, books.finds, books.quotes.map { q -> q.copy(picture = moved[q.picture] ?: q.picture) }))
             root.optJSONObject("settings")?.let { store.import(it) }
             backdrop?.let { f ->
                 f.copyTo(Backdrops.ownFile(context), overwrite = true)
@@ -78,6 +78,10 @@ object Backup {
             }
         } finally { stage.deleteRecursively() }
     }
+
+    /** Every picture the library points at: covers, spines and the pictures put with notes. */
+    private fun pictures(s: Snapshot): List<String> =
+        (s.books.flatMap { listOf(it.cover, it.spine) } + s.quotes.map { it.picture }).filter { it.isNotBlank() }.distinct()
 
     /** [write] into a text, for a library small enough to hold in memory. */
     suspend fun save(context: Context, dao: FamiliarDao, store: SettingsStore): String =
@@ -112,7 +116,7 @@ object Backup {
      */
     fun encode(s: Snapshot, settings: JSONObject? = null, backdrop: ByteArray? = null, picture: (String) -> ByteArray? = { null }): String = body(s, settings)
         .put("covers", JSONObject().apply {
-            s.books.flatMap { listOf(it.cover, it.spine) }.filter { it.isNotBlank() }.distinct().forEach { url ->
+            pictures(s).forEach { url ->
                 picture(url)?.let { put(url, Base64.getEncoder().encodeToString(it)) }
             }
         })
@@ -126,7 +130,7 @@ object Backup {
         .put("books", JSONArray(s.books.map {
             JSONObject().put("id", it.id).put("title", it.title).put("author", it.author).put("pages", it.pages).put("genre", it.genre)
                 .put("shelf", it.shelf).put("page", it.page).put("added", it.added).put("started", it.started ?: JSONObject.NULL)
-                .put("finished", it.finished ?: JSONObject.NULL).put("rating", it.rating ?: JSONObject.NULL).put("cover", it.cover).put("audio", it.audio).put("series", it.series).put("volume", it.volume ?: JSONObject.NULL).put("tags", it.tags).put("sub", it.sub).put("note", it.note).put("ebook", it.ebook).put("pose", it.pose).put("spine", it.spine).put("place", it.place).put("reread", it.reread).put("tall", it.tall).put("thick", it.thick).put("quick", it.quick).put("foreign", it.foreign).put("drawn", it.drawn)
+                .put("finished", it.finished ?: JSONObject.NULL).put("rating", it.rating ?: JSONObject.NULL).put("cover", it.cover).put("audio", it.audio).put("series", it.series).put("volume", it.volume ?: JSONObject.NULL).put("tags", it.tags).put("sub", it.sub).put("note", it.note).put("ebook", it.ebook).put("pose", it.pose).put("spine", it.spine).put("place", it.place).put("reread", it.reread).put("tall", it.tall).put("thick", it.thick).put("quick", it.quick).put("foreign", it.foreign).put("drawn", it.drawn).put("about", it.about)
         }))
         .put("readings", JSONArray(s.readings.map {
             JSONObject().put("id", it.id).put("bookId", it.bookId).put("petId", it.petId).put("start", it.start).put("end", it.end)
@@ -141,7 +145,7 @@ object Backup {
             JSONObject().put("id", it.id).put("kind", it.kind).put("at", it.at).put("petId", it.petId).put("readingId", it.readingId)
         }))
         .put("quotes", JSONArray(s.quotes.map {
-            JSONObject().put("id", it.id).put("bookId", it.bookId).put("text", it.text).put("page", it.page).put("at", it.at).put("note", it.note)
+            JSONObject().put("id", it.id).put("bookId", it.bookId).put("text", it.text).put("page", it.page).put("at", it.at).put("note", it.note).put("picture", it.picture)
         }))
         .apply { if (settings != null) put("settings", settings) }
 
@@ -174,7 +178,7 @@ object Backup {
                     id = getLong("id"), title = getString("title"), author = optString("author"), pages = getInt("pages"), genre = getString("genre"),
                     shelf = optString("shelf", Shelf.READING.name), page = optInt("page"), added = getLong("added"),
                     started = optL("started"), finished = optL("finished"), rating = optI("rating")?.let { r -> if (oldStars) r * 2 else r }, cover = optString("cover").let { moved[it] ?: it }, audio = optBoolean("audio"), series = optString("series"), volume = optI("volume"), tags = optString("tags"), sub = optString("sub"), note = optString("note"), ebook = optBoolean("ebook"),
-                    pose = optString("pose"), place = optInt("place"), spine = optString("spine").let { moved[it] ?: it }, reread = optInt("reread"), tall = optInt("tall"), thick = optInt("thick"), quick = optBoolean("quick"), foreign = optBoolean("foreign"), drawn = optBoolean("drawn"),
+                    pose = optString("pose"), place = optInt("place"), spine = optString("spine").let { moved[it] ?: it }, reread = optInt("reread"), tall = optInt("tall"), thick = optInt("thick"), quick = optBoolean("quick"), foreign = optBoolean("foreign"), drawn = optBoolean("drawn"), about = optString("about"),
                 )
             },
             readings = root.list("readings") {
@@ -186,7 +190,7 @@ object Backup {
             },
             pets = root.list("pets") { Pet(getLong("id"), getString("species"), getString("name"), getLong("joined"), getInt("mana"), optBoolean("active"), optBoolean("shiny"), optString("trait"), optString("form")) },
             finds = root.list("finds") { Find(getLong("id"), getString("kind"), getLong("at"), optLong("petId"), optLong("readingId")) },
-            quotes = root.list("quotes") { Quote(getLong("id"), getLong("bookId"), getString("text"), optInt("page"), getLong("at"), optBoolean("note")) },
+            quotes = root.list("quotes") { Quote(getLong("id"), getLong("bookId"), getString("text"), optInt("page"), getLong("at"), optBoolean("note"), optString("picture").let { moved[it] ?: it }) },
         )
     }
 

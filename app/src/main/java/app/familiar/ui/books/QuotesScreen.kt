@@ -8,6 +8,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -117,32 +122,40 @@ fun QuotesScreen(bookId: Long, data: FamiliarData, go: Go) {
             }
         }
     }
-    if (adding && only != null) QuoteDialog(only, null, { adding = false }) { text, page ->
+    if (adding && only != null) QuoteDialog(only, null, { adding = false }) { text, page, _ ->
         container.write { dao().insertQuote(Quote(bookId = only.id, text = text, page = page, at = System.currentTimeMillis())) }
     }
     editing?.let { q ->
         QuoteDialog(
             data.book(q.bookId), q, { editing = null },
             onDelete = { container.write { dao().deleteQuote(q) } },
-        ) { text, page -> container.write { dao().updateQuote(q.copy(text = text, page = page)) } }
+        ) { text, page, _ -> container.write { dao().updateQuote(q.copy(text = text, page = page)) } }
     }
 }
 
 /**
  * Copies a line out of [book] (or mends [quote]): the words, and the page they are on if you care to say;
- * [page] is offered for a new one (the page the ritual is on).
+ * [page] is offered for a new one (the page the ritual is on). A note can carry a picture too (#100):
+ * a hero, a map; [onSave] gets the words, the page and the picture's address (empty for none).
  */
 @Composable
-fun QuoteDialog(book: Book?, quote: Quote?, onDismiss: () -> Unit, page: Int = 0, onDelete: (() -> Unit)? = null, note: Boolean = quote?.note ?: false, onSave: (String, Int) -> Unit) {
+fun QuoteDialog(book: Book?, quote: Quote?, onDismiss: () -> Unit, page: Int = 0, onDelete: (() -> Unit)? = null, note: Boolean = quote?.note ?: false, onSave: (String, Int, String) -> Unit) {
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     var text by remember { mutableStateOf(quote?.text.orEmpty()) }
     var at by remember { mutableStateOf((quote?.page ?: page).takeIf { it > 0 }?.toString().orEmpty()) }
-    val ok = text.isNotBlank()
+    var picture by remember { mutableStateOf(quote?.picture.orEmpty()) }
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch { app.familiar.data.Covers.importPicked(context, uri)?.let { picture = it } }
+    }
+    // A note may be a picture alone; a quote needs its words.
+    val ok = text.isNotBlank() || note && picture.isNotBlank()
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = U.c.bg,
         title = { Text(stringResource(if (note) (if (quote == null) R.string.note_add else R.string.note_edit) else if (quote == null) R.string.quote_add else R.string.quote_edit), style = UType.Strong) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (book != null) Text(book.title, style = UType.Small.copy(color = U.c.muted), maxLines = 1, modifier = Modifier.padding(bottom = 8.dp))
                 UTextField(text, { text = it.take(QUOTE_MAX) }, placeholder = stringResource(if (note) R.string.reading_note_hint else R.string.quote_hint), minLines = 4)
                 // An audiobook has no pages to point at.
@@ -150,14 +163,44 @@ fun QuoteDialog(book: Book?, quote: Quote?, onDismiss: () -> Unit, page: Int = 0
                     Spacer(Modifier.height(8.dp))
                     UTextField(at, { at = it.filter(Char::isDigit).take(5) }, placeholder = stringResource(R.string.page_short), number = true)
                 }
+                if (note) {
+                    Spacer(Modifier.height(8.dp))
+                    if (picture.isNotBlank()) {
+                        NotePicture(picture, Modifier.fillMaxWidth())
+                        Row {
+                            TextButton(onClick = { pick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                                Text(stringResource(R.string.note_picture_change), color = U.c.accent, style = UType.Button)
+                            }
+                            TextButton(onClick = { picture = "" }) { Text(stringResource(R.string.note_picture_remove), color = U.c.muted, style = UType.Button) }
+                        }
+                    } else SoftButton(
+                        stringResource(R.string.note_picture_add),
+                        { pick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                        Modifier.fillMaxWidth(), icon = Icons.Rounded.Image,
+                    )
+                }
                 if (onDelete != null) TextButton(onClick = { onDelete(); onDismiss() }) { Text(stringResource(R.string.delete), color = U.c.danger, style = UType.Button) }
             }
         },
         confirmButton = {
-            TextButton(onClick = { if (ok) { onSave(text.trim(), at.toIntOrNull() ?: 0); onDismiss() } }, enabled = ok) {
+            TextButton(onClick = { if (ok) { onSave(text.trim(), at.toIntOrNull() ?: 0, if (note) picture else ""); onDismiss() } }, enabled = ok) {
                 Text(stringResource(R.string.save), color = if (ok) U.c.accent else U.c.faint, style = UType.Button)
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = U.c.muted, style = UType.Button) } },
     )
+}
+
+/** A picture put with a note (#100), as wide as it's given and no taller than a good part of the screen. */
+@Composable
+fun NotePicture(url: String, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val img by androidx.compose.runtime.produceState(app.familiar.data.Covers.cached(url), url) { value = app.familiar.data.Covers.load(context, url) }
+    img?.let {
+        androidx.compose.foundation.Image(
+            it, null,
+            modifier.heightIn(max = 280.dp).clip(U.RMd),
+            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+        )
+    }
 }

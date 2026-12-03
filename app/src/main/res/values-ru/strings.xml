@@ -394,7 +394,7 @@
     <string name="book_tab_notes">Записи</string>
     <string name="book_tab_sittings">Хроника</string>
     <string name="book_tab_place">На полке</string>
-    <string name="book_notes_later">Цитаты и заметки появятся, когда начнёте читать.</string>
+    <string name="book_notes_later">Цитаты появятся, когда начнёте читать.</string>
     <string name="wr_today">Сегодня: %1$d из %2$d стр.</string>
     <string name="wr_today_none">Сегодня ещё не читали</string>
     <string name="wr_today_full">Сегодня: %1$d стр. – норма выполнена</string>
@@ -1447,4 +1447,23 @@
     <string name="subgenre_delete_title">Удалить поджанр «%s»?</string>
     <string name="genre_delete_none">Книг в нём нет.</string>
     <string name="genre_delete_n">Книги из него (%1$d) останутся в жанре «%2$s».</string>
+    <string name="f_about">О книге</string>
+    <string name="f_about_hint">О чём она: из каталога или своими словами</string>
+    <string name="note_picture_add">Добавить картинку</string>
+    <string name="note_picture_change">Другая картинка</string>
+    <string name="note_picture_remove">Убрать картинку</string>
+    <string name="lottery_from">Жребий: %1$s</string>
+    <string name="bestiary_all">Все</string>
+    <string name="bestiary_den">В логове</string>
+    <string name="bestiary_eggs">Яйца</string>
+    <string name="bestiary_hidden">Ещё не найдены</string>
+    <string name="bestiary_usual">По порядку</string>
+    <string name="bestiary_oldest">Сначала старшие</string>
+    <string name="bestiary_newest">Сначала младшие</string>
+    <string name="bestiary_grown">Самые подросшие</string>
+    <string name="arrange">Расставить</string>
+    <string name="arrange_text">Потяни вещь пальцем и отпусти там, где ей место. Нажми на вещь, чтобы выбрать её.</string>
+    <string name="arrange_empty">Пока нечего двигать: сначала купи что-нибудь для логова.</string>
+    <string name="arrange_back">Вернуть на место</string>
+    <string name="arrange_reset">Всё как было</string>
 </resources>

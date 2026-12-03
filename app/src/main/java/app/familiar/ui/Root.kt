@@ -110,6 +110,8 @@ class FamiliarData(
     /** The reader's own notes, newest first as stored. */
     val notes: List<app.familiar.data.Quote> = emptyList(),
 ) {
+    /** Where the den's pieces were moved to (#96). */
+    val moves: app.familiar.ui.pix.Moves get() = app.familiar.ui.pix.Moves.parse(settings.denMoves)
     val stats = Stats(books, readings, pets, now, ZoneId.systemDefault(), settings.dailyGoal, settings.guardedDays, quotes, settings.visits, notes)
     val pet: Pet? = stats.active
     val species: Species? = stats.activeSpecies
@@ -163,10 +165,13 @@ class Go(private val nav: NavHostController) {
     fun bestiary() = nav.navigate("bestiary")
     fun saga() = nav.navigate("saga")
     fun furnish() = nav.navigate("furnish")
+    /** The den's pieces, moved by hand (#96). */
+    fun arrange() = nav.navigate("arrange")
     fun series(name: String) = nav.navigate("series/" + android.net.Uri.encode(name))
     fun settings() = nav.navigate("settings")
     fun casket() = nav.navigate("casket")
-    fun lottery() = nav.navigate("lottery")
+    /** The familiar draws a book from Want to read, or from the reader's own shelf [own] (#98). */
+    fun lottery(own: String = "") = nav.navigate("lottery?shelf=" + android.net.Uri.encode(own))
     fun visit() = nav.navigate("visit")
     /** The book of medals; with [focus], scrolled to that medal and its card open (#90). */
     fun feats(focus: String = "") = nav.navigate("feats?open=" + android.net.Uri.encode(focus))
@@ -293,12 +298,15 @@ fun FamiliarRoot(settings: Settings, dim: (Boolean) -> Unit) {
         composable("bestiary") { BestiaryScreen(data, go) }
         composable("saga") { SagaScreen(data, go) }
         composable("furnish") { app.familiar.ui.den.FurnishScreen(data, go) }
+        composable("arrange") { app.familiar.ui.den.ArrangeScreen(data, go) }
         composable("series/{name}", arguments = listOf(navArgument("name") { type = NavType.StringType })) { e ->
             app.familiar.ui.books.SeriesScreen(e.arguments?.getString("name").orEmpty(), data, go)
         }
         composable("settings") { SettingsScreen(data, onBack = { go.back() }) }
         composable("casket") { app.familiar.ui.den.CasketScreen(data, go) }
-        composable("lottery") { app.familiar.ui.books.LotteryScreen(data, go) }
+        composable("lottery?shelf={shelf}", arguments = listOf(navArgument("shelf") { type = NavType.StringType; defaultValue = "" })) { e ->
+            app.familiar.ui.books.LotteryScreen(data, go, e.arguments?.getString("shelf").orEmpty())
+        }
         composable("visit") { app.familiar.ui.den.VisitScreen(data, go) }
         composable("feats?open={open}", arguments = listOf(navArgument("open") { type = NavType.StringType; defaultValue = "" })) { e ->
             app.familiar.ui.den.FeatsScreen(data, go, e.arguments?.getString("open").orEmpty())

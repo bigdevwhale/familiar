@@ -197,14 +197,14 @@ class VillageProvider : ContentProvider() {
         /** The den as it stands now: the furniture bought, by day or by night, no familiar in it. */
         private fun den(ctx: Context): ByteArray {
             val c = (ctx.applicationContext as FamiliarApp).container
-            val (placed, books) = runBlocking {
+            val (placed, books, moves) = runBlocking {
                 val s = c.settings.now()
                 val finished = c.db.dao().books().filter { it.finished != null && it.shelfOf == app.familiar.data.Shelf.DONE }.sortedBy { it.finished }
-                s.placed.mapNotNull { Item.of(it) }.toSet() to finished.map { Genre.of(it.genre).argb.toInt() }.takeLast(24)
+                Triple(s.placed.mapNotNull { Item.of(it) }.toSet(), finished.map { Genre.of(it.genre).argb.toInt() }.takeLast(24), app.familiar.ui.pix.Moves.parse(s.denMoves))
             }
             val hour = LocalTime.now().hour
-            val room = Room.scene(placed, books, hour < 6 || hour >= 20, Room.STEP, toys = false)
-            Room.toys(placed, hour < 6 || hour >= 20, Room.STEP)?.let { room.blit(it, 0, 0) }
+            val room = Room.scene(placed, books, hour < 6 || hour >= 20, Room.STEP, toys = false, moves = moves)
+            Room.toys(placed, hour < 6 || hour >= 20, Room.STEP, moves)?.let { room.blit(it, 0, 0) }
             val raw = Bitmap.createBitmap(room.fine, room.fw, room.fh, Bitmap.Config.ARGB_8888)
             return png(Bitmap.createScaledBitmap(raw, room.fw * 2, room.fh * 2, false))
         }

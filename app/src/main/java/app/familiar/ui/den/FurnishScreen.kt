@@ -1,6 +1,7 @@
 package app.familiar.ui.den
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.material.icons.rounded.OpenWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -71,6 +72,11 @@ fun FurnishScreen(data: FamiliarData, go: Go) {
                 Column {
                     Text(stringResource(R.string.sparks_n, sparks), style = UType.Title.copy(color = U.c.gold))
                     Text(stringResource(R.string.furnish_text), style = UType.Sub)
+                    // What stands in the den can be moved about by hand (#96).
+                    if (s.placed.any { Item.of(it)?.place != app.familiar.domain.Place.ROOM } || data.season != app.familiar.domain.Season.NONE) {
+                        Spacer(Modifier.height(10.dp))
+                        SoftButton(stringResource(R.string.arrange), { go.arrange() }, Modifier.fillMaxWidth(), icon = androidx.compose.material.icons.Icons.Rounded.OpenWith)
+                    }
                     Spacer(Modifier.height(10.dp))
                     UCard {
                         Text(stringResource(R.string.guard_title), style = UType.Strong.copy(color = U.c.ember))

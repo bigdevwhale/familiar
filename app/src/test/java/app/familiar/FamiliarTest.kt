@@ -279,6 +279,8 @@ class FamiliarTest {
         assertEquals(Season.NONE, Season.of(LocalDate.of(2026, 10, 20)))
         assertEquals(Season.WINTER, Season.of(LocalDate.of(2026, 12, 31)))
         assertEquals(Season.WINTER, Season.of(LocalDate.of(2027, 1, 3)))
+        assertEquals(Season.WINTER, Season.of(LocalDate.of(2026, 12, 3)))
+        assertEquals(Season.NONE, Season.of(LocalDate.of(2027, 1, 20)))
         assertEquals(Season.BOOKDAY, Season.of(LocalDate.of(2027, 4, 23)))
         assertEquals(Season.NONE, Season.of(LocalDate.of(2027, 3, 1)))
         Season.entries.filter { it != Season.NONE }.forEach { assertNotNull(it.trinket) }

@@ -67,6 +67,7 @@ fun BookEditScreen(id: Long, data: FamiliarData, go: Go, newSeries: String = "")
     var ebook by remember { mutableStateOf(old?.ebook ?: false) }
     var quick by remember { mutableStateOf(old?.quick ?: false) }
     var foreign by remember { mutableStateOf(old?.foreign ?: false) }
+    var about by remember { mutableStateOf(old?.about ?: "") }
     val context = androidx.compose.ui.platform.LocalContext.current
     var series by remember { mutableStateOf(old?.series ?: newSeries) }
     // The whole cycle at once (#37): how many volumes it has; the missing ones go to «Want to read».
@@ -102,6 +103,7 @@ fun BookEditScreen(id: Long, data: FamiliarData, go: Go, newSeries: String = "")
                 author = f.author
                 f.pages?.let { pages = it.toString() }
                 cover = f.cover
+                if (about.isBlank()) about = f.about
             }
             SectionTitle(stringResource(R.string.f_cover))
             CoverPicker(title, genre, cover, app.familiar.domain.OwnGenre.key(sub, genre).let { k -> data.genres.firstOrNull { it.key == k }?.argb }) { cover = it }
@@ -172,6 +174,9 @@ fun BookEditScreen(id: Long, data: FamiliarData, go: Go, newSeries: String = "")
                 (if (allCycles) fits else fits.take(CYCLES_SHOWN)).forEach { n -> Chip(n.take(28), false, { series = n; allCycles = false }) }
                 if (!allCycles && fits.size > CYCLES_SHOWN) Chip(stringResource(R.string.f_series_all, fits.size), false, { allCycles = true }, U.c.gold)
             }
+            // What it's about (#100): the catalogue's words, or the reader's own.
+            SectionTitle(stringResource(R.string.f_about))
+            UTextField(about, { about = it.take(app.familiar.data.Covers.ABOUT_MAX) }, placeholder = stringResource(R.string.f_about_hint), minLines = 3)
             SectionTitle(stringResource(R.string.f_genre))
             GenrePicker(genre, sub, data.genres, data.books) { g, s -> genre = g; sub = s }
             Text(stringResource(R.string.f_genre_note), style = UType.Small.copy(color = U.c.muted), modifier = Modifier.padding(top = 6.dp))
@@ -207,7 +212,7 @@ fun BookEditScreen(id: Long, data: FamiliarData, go: Go, newSeries: String = "")
                 val read = old == null && shelf == Shelf.DONE
                 val p = if (read) total else (page.toIntOrNull() ?: 0).coerceIn(0, if (total > 0) total else 99_999)
                 val b = (old ?: Book(title = "", pages = total, genre = genre.name, added = if (read) finished else now)).copy(
-                    title = title.trim(), author = author.trim(), pages = total, genre = genre.name, sub = sub.trim(), page = p, cover = cover, audio = audio, ebook = ebook && !audio, quick = quick && !audio, foreign = foreign, tags = tags.joinToString("\n"), series = series.trim(), volume = volume.toIntOrNull()?.takeIf { series.isNotBlank() },
+                    title = title.trim(), author = author.trim(), pages = total, genre = genre.name, sub = sub.trim(), page = p, cover = cover, audio = audio, ebook = ebook && !audio, quick = quick && !audio, foreign = foreign, about = about.trim(), tags = tags.joinToString("\n"), series = series.trim(), volume = volume.toIntOrNull()?.takeIf { series.isNotBlank() },
                     shelf = if (old == null) shelf.name else old.shelf,
                     started = old?.started ?: if (shelf == Shelf.READING) now else if (read) begun?.coerceAtMost(finished) else null,
                     finished = if (read) finished else old?.finished,

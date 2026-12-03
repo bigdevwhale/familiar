@@ -54,11 +54,29 @@ import app.familiar.ui.theme.UType
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 
-/** Can't choose? The familiar shuffles the Want to read shelf and draws a book, with a little prophecy. */
+/** What the lottery draws from. */
+object Lottery {
+    /**
+     * The books the familiar may draw: those on Want to read, or, from one of the reader's own shelves ([own], #98),
+     * those on it still to read or set aside. Of a cycle only the first volume not yet read can come up, so the
+     * story starts at its beginning (#101); when that leaves nothing, any of them can.
+     */
+    fun pool(books: List<app.familiar.data.Book>, own: String = ""): List<app.familiar.data.Book> {
+        val all = if (own.isBlank()) books.filter { it.shelfOf == Shelf.WANT }
+        else books.filter { own in it.tagList && (it.shelfOf == Shelf.WANT || it.shelfOf == Shelf.PAUSED) }
+        val next = app.familiar.domain.Series.all(books).associate { it.name.lowercase() to it.next?.id }
+        return all.filter { b -> b.series.isBlank() || next[b.series.trim().lowercase()] == b.id }.ifEmpty { all }
+    }
+}
+
+/**
+ * Can't choose? The familiar shuffles the Want to read shelf (or the reader's own shelf [own]) and draws a book,
+ * with a little prophecy.
+ */
 @Composable
-fun LotteryScreen(data: FamiliarData, go: Go) {
+fun LotteryScreen(data: FamiliarData, go: Go, own: String = "") {
     val container = LocalContext.current.container
-    val wanted = data.books.filter { it.shelfOf == Shelf.WANT }
+    val wanted = Lottery.pool(data.books, own)
     var round by rememberSaveable { mutableIntStateOf(0) }
     var drawn by rememberSaveable { mutableLongStateOf(0L) }
     var shown by remember { mutableIntStateOf(0) }
@@ -83,7 +101,7 @@ fun LotteryScreen(data: FamiliarData, go: Go) {
     }
     val book = wanted.firstOrNull { it.id == drawn }
     Column(Modifier.fillMaxSize().background(U.screen).statusBarsPadding()) {
-        TopBar(stringResource(R.string.lottery), { go.back() })
+        TopBar(if (own.isBlank()) stringResource(R.string.lottery) else stringResource(R.string.lottery_from, own), { go.back() })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(stringResource(R.string.lottery_text, data.pet?.name ?: ""), style = UType.Sub, textAlign = TextAlign.Center)
             Spacer(Modifier.height(16.dp))

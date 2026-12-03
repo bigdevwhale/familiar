@@ -101,7 +101,7 @@ Stroke the familiar sideways and it squeezes its eyes shut and purrs. After midn
 | 🎭 | **Moods** | After horror it trembles, after romance it blushes, after a mystery it squints, after non-fiction it puts on spectacles. |
 | 🧺 | **Finds and the casket** | Now and then the familiar brings back a little thing from the story: a bookmark, a dragon scale, a magnifying glass, a love letter. Each genre has its own; 25 to collect. |
 | 💭 | **Dreams** | Read in the evening and in the morning a bubble shows what it dreamt, after last night's book. Dreams fill an album. |
-| 🎲 | **The draw** | Can't choose? The familiar draws a book from Want to read, with a little prophecy. |
+| 🎲 | **The draw** | Can't choose? The familiar draws a book from Want to read or a shelf of yours, with a little prophecy; of a cycle, the first volume not yet read. |
 | ✨ | **Only N more** | The nearest little goal: a full familiar today, the next stage, the end of the book, a new piece for the den. |
 | 🕯️ | **Guardian candles** | Bought with sparks; one burns by itself on a day you didn't read, so the streak lives on. |
 | 🎃 | **Seasons** | Samhain, the winter holidays, Valentine's days, World Book Day and midsummer dress up the den and the familiar, with a find you can only get then. |

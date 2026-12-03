@@ -1,6 +1,10 @@
 package app.familiar.ui.den
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.runtime.saveable.rememberSaveable
+import app.familiar.ui.components.Chip
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -67,6 +71,22 @@ import app.familiar.ui.theme.U
 import app.familiar.ui.theme.UType
 import kotlinx.coroutines.launch
 
+/** Which familiars the bestiary shows (#103). */
+private enum class Show { ALL, DEN, EGGS, HIDDEN }
+
+/** The order of the familiars in the den: as the bestiary lists them, by when they hatched, or by how grown. */
+private enum class Order { USUAL, OLDEST, NEWEST, GROWN }
+
+@Composable
+private fun showName(k: Show) = stringResource(
+    when (k) { Show.ALL -> R.string.bestiary_all; Show.DEN -> R.string.bestiary_den; Show.EGGS -> R.string.bestiary_eggs; Show.HIDDEN -> R.string.bestiary_hidden },
+)
+
+@Composable
+private fun orderName(o: Order) = stringResource(
+    when (o) { Order.USUAL -> R.string.bestiary_usual; Order.OLDEST -> R.string.bestiary_oldest; Order.NEWEST -> R.string.bestiary_newest; Order.GROWN -> R.string.bestiary_grown },
+)
+
 /** Every familiar: the ones in the den, eggs waiting to be taken, and the ones still to find. */
 @Composable
 fun BestiaryScreen(data: FamiliarData, go: Go) {
@@ -83,14 +103,42 @@ fun BestiaryScreen(data: FamiliarData, go: Go) {
             Text(stringResource(R.string.bestiary_text), style = UType.Sub)
             Spacer(Modifier.height(12.dp))
             val s = data.stats
-            // In the den first, then eggs, then the hidden ones.
-            val order = Species.entries.sortedBy { sp ->
-                when {
-                    data.pets.any { it.species == sp.name } -> 0
-                    sp in s.unlocked -> 1
-                    else -> 2
+            // Which ones are shown (#103): all, those in the den, the eggs, the ones still to find; and in what order.
+            var show by rememberSaveable { mutableStateOf(Show.ALL) }
+            var by by rememberSaveable { mutableStateOf(Order.USUAL) }
+            fun kind(sp: Species) = when {
+                data.pets.any { it.species == sp.name } -> Show.DEN
+                sp in s.unlocked -> Show.EGGS
+                else -> Show.HIDDEN
+            }
+            val counts = Species.entries.groupingBy { kind(it) }.eachCount()
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Show.entries.forEach { k ->
+                    val n = if (k == Show.ALL) Species.entries.size else counts[k] ?: 0
+                    Chip(showName(k) + " · " + n, show == k, { show = k })
                 }
             }
+            // Those in the den can be put in order of age or of growth.
+            if (show == Show.ALL || show == Show.DEN) Row(
+                Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Order.entries.forEach { o -> Chip(orderName(o), by == o, { by = o }, U.c.gold) }
+            }
+            Spacer(Modifier.height(10.dp))
+            val pets = data.pets.associateBy { it.species }
+            // In the den first, then eggs, then the hidden ones; those in the den as asked.
+            val order = Species.entries.filter { show == Show.ALL || kind(it) == show }.sortedWith(
+                compareBy<Species> { kind(it).ordinal }.thenBy { sp ->
+                    val p = pets[sp.name]
+                    when {
+                        p == null -> 0L
+                        by == Order.OLDEST -> p.joined
+                        by == Order.NEWEST -> -p.joined
+                        by == Order.GROWN -> -p.mana.toLong()
+                        else -> 0L
+                    }
+                },
+            )
             order.forEach { sp ->
                 val pet = data.pets.firstOrNull { it.species == sp.name }
                 val open = pet != null || sp in s.unlocked

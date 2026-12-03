@@ -9,6 +9,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -183,6 +184,17 @@ fun BookScreen(id: Long, data: FamiliarData, go: Go) {
                 }
             }
 
+            // What it's about (#100): a few lines, the rest on a tap.
+            if (book.about.isNotBlank()) {
+                var whole by rememberSaveable(id) { mutableStateOf(false) }
+                SectionTitle(stringResource(R.string.f_about))
+                Text(
+                    book.about, style = UType.Body, maxLines = if (whole) Int.MAX_VALUE else ABOUT_LINES,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { whole = !whole }.animateContentSize(),
+                )
+            }
+
             // Below the actions, one thing at a time instead of a long scroll: what you wrote, the sittings, its place.
             var tab by rememberSaveable { mutableStateOf(0) }
             Spacer(Modifier.height(16.dp))
@@ -197,13 +209,14 @@ fun BookScreen(id: Long, data: FamiliarData, go: Go) {
             }
             when (tab) {
                 0 -> {
-            // Thoughts of the reader's own, made along the way (#67).
-            if (book.shelfOf != Shelf.WANT) {
+            // Thoughts of the reader's own, made along the way (#67), and pictures of its heroes (#100): those can come before the first page.
+            run {
                 val notes = data.notes.filter { it.bookId == id }.sortedBy { it.at }
                 SectionTitle(stringResource(R.string.notes))
                 notes.forEach { n ->
                     UCard(Modifier.padding(bottom = 8.dp), onClick = { editingNote = n }) {
-                        Text(n.text, style = UType.Body)
+                        if (n.picture.isNotBlank()) NotePicture(n.picture, Modifier.fillMaxWidth().padding(bottom = if (n.text.isNotBlank()) 8.dp else 0.dp))
+                        if (n.text.isNotBlank()) Text(n.text, style = UType.Body)
                         quotePlace(n, book).takeIf { it.isNotBlank() }.let { place ->
                             Text(listOfNotNull(place, dateShort(n.at)).joinToString(" · "), style = UType.Small.copy(color = U.c.muted), modifier = Modifier.padding(top = 4.dp))
                         }
@@ -227,12 +240,13 @@ fun BookScreen(id: Long, data: FamiliarData, go: Go) {
                 SoftButton(stringResource(R.string.quote_add), { quoting = true }, Modifier.fillMaxWidth().padding(top = if (quotes.isEmpty()) 0.dp else 8.dp), icon = Icons.Rounded.FormatQuote)
             }
 
+            if (book.shelfOf == Shelf.WANT) Text(stringResource(R.string.book_notes_later), style = UType.Muted, modifier = Modifier.padding(top = 16.dp))
+
             // A note for later: what the book was like, why it was put down.
             if (book.shelfOf == Shelf.DONE || book.shelfOf == Shelf.ABANDONED) {
                 SectionTitle(stringResource(R.string.note_title))
                 NoteField(book.note) { n -> container.write { dao().updateBook(book.copy(note = n)) } }
             }
-                    if (book.shelfOf == Shelf.WANT) Text(stringResource(R.string.book_notes_later), style = UType.Muted, modifier = Modifier.padding(top = 16.dp))
                 }
                 1 -> {
             SectionTitle(stringResource(R.string.chronicle))
@@ -283,12 +297,12 @@ fun BookScreen(id: Long, data: FamiliarData, go: Go) {
             }
         }
     }
-    if (addingNote) QuoteDialog(book, null, { addingNote = false }, page = if (book.audio) 0 else book.page, note = true) { text, page ->
-        container.write { dao().insertQuote(app.familiar.data.Quote(bookId = book.id, text = text, page = page, at = System.currentTimeMillis(), note = true)) }
+    if (addingNote) QuoteDialog(book, null, { addingNote = false }, page = if (book.audio) 0 else book.page, note = true) { text, page, picture ->
+        container.write { dao().insertQuote(app.familiar.data.Quote(bookId = book.id, text = text, page = page, at = System.currentTimeMillis(), note = true, picture = picture)) }
     }
     editingNote?.let { n ->
-        QuoteDialog(book, n, { editingNote = null }, onDelete = { container.write { dao().deleteQuote(n) } }) { text, page ->
-            container.write { dao().updateQuote(n.copy(text = text, page = page)) }
+        QuoteDialog(book, n, { editingNote = null }, onDelete = { container.write { dao().deleteQuote(n) } }) { text, page, picture ->
+            container.write { dao().updateQuote(n.copy(text = text, page = page, picture = picture)) }
         }
     }
     if (redating) app.familiar.ui.components.DateTimeDialog(book.finished ?: book.added, { redating = false }, time = false) { day ->
@@ -300,7 +314,7 @@ fun BookScreen(id: Long, data: FamiliarData, go: Go) {
         container.write { dao().updateBook(book.copy(started = start, added = book.added.coerceAtMost(start))) }
         restarting = false
     }
-    if (quoting) QuoteDialog(book, null, { quoting = false }, page = if (book.shelfOf == Shelf.READING && !book.audio) book.page else 0) { text, page ->
+    if (quoting) QuoteDialog(book, null, { quoting = false }, page = if (book.shelfOf == Shelf.READING && !book.audio) book.page else 0) { text, page, _ ->
         container.write { dao().insertQuote(app.familiar.data.Quote(bookId = book.id, text = text, page = page, at = System.currentTimeMillis())) }
     }
     if (rereading) ConfirmDialog(
@@ -358,6 +372,9 @@ private fun NoteField(note: String, onSave: (String) -> Unit) {
 }
 
 private const val NOTE_MAX = 500
+
+/** Lines of a book's description shown before it is tapped open. */
+private const val ABOUT_LINES = 4
 
 /** A small tile with an icon over a word, for the actions after the main one. */
 @Composable

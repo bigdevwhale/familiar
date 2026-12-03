@@ -29,7 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private data class RoomKey(val placed: Set<Item>, val books: List<Int>, val night: Boolean, val season: Season, val sky: app.familiar.domain.Sky)
+private data class RoomKey(val placed: Set<Item>, val books: List<Int>, val night: Boolean, val season: Season, val sky: app.familiar.domain.Sky, val moves: app.familiar.ui.pix.Moves)
 
 private object RoomCache {
     private var key: RoomKey? = null
@@ -55,20 +55,21 @@ fun DenScene(
     guest: Look? = null,
     companion: Look? = null,
     sky: app.familiar.domain.Sky = app.familiar.domain.Sky.CLEAR,
+    moves: app.familiar.ui.pix.Moves = app.familiar.ui.pix.Moves.NONE,
     hops: Int = 1,
     stroke: Float = 260f,
     onTap: () -> Unit = {},
     onStroke: () -> Unit = {},
 ) {
-    val key = RoomKey(placed, books, night, season, sky)
+    val key = RoomKey(placed, books, night, season, sky, moves)
     val room by produceState(RoomCache.get(key), key) {
         value = RoomCache.get(key) ?: withContext(Dispatchers.Default) {
-            List(Room.FRAMES) { Room.scene(placed, books, night, it, season, sky, toys = false).bitmap() }
+            List(Room.FRAMES) { Room.scene(placed, books, night, it, season, sky, toys = false, moves = moves).bitmap() }
         }.also { RoomCache.put(key, it) }
     }
     // The playthings, laid in front of the familiars so no tail hides them.
-    val toys by produceState(null as List<ImageBitmap>?, placed, night) {
-        value = withContext(Dispatchers.Default) { List(Room.FRAMES) { Room.toys(placed, night, it)?.bitmap() ?: return@withContext null } }
+    val toys by produceState(null as List<ImageBitmap>?, placed, night, moves) {
+        value = withContext(Dispatchers.Default) { List(Room.FRAMES) { Room.toys(placed, night, it, moves)?.bitmap() ?: return@withContext null } }
     }
     // Drawn again when the art style is switched in the settings, not only when the familiar changes.
     val classic = app.familiar.ui.pix.Sprites.classic

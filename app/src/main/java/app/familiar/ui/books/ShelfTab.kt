@@ -331,8 +331,10 @@ fun ShelfTab(data: FamiliarData, go: Go) {
                     }
                     if (view == CYCLES && cycles.isEmpty()) Text(stringResource(if (query.isBlank()) R.string.cycles_empty else R.string.lib_nothing), style = UType.Sub, modifier = Modifier.padding(top = 24.dp))
                     if (own != null && all.isEmpty()) Text(stringResource(R.string.shelf_own_empty), style = UType.Sub, modifier = Modifier.padding(top = 16.dp))
-                    if (shelf == Shelf.WANT && all.size >= 2 && !narrowed) app.familiar.ui.components.SoftButton(
-                        stringResource(R.string.lottery_short), { go.lottery() },
+                    // The familiar picks from Want to read, or from a shelf of the reader's own (#98); only while no book is being read, as in the den.
+                    val reading = data.books.any { it.shelfOf == Shelf.READING }
+                    if (!reading && (shelf == Shelf.WANT && all.size >= 2 || own != null && Lottery.pool(data.books, own).size >= 2) && !narrowed) app.familiar.ui.components.SoftButton(
+                        stringResource(R.string.lottery_short), { go.lottery(own.orEmpty()) },
                         Modifier.fillMaxWidth().padding(top = 12.dp), color = U.c.gold, soft = U.c.goldSoft, icon = Icons.Rounded.Casino,
                     )
                     if (all.isEmpty() && own == null && view != CYCLES) Text(

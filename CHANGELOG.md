@@ -6,6 +6,34 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.22.0] - 2026-12-03
+
+### Added
+- **Arrange the den:** drag what stands in the den, and the season's decorations too, wherever you like it (#96). In «Furnish», under «Arrange the den».
+- **The bestiary sorts and filters:** all, in the den, eggs, not found yet; those in the den by age or by growth (#103).
+- **About the book:** a description in the book's card, from Google Books or in your own words (#100).
+- **Pictures in notes:** put a hero, a map or anything else from the gallery with a note (#100). Notes can be made before the first page too.
+- **The draw from your own shelves:** the familiar picks from a shelf of yours as well, not only from Want to read (#98).
+
+### Changed
+- **The draw starts a cycle at its beginning:** of a cycle only the first volume not yet read can come up (#101).
+- **The fir is up all December:** the winter holidays in the den last from 1 December to 14 January (#102).
+- The draw stays off the shelves while a book is being read, as in the den.
+
+<details>
+<summary>More</summary>
+
+- Where things were moved is kept with the backup's settings, and the den looks the same on share cards, visiting cards and in Lingvale.
+- A note's picture travels with the backup, like covers. Database version 14.
+- From your own shelf the familiar draws what is still to read or set aside; finished and current books stay out.
+</details>
+
+<!-- tg
+Вещи в логове теперь можно расставлять пальцем, ёлку тоже: «Обустроить» → «Расставить». А сама ёлка стоит весь декабрь.
+В бестиарии появились фильтры и сортировка, у книги — поле «О книге», а к заметке можно приложить картинку.
+Жребий фамильяра тянет и со своих полок, а из цикла выбирает первый непрочитанный том.
+-->
+
 ## [1.21.0] - 2026-11-30
 
 ### Added

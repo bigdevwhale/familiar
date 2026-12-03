@@ -12,7 +12,8 @@ import kotlin.random.Random
 enum class Season(private val from: MonthDay, private val to: MonthDay) {
     NONE(MonthDay.of(1, 1), MonthDay.of(1, 1)),
     SAMHAIN(MonthDay.of(10, 24), MonthDay.of(11, 2)),
-    WINTER(MonthDay.of(12, 20), MonthDay.of(1, 7)),
+    // All December, the fir up early (#102), until the old New Year.
+    WINTER(MonthDay.of(12, 1), MonthDay.of(1, 14)),
     VALENTINE(MonthDay.of(2, 12), MonthDay.of(2, 15)),
     BOOKDAY(MonthDay.of(4, 21), MonthDay.of(4, 25)),
     MIDSUMMER(MonthDay.of(6, 20), MonthDay.of(6, 24));

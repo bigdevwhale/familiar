@@ -75,6 +75,8 @@ data class Settings(
     /** Den furniture bought, and the pieces standing in the room. */
     val owned: Set<String> = emptySet(),
     val placed: Set<String> = emptySet(),
+    /** Where the den's pieces were moved to by hand (#96), "<piece>|<dx>,<dy>" each, see [app.familiar.ui.pix.Moves]. */
+    val denMoves: Set<String> = emptySet(),
     /** Books to finish this year; 0 when there's no goal. */
     val yearGoal: Int = 0,
     /** In a ritual, count pages at the end instead of turning them on screen. */
@@ -164,6 +166,7 @@ class SettingsStore(context: Context) {
         spent = this[SPENT] ?: 0,
         owned = this[OWNED] ?: emptySet(),
         placed = this[PLACED] ?: emptySet(),
+        denMoves = this[DEN_MOVES] ?: emptySet(),
         yearGoal = this[YEAR_GOAL] ?: 0,
         pagesAtEnd = this[PAGES_AT_END] ?: false,
         shelves = (this[SHELVES] ?: "").split('\n').filter { it.isNotBlank() },
@@ -269,6 +272,7 @@ class SettingsStore(context: Context) {
             it[SPENT] = s.spent
             it[OWNED] = s.owned
             it[PLACED] = s.placed
+            it[DEN_MOVES] = s.denMoves
             it[YEAR_GOAL] = s.yearGoal
             it[PAGES_AT_END] = s.pagesAtEnd
             it[SHELVES] = s.shelves.joinToString("\n")
@@ -329,6 +333,7 @@ class SettingsStore(context: Context) {
         val SPENT = intPreferencesKey("spent")
         val OWNED = stringSetPreferencesKey("owned")
         val PLACED = stringSetPreferencesKey("placed")
+        val DEN_MOVES = stringSetPreferencesKey("den_moves")
         val YEAR_GOAL = intPreferencesKey("year_goal")
         val PAGES_AT_END = booleanPreferencesKey("pages_at_end")
         val SHELVES = stringPreferencesKey("shelves")
