@@ -97,7 +97,8 @@ fun RitualScreen(id: Long, data: FamiliarData, go: Go, dim: (Boolean) -> Unit) {
     var quoting by remember { mutableStateOf(false) }
     var autoPaused by remember { mutableStateOf(false) }
     var noting by remember { mutableStateOf(false) }
-    var tuning by remember { mutableStateOf(false) }
+    // Kept through a turn of the phone, like the sheet it opens.
+    var tuning by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
     fun update(change: (Ritual) -> Ritual) {
         container.scope.launch { container.settings.update { st -> st.copy(ritual = st.ritual?.let(change)) } }
@@ -345,8 +346,13 @@ private fun Candle(left: Float, modifier: Modifier) {
 private fun RitualSettingsSheet(audio: Boolean, ritual: Ritual, s: app.familiar.data.Settings, pet: String, update: ((Ritual) -> Ritual) -> Unit, onDismiss: () -> Unit) {
     val container = LocalContext.current.container
     fun set(change: (app.familiar.data.Settings) -> app.familiar.data.Settings) = container.scope.launch { container.settings.update(change) }
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = U.c.bg) {
-        Column(Modifier.padding(horizontal = 18.dp).navigationBarsPadding().padding(bottom = 24.dp)) {
+    // Open all the way at once, and scroll: on a low screen (a phone on its side, large text) the sound
+    // chips at the bottom were out of reach.
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss, containerColor = U.c.bg,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).navigationBarsPadding().padding(bottom = 24.dp)) {
             Text(stringResource(R.string.ritual_settings), style = UType.Title)
             if (!audio) {
                 app.familiar.ui.components.SectionTitle(stringResource(R.string.ritual_how))

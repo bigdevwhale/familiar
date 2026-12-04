@@ -1,1 +1,1 @@
-• The keyboard no longer hides the note to self at the bottom of a book's card: the page makes room, and the note with its Save button stays in view as you write.
+• «How we read» opens all the way again and scrolls, so rain or the fireplace can be picked on a low screen or with the phone on its side.

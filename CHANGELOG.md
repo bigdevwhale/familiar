@@ -6,6 +6,15 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.22.2] - 2026-12-04
+
+### Fixed
+- **«How we read» opens all the way again:** on a low screen (a phone on its side, large text) the sheet stopped halfway and would not scroll, so rain or the fireplace could not be picked. Now it opens whole, scrolls, and stays open when the phone is turned.
+
+<!-- tg
+Окно «Как читаем» снова раскрывается целиком и прокручивается: дождь или камин можно выбрать и на невысоком экране, и с телефоном боком.
+-->
+
 ## [1.22.1] - 2026-12-04
 
 ### Fixed
