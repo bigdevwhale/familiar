@@ -6,6 +6,15 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.22.1] - 2026-12-04
+
+### Fixed
+- **The keyboard no longer hides the note to self:** at the bottom of a book's card the keyboard covered it and the page would not scroll down. Now the page makes room, and the note with its Save button stays above the keyboard as it grows.
+
+<!-- tg
+Заметку для себя внизу карточки книги больше не закрывает клавиатура: страница поднимается, а заметка и кнопка «Сохранить» остаются видны, пока пишешь.
+-->
+
 ## [1.22.0] - 2026-12-03
 
 ### Added

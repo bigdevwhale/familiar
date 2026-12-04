@@ -1,3 +1,1 @@
-• Arrange the den: drag what stands there, the fir too, wherever you like it. The fir is up all December.
-• The bestiary sorts and filters; a book can say what it is about; a note can carry a picture.
-• The draw picks from your own shelves too, and starts a cycle at its first unread volume.
+• The keyboard no longer hides the note to self at the bottom of a book's card: the page makes room, and the note with its Save button stays in view as you write.

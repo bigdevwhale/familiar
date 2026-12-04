@@ -20,6 +20,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -99,7 +103,8 @@ fun BookScreen(id: Long, data: FamiliarData, go: Go) {
         return
     }
     val sittings = data.readings.filter { it.bookId == id }.sortedByDescending { it.end }
-    Column(Modifier.fillMaxSize().background(U.screen).statusBarsPadding()) {
+    // The keyboard takes its part of the screen, so the note at the very bottom can still be scrolled up into view.
+    Column(Modifier.fillMaxSize().background(U.screen).statusBarsPadding().imePadding()) {
         TopBar("", { go.back() }) {
             if (book.shelfOf != Shelf.WANT && book.shelfOf != Shelf.ABANDONED) IconButton(onClick = { go.share(app.familiar.ui.share.Cards.Kind.BOOK, id) }) {
                 Icon(Icons.Rounded.Share, stringResource(R.string.share), tint = U.c.muted)
@@ -361,13 +366,30 @@ private fun AbandonDialog(onDismiss: () -> Unit, onAbandon: (String) -> Unit) {
 }
 
 /** The reader's note on a book, kept once they say so. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun NoteField(note: String, onSave: (String) -> Unit) {
     var text by remember(note) { mutableStateOf(note) }
-    UTextField(text, { text = it.take(NOTE_MAX) }, placeholder = stringResource(R.string.note_hint), minLines = 2)
-    if (text.trim() != note) Row {
-        Spacer(Modifier.weight(1f))
-        TextButton(onClick = { onSave(text.trim()) }) { Text(stringResource(R.string.save), color = U.c.accent, style = UType.Button) }
+    // It sits at the very bottom of the page: while it is being written in, it and its Save stay above the keyboard,
+    // as the keyboard comes up and as each new line pushes it lower.
+    val view = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    var focused by remember { mutableStateOf(false) }
+    val ime = androidx.compose.foundation.layout.WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current)
+    LaunchedEffect(focused, ime, text) {
+        if (focused) {
+            androidx.compose.runtime.withFrameNanos { }
+            view.bringIntoView()
+        }
+    }
+    Column(Modifier.bringIntoViewRequester(view)) {
+        UTextField(
+            text, { text = it.take(NOTE_MAX) }, placeholder = stringResource(R.string.note_hint), minLines = 2,
+            modifier = Modifier.onFocusChanged { focused = it.isFocused },
+        )
+        if (text.trim() != note) Row {
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = { onSave(text.trim()) }) { Text(stringResource(R.string.save), color = U.c.accent, style = UType.Button) }
+        }
     }
 }
 
