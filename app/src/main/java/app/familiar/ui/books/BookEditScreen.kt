@@ -52,7 +52,7 @@ import app.familiar.ui.theme.UType
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun BookEditScreen(id: Long, data: FamiliarData, go: Go, newSeries: String = "") {
+fun BookEditScreen(id: Long, data: FamiliarData, go: Go, newSeries: String = "", on: String = "") {
     val container = LocalContext.current.container
     val old = data.book(id)
     var title by remember { mutableStateOf(old?.title ?: "") }
@@ -61,7 +61,8 @@ fun BookEditScreen(id: Long, data: FamiliarData, go: Go, newSeries: String = "")
     var page by remember { mutableStateOf(old?.page?.takeIf { it > 0 }?.toString() ?: "") }
     var genre by remember { mutableStateOf(old?.let { Genre.of(it.genre) } ?: Genre.FANTASY) }
     var sub by remember { mutableStateOf(old?.sub ?: "") }
-    var shelf by remember { mutableStateOf(old?.shelfOf ?: Shelf.READING) }
+    // a new book added from a shelf goes on that shelf (#118): Want to read, Read, or one of the reader's own
+    var shelf by remember { mutableStateOf(old?.shelfOf ?: listOf(Shelf.WANT, Shelf.DONE).firstOrNull { it.name == on } ?: Shelf.READING) }
     var cover by remember { mutableStateOf(old?.cover ?: "") }
     var audio by remember { mutableStateOf(old?.audio ?: false) }
     var ebook by remember { mutableStateOf(old?.ebook ?: false) }
@@ -73,7 +74,7 @@ fun BookEditScreen(id: Long, data: FamiliarData, go: Go, newSeries: String = "")
     // The whole cycle at once (#37): how many volumes it has; the missing ones go to «Want to read».
     var cycleOf by remember { mutableStateOf("") }
     // A new volume of a cycle gets the next number.
-    var tags by remember { mutableStateOf(old?.tagList?.toSet() ?: emptySet()) }
+    var tags by remember { mutableStateOf(old?.tagList?.toSet() ?: setOfNotNull(on.removePrefix("own:").takeIf { on.startsWith("own:") && it.isNotBlank() })) }
     var volume by remember {
         mutableStateOf(old?.volume?.toString() ?: if (newSeries.isBlank()) "" else ((data.books.filter { it.series.equals(newSeries, true) }.mapNotNull { it.volume }.maxOrNull() ?: 0) + 1).toString())
     }
@@ -111,6 +112,17 @@ fun BookEditScreen(id: Long, data: FamiliarData, go: Go, newSeries: String = "")
             UTextField(title, { title = it.take(120) }, placeholder = stringResource(R.string.f_title_hint))
             SectionTitle(stringResource(R.string.f_author))
             UTextField(author, { author = it.take(80) }, placeholder = stringResource(R.string.f_author_hint))
+            // The same book on the shelves already (#111): the same title, and the same author when both are given.
+            val twin = remember(title, author, data.books) {
+                fun norm(t: String) = t.lowercase().replace('ё', 'е').filter { it.isLetterOrDigit() }
+                val t = norm(title); val a = norm(author)
+                if (old != null || t.length < 2) null
+                else data.books.firstOrNull { b -> norm(b.title) == t && (a.isEmpty() || norm(b.author).isEmpty() || norm(b.author) == a) }
+            }
+            twin?.let { b ->
+                Text(stringResource(R.string.f_twin, shelfName(b.shelfOf)), style = UType.Small.copy(color = U.c.gold),
+                    modifier = Modifier.padding(top = 6.dp).clickable { go.book(b.id) })
+            }
             // On paper, an e-book, or an audiobook counted in minutes.
             SectionTitle(stringResource(R.string.f_format))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

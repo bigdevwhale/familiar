@@ -79,6 +79,8 @@ class Insights(private val s: Stats) {
         const val MIN_MINUTES = 30
         /** The recent days the pace of a book is measured over. */
         const val RECENT_DAYS = 14
+        /** Days without the book after which taking it up again starts its pace afresh (#117). */
+        const val BREAK_DAYS = 3
 
         /**
          * The day [book] will be finished if it goes on as in the last two weeks, or null when its
@@ -94,10 +96,14 @@ class Insights(private val s: Stats) {
             val from = s.today.minusDays(RECENT_DAYS - 1L)
             val recent = mine.filter { !day(it.end).isBefore(from) }
             if (recent.isEmpty()) return null
-            // A book begun this week is measured from its first sitting, not over two weeks.
+            // A book begun this week is measured from its first sitting, not over two weeks; one put down for a
+            // while and taken up again, from where it was taken up (#117): the break isn't its pace.
             val first = day(mine.minOf { it.start })
-            val span = (s.today.toEpochDay() - maxOf(first, from).toEpochDay() + 1).coerceIn(1, RECENT_DAYS.toLong())
-            val perDay = recent.sumOf { it.pages } / span.toFloat()
+            val sat = mine.map { day(it.end) }.distinct().sorted()
+            val resumed = sat.zipWithNext().lastOrNull { (a, b) -> b.toEpochDay() - a.toEpochDay() > BREAK_DAYS }?.second ?: first
+            val start = maxOf(first, from, resumed)
+            val span = (s.today.toEpochDay() - start.toEpochDay() + 1).coerceIn(1, RECENT_DAYS.toLong())
+            val perDay = recent.filter { !day(it.end).isBefore(start) }.sumOf { it.pages } / span.toFloat()
             val days = ceil(left / perDay).toLong()
             return if (days > 365) null else s.today.plusDays(days)
         }

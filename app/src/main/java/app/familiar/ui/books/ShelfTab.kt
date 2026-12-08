@@ -116,7 +116,8 @@ import androidx.compose.ui.text.font.FontStyle
 @Composable
 fun ShelfTab(data: FamiliarData, go: Go) {
     // Which shelf is open: everything, a built-in one, the cycles, or one of your own ("own:<name>").
-    var view by rememberSaveable { mutableStateOf(Shelf.READING.name) }
+    // it opens on the shelf picked in the settings (#94), Reading unless another is; a shelf of one's own since taken away falls back
+    var view by rememberSaveable { mutableStateOf(data.settings.shelfStart.takeIf { s -> s.isNotEmpty() && (!s.startsWith(OWN) || s.removePrefix(OWN) in data.shelves) } ?: Shelf.READING.name) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     // Genre filters, one key per line (see Browse.genreKey).
@@ -331,9 +332,9 @@ fun ShelfTab(data: FamiliarData, go: Go) {
                     }
                     if (view == CYCLES && cycles.isEmpty()) Text(stringResource(if (query.isBlank()) R.string.cycles_empty else R.string.lib_nothing), style = UType.Sub, modifier = Modifier.padding(top = 24.dp))
                     if (own != null && all.isEmpty()) Text(stringResource(R.string.shelf_own_empty), style = UType.Sub, modifier = Modifier.padding(top = 16.dp))
-                    // The familiar picks from Want to read, or from a shelf of the reader's own (#98); only while no book is being read, as in the den.
-                    val reading = data.books.any { it.shelfOf == Shelf.READING }
-                    if (!reading && (shelf == Shelf.WANT && all.size >= 2 || own != null && Lottery.pool(data.books, own).size >= 2) && !narrowed) app.familiar.ui.components.SoftButton(
+                    // The familiar picks from Want to read, or from a shelf of the reader's own (#98); on the shelves also while a book
+                    // is being read (#108, #105): a short one between the chapters of a long one.
+                    if ((shelf == Shelf.WANT && all.size >= 2 || own != null && Lottery.pool(data.books, own).size >= 2) && !narrowed) app.familiar.ui.components.SoftButton(
                         stringResource(R.string.lottery_short), { go.lottery(own.orEmpty()) },
                         Modifier.fillMaxWidth().padding(top = 12.dp), color = U.c.gold, soft = U.c.goldSoft, icon = Icons.Rounded.Casino,
                     )
@@ -409,7 +410,7 @@ fun ShelfTab(data: FamiliarData, go: Go) {
             IconButton(onClick = { picked.clear() }) { Icon(Icons.Rounded.Close, stringResource(R.string.cancel), tint = U.c.bg) }
         }
         else FloatingActionButton(
-            onClick = { go.editBook() },
+            onClick = { go.editBook(on = view) },
             containerColor = U.c.accent,
             contentColor = U.c.onAccent,
             modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),

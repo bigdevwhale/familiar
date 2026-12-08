@@ -196,6 +196,7 @@ fun SettingsScreen(data: FamiliarData, onBack: () -> Unit) {
                         Spacer(Modifier.height(6.dp))
                         SwitchRow(stringResource(R.string.set_candle_bell), stringResource(R.string.set_candle_bell_sub), settings.candleBell, { v -> update { it.copy(candleBell = v) } })
                         if (settings.candleBell) SwitchRow(stringResource(R.string.set_candle_loud), stringResource(R.string.set_candle_loud_sub), settings.candleLoud, { v -> update { it.copy(candleLoud = v) } })
+                        SwitchRow(stringResource(R.string.set_trust), stringResource(R.string.set_trust_sub), settings.trust, { v -> update { it.copy(trust = v) } })
                         SwitchRow(stringResource(R.string.set_page_sound), null, settings.pageSound, { v -> update { it.copy(pageSound = v) } })
                         SwitchRow(stringResource(R.string.set_haptics), null, settings.haptics, { v -> update { it.copy(haptics = v) } })
                         SwitchRow(stringResource(R.string.set_dim), stringResource(R.string.set_dim_sub), settings.stillDim, { v -> update { it.copy(stillDim = v) } })
@@ -235,6 +236,17 @@ fun SettingsScreen(data: FamiliarData, onBack: () -> Unit) {
                         Chip(stringResource(R.string.art_classic), settings.classicArt, { update { it.copy(classicArt = true) } })
                     }
                     Text(stringResource(R.string.art_note), style = UType.Small.copy(color = U.c.muted), modifier = Modifier.padding(top = 6.dp))
+
+                    // The shelf the Shelf tab opens on (#94).
+                    SectionTitle(stringResource(R.string.set_shelf_start))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val start = settings.shelfStart.ifEmpty { app.familiar.data.Shelf.READING.name }
+                        listOf(app.familiar.data.Shelf.READING, app.familiar.data.Shelf.WANT, app.familiar.data.Shelf.DONE).forEach { sh ->
+                            Chip(app.familiar.ui.shelfName(sh), start == sh.name, { update { it.copy(shelfStart = if (sh == app.familiar.data.Shelf.READING) "" else sh.name) } })
+                        }
+                        Chip(stringResource(R.string.lib_all), start == "all", { update { it.copy(shelfStart = "all") } })
+                        data.shelves.forEach { n -> Chip(n, start == "own:$n", { update { it.copy(shelfStart = "own:$n") } }) }
+                    }
 
                     SectionTitle(stringResource(R.string.backdrop_title))
                     app.familiar.ui.BackdropPicker(

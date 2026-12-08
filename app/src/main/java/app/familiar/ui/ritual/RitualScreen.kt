@@ -170,7 +170,7 @@ fun RitualScreen(id: Long, data: FamiliarData, go: Go, dim: (Boolean) -> Unit) {
                             container.db.dao(), book, ritual.fromPage, input.toPage, ritual.start + ritual.pausedTotal(end), end, timed = true,
                             stillSec = (ritual.stillMs / 1000).toInt(), listened = listening, item = input.item, finish = input.finish,
                             guarded = s.guardedDays, ambience = if (listening) "" else s.ambience.name,
-                            guest = data.guest != null, companionId = s.companion,
+                            guest = data.guest != null, companionId = s.companion, trust = s.trust,
                         )
                         container.settings.update { it.copy(ritual = null) }
                         container.changed()

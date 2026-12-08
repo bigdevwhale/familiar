@@ -46,6 +46,8 @@ object Library {
         guest: Boolean = false,
         /** The familiar keeping the active one company (its id), or 0: it gets the crumbs. */
         companionId: Long = 0,
+        /** The reader asked the familiars to take the pages on trust: nothing is too quick (#104). */
+        trust: Boolean = false,
     ): Result? {
         val pet = dao.activePet() ?: dao.pets().firstOrNull() ?: return null
         val sp = Species.of(pet.species)
@@ -79,7 +81,7 @@ object Library {
                 item = item, listened = listened, morning = isMorning(start, zone), own = book.sub.isNotBlank(),
                 ebook = book.ebook, series = book.series.isNotBlank(), reread = book.reread > 0, fire = ambience == Ambience.FIRE.name,
                 quoted = dao.quotes().any { it.bookId == book.id && !it.note }, guest = guest, audio = book.audio,
-                pace = pace, quick = book.quick,
+                pace = pace, quick = book.quick || trust,
                 weekend = Instant.ofEpochMilli(start).atZone(zone).dayOfWeek.let { it == java.time.DayOfWeek.SATURDAY || it == java.time.DayOfWeek.SUNDAY },
                 drawn = book.drawn, noted = dao.quotes().any { it.bookId == book.id && it.note },
                 otherBook = previousBook != null && previousBook != book.id, foreign = book.foreign,

@@ -50,6 +50,8 @@ data class Settings(
     val ambience: Ambience = Ambience.FIRE,
     /** A chime and a buzz when the candle burns out, so reading doesn't run on unnoticed. */
     val candleBell: Boolean = true,
+    /** The familiar takes the pages on trust (#104): no sniffing at a sitting that looks too quick for its minutes. */
+    val trust: Boolean = false,
     /** The bell rings as an alarm does: heard with the phone face down, on silent or in do-not-disturb (#24). */
     val candleLoud: Boolean = false,
     /** A rustle when a page is turned. */
@@ -102,6 +104,8 @@ data class Settings(
     val genres: List<app.familiar.domain.OwnGenre> = emptyList(),
     /** How the shelf is sorted ([app.familiar.ui.books.Sort] name), and shown as a list rather than covers. */
     val shelfSort: String = "",
+    /** The shelf the Shelf tab opens on (#94): a [Shelf] name, "all", or "own:<name>"; empty for Reading. */
+    val shelfStart: String = "",
     val shelfList: Boolean = false,
     /** The shelf shown as spines on planks; wins over [shelfList]. */
     val shelfSpines: Boolean = false,
@@ -150,6 +154,7 @@ class SettingsStore(context: Context) {
         candleMin = this[CANDLE_MIN] ?: 30,
         ambience = this[AMBIENCE]?.let { a -> runCatching { Ambience.valueOf(a) }.getOrNull() } ?: Ambience.FIRE,
         candleBell = this[CANDLE_BELL] ?: true,
+        trust = this[TRUST] ?: false,
         candleLoud = this[CANDLE_LOUD] ?: false,
         pageSound = this[PAGE_SOUND] ?: true,
         haptics = this[HAPTICS] ?: true,
@@ -180,6 +185,7 @@ class SettingsStore(context: Context) {
         gifts = this[GIFTS] ?: emptySet(),
         genres = (this[GENRES] ?: "").split('\n').mapNotNull { app.familiar.domain.OwnGenre.decode(it) },
         shelfSort = this[SHELF_SORT] ?: "",
+        shelfStart = this[SHELF_START] ?: "",
         shelfList = this[SHELF_LIST] ?: false,
         shelfSpines = this[SHELF_SPINES] ?: false,
         shelfViews = (this[SHELF_VIEWS] ?: emptySet()).filter { '|' in it }.associate { it.substringBeforeLast('|') to it.substringAfterLast('|') },
@@ -248,6 +254,7 @@ class SettingsStore(context: Context) {
             it[CANDLE_MIN] = s.candleMin
             it[AMBIENCE] = s.ambience.name
             it[CANDLE_BELL] = s.candleBell
+            it[TRUST] = s.trust
             it[CANDLE_LOUD] = s.candleLoud
             it[PAGE_SOUND] = s.pageSound
             it[HAPTICS] = s.haptics
@@ -286,6 +293,7 @@ class SettingsStore(context: Context) {
             it[GIFTS] = s.gifts
             it[GENRES] = s.genres.joinToString("\n") { g -> g.encode() }
             it[SHELF_SORT] = s.shelfSort
+            it[SHELF_START] = s.shelfStart
             it[SHELF_LIST] = s.shelfList
             it[SHELF_SPINES] = s.shelfSpines
             it[SHELF_VIEWS] = s.shelfViews.map { (k, v) -> "$k|$v" }.toSet()
@@ -314,6 +322,7 @@ class SettingsStore(context: Context) {
         val AMBIENCE = stringPreferencesKey("ambience")
         val PAGE_SOUND = booleanPreferencesKey("page_sound")
         val CANDLE_BELL = booleanPreferencesKey("candle_bell")
+        val TRUST = booleanPreferencesKey("trust")
         val CANDLE_LOUD = booleanPreferencesKey("candle_loud")
         val HAPTICS = booleanPreferencesKey("haptics")
         val STILL_DIM = booleanPreferencesKey("still_dim")
@@ -347,6 +356,7 @@ class SettingsStore(context: Context) {
         val GIFTS = stringSetPreferencesKey("gifts")
         val GENRES = stringPreferencesKey("genres")
         val SHELF_SORT = stringPreferencesKey("shelf_sort")
+        val SHELF_START = stringPreferencesKey("shelf_start")
         val SHELF_LIST = booleanPreferencesKey("shelf_list")
         val SHELF_SPINES = booleanPreferencesKey("shelf_spines")
         val SHELF_VIEWS = stringSetPreferencesKey("shelf_views")

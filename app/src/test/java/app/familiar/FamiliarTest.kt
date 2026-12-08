@@ -494,6 +494,8 @@ class FamiliarTest {
         assertNull(Insights.forecast(b, stats(listOf(read(30, 60)), listOf(b))))
         assertNull(Insights.forecast(b.copy(shelf = Shelf.PAUSED.name), stats(listOf(read(0, 30)), listOf(b))))
         assertNull(Insights.forecast(b.copy(pages = 0), stats(listOf(read(0, 30)), listOf(b))))
+        // Put down for over a week and taken up again yesterday (#117): the pace is the one since, not over the break.
+        assertEquals(today.plusDays(8), Insights.forecast(b, stats(listOf(read(10, 30), read(1, 30), read(0, 30)), listOf(b))))
     }
 
     @Test

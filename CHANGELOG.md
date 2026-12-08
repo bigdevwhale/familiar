@@ -6,6 +6,28 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.23.0] - 2026-12-08
+
+### Added
+- **Take my word for it (#104, #81):** a switch in Settings → Reading: the familiars never sniff at a sitting that looks too quick for its minutes. The sniffing note points to it.
+- **The shelf that opens first (#94):** Settings → Look picks it: Reading, Want to read, Read, All or a shelf of your own.
+- **The same book twice (#111):** adding a book whose title (and author, if given) is already on the shelves says on which one, with a link to it.
+
+### Changed
+- **«+» adds to the shelf it is on (#118):** from Want to read a new book goes to Want to read, from Read to Read, from a shelf of your own onto it too.
+- **The draw on the shelves while reading (#108, #105):** «Let the familiar pick» stays on Want to read and your own shelves even with a book open – a short one between the chapters of a long one. The den keeps its own rule.
+- **The finish date after a break (#117):** a book put down for more than three days and taken up again is paced from where it was taken up, not over the break.
+
+### Fixed
+- **The burrow by day (#119):** «The burrow under the hill» was drawn by day almost as the old attic; now it is the burrow by day too, wooden walls and roots.
+
+<!-- tg
+Нора под холмом днём теперь тоже нора, а не старый чердак
+Дата «дочитаешь около…» больше не портится из-за перерыва в чтении
+В настройках: «Верить на слово» – фамильяры перестают принюхиваться, и выбор полки, которая открывается первой
+«+» кладёт книгу на ту полку, где нажали, предупреждает о дубле, а «Пусть выберет фамильяр» есть на полке, даже когда что-то читаете
+-->
+
 ## [1.22.2] - 2026-12-04
 
 ### Fixed

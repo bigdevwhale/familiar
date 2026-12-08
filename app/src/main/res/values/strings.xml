@@ -215,7 +215,7 @@
     <string name="part_book">A book finished</string>
     <string name="part_item">A thing to swallow</string>
     <string name="part_sniff">Sniffed suspiciously</string>
-    <string name="sniff_text">That many pages in that little time? %s sniffs at the page with doubt and eats only half of the extra. It\'s fine to fix the page later.</string>
+    <string name="sniff_text">That many pages in that little time? %s sniffs at the page with doubt and eats only half of the extra. It\'s fine to fix the page later, and if you simply read fast, Settings has «Take my word for it».</string>
     <string name="book_done_title">The book is finished!</string>
     <string name="book_done_text">A new fruit is ripening on the tree of stories.</string>
 
@@ -388,6 +388,10 @@
     <string name="ritual_resume">Go on</string>
     <string name="set_candle_loud">Loud, like an alarm</string>
     <string name="set_candle_loud_sub">Heard even with the phone face down, on silent or in do-not-disturb</string>
+    <string name="f_twin">This book is already on «%s» – open ›</string>
+    <string name="set_shelf_start">The shelf that opens first</string>
+    <string name="set_trust">Take my word for it</string>
+    <string name="set_trust_sub">The familiars never sniff, however many pages were read by one candle</string>
     <string name="set_candle_bell_sub">A chime and a buzz, so you read on only if you mean to</string>
     <string name="set_haptics">Vibration on a page turn</string>
     <string name="set_dim">Dim the screen face down</string>
