@@ -392,6 +392,13 @@ fun nudgeText(n: Nudge, name: String): String = when (n.goal) {
 @Composable
 fun stageName(s: Stage): String = stringResource(stageRes(s))
 
+/** The stage, with the ancient age after the first (#132): «Древность III». */
+@Composable
+fun ageName(s: Stage, mana: Int): String {
+    val age = app.familiar.domain.Ages.of(mana)
+    return stageName(s) + if (s == Stage.ANCIENT && age >= 2) " " + app.familiar.domain.Ages.roman(age) else ""
+}
+
 fun stageRes(s: Stage): Int = (
     when (s) {
         Stage.EGG -> R.string.st_egg
@@ -511,6 +518,7 @@ fun lookOf(
         sleeping = sleeping,
         chew = chew,
         hatch = if (stage == Stage.EGG) (mana / Stage.BABY.from.toFloat()).coerceIn(0f, 1f) else 0f,
+        age = app.familiar.domain.Ages.of(mana),
         blooms = s.mornings,
         wisps = s.spooky,
         patches = s.ownFinished.map { it.argb.toInt() },

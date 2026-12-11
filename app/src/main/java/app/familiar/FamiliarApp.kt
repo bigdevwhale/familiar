@@ -52,7 +52,12 @@ class FamiliarApp : Application() {
             if (BuildConfig.DEMO) DemoSeed.seedIfEmpty(container.db, container.settings)
             // The database was started fresh (a changed schema): meet a new familiar instead of an empty den.
             val s = container.settings.now()
-            // Familiars grown before forms existed take theirs now.
+            // The forms worn before they could change (#132) count as seen: only a new one is celebrated.
+            if ("forms.seen" !in s.seenStages) {
+                val worn = container.db.dao().pets().filter { it.form.isNotBlank() }.map { "${it.id}:FORM:${it.form}" }
+                container.settings.update { it.copy(seenStages = it.seenStages + worn + "forms.seen") }
+            }
+            // Familiars grown before forms existed take theirs now; those fed long on other books change theirs.
             app.familiar.data.Library.settleForms(container.db.dao())
             if (s.onboarded && container.db.dao().pets().isEmpty()) {
                 container.settings.update { app.familiar.data.Settings(theme = it.theme, name = it.name, remindAt = it.remindAt, dailyGoal = it.dailyGoal) }

@@ -66,7 +66,8 @@ class FamiliarTest {
         assertEquals(Stage.YOUNG, Stage.of(300))
         assertEquals(Stage.ANCIENT, Stage.of(99_999))
         assertEquals(0.5f, Stage.progress(160), 0.01f)
-        assertEquals(1f, Stage.progress(10_000), 0f)
+        // Past ancient it goes on, toward the next age (#132).
+        assertEquals(0.5f, Stage.progress(10_000), 0.001f)
     }
 
     @Test

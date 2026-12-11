@@ -39,6 +39,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Casino
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Headphones
@@ -117,6 +119,7 @@ import androidx.compose.ui.text.font.FontStyle
 fun ShelfTab(data: FamiliarData, go: Go) {
     // Which shelf is open: everything, a built-in one, the cycles, or one of your own ("own:<name>").
     // it opens on the shelf picked in the settings (#94), Reading unless another is; a shelf of one's own since taken away falls back
+    var fromLib by remember { mutableStateOf(false) }
     var view by rememberSaveable { mutableStateOf(data.settings.shelfStart.takeIf { s -> s.isNotEmpty() && (!s.startsWith(OWN) || s.removePrefix(OWN) in data.shelves) } ?: Shelf.READING.name) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -297,6 +300,8 @@ fun ShelfTab(data: FamiliarData, go: Go) {
                         // How the shelf is shown: plain buttons with icons, then the filters that are on, as chips to take off.
                         Row(verticalAlignment = Alignment.CenterVertically) {
                         LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            // The reader's own shelf: renaming and deleting it are one menu away, beside its order and filters.
+                            if (own != null) item { OwnShelfMenu(onRename = { renaming = own }, onDelete = { removing = own }) }
                             item { SortChip(browse) { s -> container.scope.launch { container.settings.update { it.copy(shelfSort = s.saved) } } } }
                             item {
                                 val n = browse.filters
@@ -318,13 +323,6 @@ fun ShelfTab(data: FamiliarData, go: Go) {
                         }
                     }
                     val narrowed = browse.filters > 0 || query.isNotBlank()
-                    if (own != null) Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Spacer(Modifier.weight(1f))
-                        run {
-                            TextButton(onClick = { renaming = own }) { Text(stringResource(R.string.shelf_rename), color = U.c.accent, style = UType.Button) }
-                            TextButton(onClick = { removing = own }) { Text(stringResource(R.string.delete), color = U.c.muted, style = UType.Button) }
-                        }
-                    }
                     if (oneOwn != null) Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.genre_line, oneOwn.name), style = UType.Small.copy(color = Color(oneOwn.argb)), modifier = Modifier.weight(1f))
                         TextButton(onClick = { changingGenre = oneOwn }) { Text(stringResource(R.string.genre_change_short), color = U.c.accent, style = UType.Button) }
@@ -410,7 +408,8 @@ fun ShelfTab(data: FamiliarData, go: Go) {
             IconButton(onClick = { picked.clear() }) { Icon(Icons.Rounded.Close, stringResource(R.string.cancel), tint = U.c.bg) }
         }
         else FloatingActionButton(
-            onClick = { go.editBook(on = view) },
+            // On one of your own shelves the book is most likely in the library already (#124).
+            onClick = { if (view.startsWith(OWN)) fromLib = true else go.editBook(on = view) },
             containerColor = U.c.accent,
             contentColor = U.c.onAccent,
             modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
@@ -418,6 +417,7 @@ fun ShelfTab(data: FamiliarData, go: Go) {
     }
     }
     holding?.let { id -> data.books.firstOrNull { it.id == id }?.let { b -> BookLookSheet(b, data.books) { holding = null } } }
+    if (fromLib) FromLibrarySheet(data, view.removePrefix(OWN), { fromLib = false }) { fromLib = false; go.editBook(on = view) }
     if (shelving) PickedShelvesSheet(data, picked.toList(), { shelving = false }) { picked.clear(); shelving = false }
     decorating?.let { o -> ShelfLookSheet(data.settings.shelfWood, data.settings.shelfTrim, data.settings.shelfDecor, o, data.owned) { decorating = null } }
     if (filtering) FilterSheet(
@@ -473,6 +473,27 @@ private fun ViewMenu(current: View, onPick: (View) -> Unit) {
                     onClick = { onPick(v); open = false },
                 )
             }
+        }
+    }
+}
+
+/** The reader's own shelf, to rename or delete: a tool in the row with the order and filters, its menu behind it. */
+@Composable
+private fun OwnShelfMenu(onRename: () -> Unit, onDelete: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        ToolButton(Icons.Rounded.Edit, stringResource(R.string.shelf_menu), false) { open = true }
+        DropdownMenu(open, { open = false }, containerColor = U.c.bg) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.shelf_rename), style = UType.Body) },
+                leadingIcon = { Icon(Icons.Rounded.Edit, null, tint = U.c.muted) },
+                onClick = { open = false; onRename() },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.shelf_delete_item), style = UType.Body.copy(color = U.c.danger)) },
+                leadingIcon = { Icon(Icons.Rounded.DeleteOutline, null, tint = U.c.danger) },
+                onClick = { open = false; onDelete() },
+            )
         }
     }
 }
@@ -699,6 +720,37 @@ private fun PickedShelvesSheet(data: FamiliarData, ids: List<Long>, onDismiss: (
                 container.write { books.forEach { b -> dao().updateBook(b.copy(tags = ((b.tagList.toSet() + add) - drop).joinToString("\n"))) } }
                 onDone()
             }, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** Put a book you already have on one of your own shelves (#124): find it and tap; or write down a new one. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FromLibrarySheet(data: FamiliarData, shelf: String, onDismiss: () -> Unit, onNew: () -> Unit) {
+    val container = androidx.compose.ui.platform.LocalContext.current.container
+    var q by remember { mutableStateOf("") }
+    val off = data.books.filter { shelf !in it.tagList }
+    val found = off.filter { q.isBlank() || it.title.contains(q.trim(), true) || it.author.contains(q.trim(), true) }
+        .sortedByDescending { it.finished ?: it.started ?: it.added }.take(60)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = U.c.bg) {
+        Column(Modifier.padding(horizontal = 18.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
+            Text(stringResource(R.string.shelf_add_title, shelf), style = UType.Title)
+            app.familiar.ui.components.SoftButton(stringResource(R.string.shelf_add_new), onNew, Modifier.fillMaxWidth().padding(top = 12.dp), icon = Icons.Rounded.Add)
+            if (off.isNotEmpty()) {
+                app.familiar.ui.components.SectionTitle(stringResource(R.string.shelf_add_have))
+                app.familiar.ui.components.UTextField(q, { q = it }, Modifier.fillMaxWidth(), placeholder = stringResource(R.string.shelf_add_search))
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().height(380.dp).padding(top = 8.dp)) {
+                    items(found, key = { it.id }) { b ->
+                        Column(Modifier.fillMaxWidth().clip(U.RMd).clickable {
+                            container.write { dao().updateBook(b.copy(tags = (b.tagList + shelf).joinToString("\n"))) }
+                        }.padding(vertical = 10.dp, horizontal = 4.dp)) {
+                            Text(b.title, style = UType.Strong, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            if (b.author.isNotBlank()) Text(b.author, style = UType.Small, maxLines = 1)
+                        }
+                    }
+                }
+            }
         }
     }
 }

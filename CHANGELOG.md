@@ -6,6 +6,31 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.24.0] - 2026-12-11
+
+### Added
+- **Forms drawn anew (#132, #126):** each of the 35 familiars is drawn from scratch in each of its five forms – starry, misty, blooming, wise and wild – as a grown-up and as an ancient one. The forms are no longer a tint over the same picture, so the familiar keeps its own colours.
+- **Growth past ancient (#131):** after Ancient come Ancient II, III and on, every 4000 mana. With each age one more light in the form's colour burns beside the head.
+- **The form follows the books:** a familiar fed for long on books of another kind (the last 1500 or so mana mostly of it) is reborn in the form they lean to, with a word about it.
+- **Candle time right by the candle (#113):** a tap on «the candle will burn about … min» opens «How we read» with the times to pick: 15, 20, 30, 45, 60 or 90 minutes.
+- **«Listen» under «Light the candle» (#92):** once you have listened to a book, the den offers to start the record straight away.
+- **Moving a sitting (#116):** a tap on a sitting in the book's chronicle moves it to another day; its time, pages and mana stay.
+- **A book from the library onto your own shelf (#124):** «+» on a shelf of your own offers a new book or one you already have, with a search.
+
+### Changed
+- **Your own shelf's menu:** renaming and deleting a shelf of your own moved into «✎ Shelf» beside the order and filters.
+
+### Fixed
+- **Asleep with eyes shut (#123):** the lines that say the familiar dozes now show it with its eyes closed.
+- **The widget's last line (#129, #130):** on a small widget the pages and today's goal are written short and are no longer cut off.
+
+<!-- tg
+Фамильяры перерисованы с нуля: у каждого пять своих форм, и форма теперь меняется, если долго читать книги другого жанра
+После Древности рост продолжается: Древность II, III… и с каждой эпохой рядом загорается огонёк цвета формы
+Время свечи выбирается прямо у свечи, «Слушать» – сразу из логова, запись в хронике можно перенести на другой день
+На свою полку можно поставить книгу из библиотеки, виджет больше не обрезает строку, а дремлющий фамильяр закрывает глаза
+-->
+
 ## [1.23.0] - 2026-12-08
 
 ### Added

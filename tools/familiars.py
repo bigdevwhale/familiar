@@ -165,13 +165,13 @@ def figures(solid, count=4):
     return runs
 
 
-def find_eyes(img, solid):
+def find_eyes(img, solid, shine=225, ring_dark=0.55, dark_l=0.32):
     """Each eye is a dark bead with a white shine in it. Returns two boxes (x0, y0, x1, y1) or None."""
     rgb = img[..., :3].astype(int)
     L = lum(rgb)
     area = solid.sum()
-    white = solid & (rgb.min(axis=2) >= 225)
-    dark = solid & (L < 0.32)
+    white = solid & (rgb.min(axis=2) >= shine)
+    dark = solid & (L < dark_l)
     lab, n = ndimage.label(white)
     cands = []
     for i, sl in enumerate(ndimage.find_objects(lab), start=1):
@@ -181,7 +181,7 @@ def find_eyes(img, solid):
             continue
         r = max(3, int(np.sqrt(a)))
         ring = ndimage.binary_dilation(m, iterations=r) & ~m
-        if dark[ring].mean() < 0.55:
+        if dark[ring].mean() < ring_dark:
             continue
         cy, cx = ndimage.center_of_mass(m)
         # The bead: dark pixels joined to the shine, kept to a window around it.
@@ -583,7 +583,278 @@ def main():
     sheet.save(DEBUG)
 
 
+FORMS = ["astral", "shadow", "bloom", "sage", "wild"]
+FORMS_SRC = os.path.join(ROOT, "art", "forms")
+FORMS_DEBUG = os.path.join(ROOT, "app", "build", "art", "forms.png")
+
+
+def eyes_of(sp, name, sprite, part, psolid, k, ox, oy):
+    """The eyes of a cut sprite: found in the drawing, tightened to their pixels; writes <name>_eyes.png."""
+    found = find_eyes(part, psolid)
+    # The forms' eyes are sometimes softer, or shaded by a hood: a second, looser look.
+    for shine, ring, dl in ((210, 0.45, 0.36), (195, 0.35, 0.4)):
+        if found:
+            break
+        found = find_eyes(part, psolid, shine, ring, dl)
+    if not found:
+        return None
+    eyes = [(int(ox + a * k), int(oy + b * k), int(round(ox + c * k)), int(round(oy + d * k))) for a, b, c, d in found]
+    masks, tight = [], []
+    for box in eyes:
+        m = eye_mask(sprite, box, glasses=sp in ("owlbear", "wyrm"), core=sp in ("tanuki", "sloth", "raccoon"))
+        if m is None or m.sum() < 4:
+            masks.append(None)
+            tight.append(box)
+            continue
+        for ob in [b for b in eyes if b != box]:
+            if ob[0] > box[0]:
+                mid = (box[2] + ob[0]) // 2
+                m[:, max(mid - 1, box[2]):] = False
+            else:
+                mid = (ob[2] + box[0]) // 2
+                m[:, :min(mid + 2, box[0])] = False
+        ys, xs = np.nonzero(m)
+        masks.append(m)
+        tight.append((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
+    # Glasses and hoods sometimes leave one eye found only in part, and it would close by half: that one is
+    # made the mirror of its twin, around its own middle (#132).
+    if len(tight) == 2:
+        area = [(t[2] - t[0]) * (t[3] - t[1]) for t in tight]
+        big = int(np.argmax(area)); small = 1 - big
+        if masks[big] is not None and area[small] < area[big] * 0.6:
+            bx0, by0, bx1, by1 = tight[big]
+            w = bx1 - bx0
+            cx = (eyes[small][0] + eyes[small][2]) / 2
+            x0 = int(round(cx - w / 2))
+            part = masks[big][by0:by1, bx0:bx1][:, ::-1]
+            m = np.zeros((SIZE, SIZE), bool)
+            x0 = max(0, min(SIZE - w, x0))
+            m[by0:by1, x0:x0 + w] = part
+            masks[small] = m
+            tight[small] = (x0, by0, x0 + w, by1)
+            print("mirrored eye:", name, file=sys.stderr)
+    lids = np.zeros((SIZE, SIZE, 4), np.uint8)
+    for m in masks:
+        if m is not None:
+            lids[m] = (255, 0, 255, 255)
+    Image.fromarray(lids, "RGBA").save(os.path.join(OUT, name + "_eyes.png"))
+    return tight
+
+
+def matched_eyes(sp, st, name, sprite, plain_faces):
+    """
+    The plain sprite's eyes found again in its form (#132): the form keeps the face, so the patch around the plain
+    eyes is slid and scaled over the form until it fits best. Glasses, hoods and starry cloaks fool a search for
+    dark beads; the face itself doesn't change. Returns the boxes and writes <name>_eyes.png, or None.
+    """
+    ref_name = f"{sp}_{st}"
+    if ref_name not in plain_faces:
+        return None
+    boxes = plain_faces[ref_name]
+    ref = np.array(Image.open(os.path.join(OUT, ref_name + ".png")).convert("RGBA")).astype(float)
+    lid_path = os.path.join(OUT, ref_name + "_eyes.png")
+    lid = np.array(Image.open(lid_path))[..., 3] > 0 if os.path.exists(lid_path) else None
+    x0 = min(b[0] for b in boxes) - 3; y0 = min(b[1] for b in boxes) - 3
+    x1 = max(b[2] for b in boxes) + 3; y1 = max(b[3] for b in boxes) + 3
+    x0, y0 = max(0, x0), max(0, y0)
+    tpl = ref[y0:y1, x0:x1]
+    eye = np.zeros(tpl.shape[:2], bool)
+    for b in boxes:
+        eye[b[1] - y0:b[3] - y0, b[0] - x0:b[2] - x0] = True
+    tgt = sprite.astype(float)
+    best = None
+    for k in np.arange(0.75, 1.41, 0.05):
+        th, tw = max(4, round(tpl.shape[0] * k)), max(4, round(tpl.shape[1] * k))
+        yi = np.minimum((np.arange(th) / k).astype(int), tpl.shape[0] - 1)
+        xi = np.minimum((np.arange(tw) / k).astype(int), tpl.shape[1] - 1)
+        t = tpl[yi][:, xi]
+        w = np.where(eye[yi][:, xi], 3.0, 1.0) * (t[..., 3] > 0)
+        if th > SIZE or tw > SIZE:
+            continue
+        # Every placement at once: windows (oy, ox, th, tw, 4).
+        win = np.lib.stride_tricks.sliding_window_view(tgt, (th, tw), axis=(0, 1)).transpose(0, 1, 3, 4, 2)
+        d = np.abs(win[..., :3] - t[..., :3]).sum(axis=-1) + np.where(win[..., 3] > 0, 0, 300)
+        sc = (d * w).sum(axis=(2, 3)) / w.sum()
+        oy, ox = np.unravel_index(int(np.argmin(sc)), sc.shape)
+        if best is None or sc[oy, ox] < best[0]:
+            best = (float(sc[oy, ox]), k, int(ox), int(oy))
+    score, k, ox, oy = best
+    # Then each eye on its own, a few pixels either way: the forms set the eyes a little closer or further apart.
+    shifts = []
+    for b in boxes:
+        ex0, ey0, ex1, ey1 = b[0] - 2, b[1] - 2, b[2] + 2, b[3] + 2
+        sub = ref[max(0, ey0):ey1, max(0, ex0):ex1]
+        th, tw = max(3, round(sub.shape[0] * k)), max(3, round(sub.shape[1] * k))
+        yi = np.minimum((np.arange(th) / k).astype(int), sub.shape[0] - 1)
+        xi = np.minimum((np.arange(tw) / k).astype(int), sub.shape[1] - 1)
+        t = sub[yi][:, xi]
+        w = (t[..., 3] > 0).astype(float) + 0.01
+        px0 = int(round(ox + (max(0, ex0) - x0) * k)); py0 = int(round(oy + (max(0, ey0) - y0) * k))
+        bestd = None
+        for dy in range(-4, 5):
+            for dx in range(-4, 5):
+                yy, xx = py0 + dy, px0 + dx
+                if yy < 0 or xx < 0 or yy + th > SIZE or xx + tw > SIZE:
+                    continue
+                win = tgt[yy:yy + th, xx:xx + tw]
+                d = ((np.abs(win[..., :3] - t[..., :3]).sum(axis=2) + np.where(win[..., 3] > 0, 0, 300)) * w).sum() / w.sum()
+                # Staying put is a little preferred: a match no better than that is no reason to move.
+                d += (abs(dx) + abs(dy)) * 2
+                if bestd is None or d < bestd[0]:
+                    bestd = (d, dx, dy)
+        shifts.append(bestd[1:] if bestd else (0, 0))
+    out = [(int(round(ox + (b[0] - x0) * k)) + sx, int(round(oy + (b[1] - y0) * k)) + sy, int(round(ox + (b[2] - x0) * k)) + sx, int(round(oy + (b[3] - y0) * k)) + sy)
+           for b, (sx, sy) in zip(boxes, shifts)]
+    lids = np.zeros((SIZE, SIZE, 4), np.uint8)
+    if lid is not None:
+        ys, xs = np.nonzero(lid)
+        for y, x in zip(ys, xs):
+            # Which eye this pixel belongs to: the nearer box.
+            i = int(np.argmin([abs(x - (b[0] + b[2]) / 2) + abs(y - (b[1] + b[3]) / 2) for b in boxes]))
+            sx, sy = shifts[i]
+            for yy in range(int(oy + (y - y0) * k), int(oy + (y + 1 - y0) * k + 0.999)):
+                for xx in range(int(ox + (x - x0) * k), int(ox + (x + 1 - x0) * k + 0.999)):
+                    yy2, xx2 = yy + sy, xx + sx
+                    if 0 <= yy2 < SIZE and 0 <= xx2 < SIZE and sprite[yy2, xx2, 3] > 0:
+                        lids[yy2, xx2] = (255, 0, 255, 255)
+    # The rest of each eye next to the mask – the dark of it and its shine – so no edge of it stays open.
+    m = lids[..., 3] > 0
+    if m.any():
+        rgb = sprite[..., :3].astype(int)
+        L = lum(rgb)
+        sat = (rgb.max(axis=2) - rgb.min(axis=2)) / np.maximum(rgb.max(axis=2), 1)
+        eyeish = (sprite[..., 3] > 0) & ((L < 0.3) | ((L > 0.85) & (sat < 0.2)))
+        reach = np.zeros_like(m)
+        for (bx0, by0, bx1, by1) in out:
+            reach[max(0, by0 - 1):by1 + 1, max(0, bx0 - 1):bx1 + 1] = True
+        for _ in range(3):
+            m = m | (ndimage.binary_dilation(m) & eyeish & reach)
+        lids[m] = (255, 0, 255, 255)
+        ys, xs = np.nonzero(m)
+        # The boxes follow the mask, eye by eye.
+        grown = []
+        for (bx0, by0, bx1, by1) in out:
+            sel = (xs >= bx0 - 1) & (xs < bx1 + 1) & (ys >= by0 - 1) & (ys < by1 + 1)
+            grown.append((int(xs[sel].min()), int(ys[sel].min()), int(xs[sel].max()) + 1, int(ys[sel].max()) + 1) if sel.any() else (bx0, by0, bx1, by1))
+        out = grown
+        # One eye found only in part (the wyrm's far eye, behind its glasses): the mirror of its twin.
+        if len(out) == 2:
+            area = [(b[2] - b[0]) * (b[3] - b[1]) for b in out]
+            big = int(np.argmax(area)); small = 1 - big
+            if area[small] < area[big] * 0.5:
+                bx0, by0, bx1, by1 = out[big]
+                sx0, sy0, sx1, sy1 = out[small]
+                w, h = bx1 - bx0, by1 - by0
+                part = m[by0:by1, bx0:bx1][:, ::-1]
+                cx, cy = (sx0 + sx1) // 2, (sy0 + sy1) // 2
+                nx0 = max(0, min(SIZE - w, cx - w // 2)); ny0 = max(0, min(SIZE - h, cy - h // 2))
+                m[sy0:sy1, sx0:sx1] = False
+                m[ny0:ny0 + h, nx0:nx0 + w] |= part & (sprite[ny0:ny0 + h, nx0:nx0 + w, 3] > 0)
+                lids[...] = 0
+                lids[m] = (255, 0, 255, 255)
+                out[small] = (nx0, ny0, nx0 + w, ny0 + h)
+                print("mirrored eye:", name, file=sys.stderr)
+    Image.fromarray(lids, "RGBA").save(os.path.join(OUT, name + "_eyes.png"))
+    return out, score
+
+
+def forms(only=None):
+    """
+    Cuts the forms sheets (art/forms/<species>.png: the adult in the top row, the ancient below, a column per form,
+    #132) into <species>_<stage>_<form>.png, sized like the species' own adult and ancient, and adds their faces.
+    """
+    if not os.path.isdir(FORMS_SRC):
+        return
+    faces_path = os.path.join(OUT, "faces.txt")
+    lines = [l for l in open(faces_path, encoding="utf-8").read().splitlines() if l.strip()]
+    plain_faces = None
+    def mine(n):
+        return any(n.endswith("_" + f) for f in FORMS) and (not only or n.split("_")[0] in only)
+    all_lines = lines
+    lines = [l for l in lines if l.startswith("#") or not mine(l.split()[0])]
+    plain_faces = {l.split()[0]: [tuple(map(int, l.split()[1 + 4 * i:5 + 4 * i])) for i in range((len(l.split()) - 1) // 4)]
+                   for l in all_lines if not l.startswith("#")}
+    sheet = Image.new("RGBA", (SIZE * 10 * 2, SIZE * len(SPECIES) * 2), (40, 34, 56, 255))
+    for row, sp in enumerate(SPECIES):
+        path = os.path.join(FORMS_SRC, sp + ".png")
+        if (only and sp not in only) or not os.path.exists(path):
+            continue
+        im, solid = load(path)
+        # Two rows, split where the fewest pixels are around the middle.
+        prof = solid.sum(axis=1)
+        h = len(prof)
+        lo, hi = h * 3 // 10, h * 7 // 10
+        cut = lo + int(np.argmin(prof[lo:hi]))
+        cells = []
+        for r0, r1 in ((0, cut), (cut, h)):
+            band = solid[r0:r1]
+            for s, e in figures(band, count=5):
+                lab, n = ndimage.label(band[:, s:e])
+                if n > 1:
+                    sizes = ndimage.sum(band[:, s:e], lab, range(1, n + 1))
+                    edge = set(np.unique(np.concatenate([lab[:, 0], lab[:, -1]]))) - {0}
+                    for i in edge:
+                        if sizes[i - 1] < sizes.max() * 0.05:
+                            band[:, s:e][lab == i] = False
+                m = band[:, s:e]
+                ys = np.nonzero(m.any(axis=1))[0]
+                xs = np.nonzero(m.any(axis=0))[0]
+                cells.append((s + xs[0], r0 + ys[0], s + xs[-1] + 1, r0 + ys[-1] + 1))
+        # The scale: the five adults as tall, on the whole, as the species' own adult; never past the sprite.
+        def height(name):
+            a = np.array(Image.open(os.path.join(OUT, name + ".png")))[..., 3] > 0
+            ys = np.nonzero(a.any(axis=1))[0]
+            return ys[-1] - ys[0] + 1
+        want = height(f"{sp}_adult")
+        k = float(np.median([want / (b[3] - b[1]) for b in cells[:5]]))
+        k = min(k, min(min(MAX_W / (b[2] - b[0]), MAX_H / (b[3] - b[1])) for b in cells))
+        for i, box in enumerate(cells):
+            st = "adult" if i < 5 else "ancient"
+            form = FORMS[i % 5]
+            x0, y0, x1, y1 = box
+            part = im[y0:y1, x0:x1].copy()
+            part[..., 3] = np.where(solid[y0:y1, x0:x1], part[..., 3], 0)
+            w, hh = max(1, round((x1 - x0) * k)), max(1, round((y1 - y0) * k))
+            arr = crisp(part, w, hh)
+            ox, oy = (SIZE - w) // 2, GROUND + 1 - hh
+            sprite = np.zeros((SIZE, SIZE, 4), np.uint8)
+            sprite[oy:oy + hh, ox:ox + w] = arr
+            outline(sprite)
+            name = f"{sp}_{st}_{form}"
+            Image.fromarray(sprite, "RGBA").save(os.path.join(OUT, name + ".png"))
+            fine(part, w, hh, ox, oy, name)
+            eyes = EYES.get(name)
+            if eyes is None:
+                got = matched_eyes(sp, st, name, sprite, plain_faces)
+                if got:
+                    eyes = got[0]
+                    print(f"matched {name} {got[1]:.0f}", file=sys.stderr)
+                else:
+                    eyes = eyes_of(sp, name, sprite, part, solid[y0:y1, x0:x1], k, ox, oy)
+            if eyes:
+                lines.append(name + " " + " ".join(f"{a} {b} {c} {d}" for a, b, c, d in eyes))
+            else:
+                print("no eyes found:", name, file=sys.stderr)
+            big = Image.fromarray(sprite, "RGBA").resize((SIZE * 2, SIZE * 2), Image.NEAREST)
+            sheet.alpha_composite(big, (i * SIZE * 2, row * SIZE * 2))
+            if eyes:
+                px = sheet.load()
+                for a, b, c, d in eyes:
+                    for X in range(a * 2, c * 2):
+                        for Y in (b * 2, d * 2 - 1):
+                            px[i * SIZE * 2 + X, row * SIZE * 2 + Y] = (0, 255, 120, 255)
+        print("forms", sp, "scale", round(k, 4))
+    with open(faces_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
+    os.makedirs(os.path.dirname(FORMS_DEBUG), exist_ok=True)
+    sheet.save(FORMS_DEBUG)
+
+
 if __name__ == "__main__":
-    main()
-    eggs()
-    parts()
+    if sys.argv[1:2] == ["forms"]:
+        forms(sys.argv[2:])
+    else:
+        main()
+        eggs()
+        parts()
+        forms()

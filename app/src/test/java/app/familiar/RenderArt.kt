@@ -127,6 +127,19 @@ class RenderArt {
     }
 
     /** The drawn familiars as the phone shows them (the fine grid): every species through its stages, with what it earned. */
+    /** The ancient ages' lights (#132): age 1..6 in each form, for a few species. */
+    @Test
+    fun ages() {
+        val forms = app.familiar.domain.Form.entries.drop(1)
+        val rows = listOf(Species.KITSUNE, Species.SLIME, Species.OWLET, Species.KRAKEN).flatMap { sp ->
+            forms.map { f -> (1..6).map { age -> Sprites.frame(look(sp, Stage.ANCIENT).copy(form = f, age = age, items = emptyList()), age) } }
+        }
+        sheet("ages", rows, scale = 2)
+        val shut = Species.entries.flatMap { sp -> listOf(Stage.ADULT, Stage.ANCIENT).map { st ->
+            app.familiar.domain.Form.entries.map { f -> Sprites.frame(look(sp, st).copy(form = f, sleeping = true, items = emptyList()), 0) } } }
+        sheet("shut", shut, scale = 3)
+    }
+
     @Test
     fun drawn() {
         val d = app.familiar.ui.pix.DETAIL

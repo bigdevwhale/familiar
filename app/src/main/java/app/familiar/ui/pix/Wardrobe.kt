@@ -18,6 +18,14 @@ internal object Wardrobe {
 
     /** Tints the body toward its form and puts its wreath or moon on its head. */
     fun dress(body: Px, face: Face, look: Look, f: Int) {
+        // Drawn in its form, it already wears it: only the midsummer wreath goes on top.
+        if (face.formed) {
+            if (look.season == Season.MIDSUMMER) {
+                val top = face.headY - face.headR
+                wreath(body, face.headX, top, face.headR.coerceIn(7, 20), listOf(WHITE, R.gold[5], WHITE, R.gold[4], WHITE))
+            }
+            return
+        }
         // The drawn familiars are recoloured by their form's own shade before they're painted (Drawn.colours).
         if (look.form != Form.NONE && !face.drawn) {
             val c = tint(look.form)
@@ -53,8 +61,8 @@ internal object Wardrobe {
     }
 
     /** Behind the familiar: the mist of a shadow form. */
-    fun behind(out: Px, look: Look, f: Int) {
-        if (look.form != Form.SHADOW) return
+    fun behind(out: Px, look: Look, f: Int, formed: Boolean = false) {
+        if (look.form != Form.SHADOW || formed) return
         for (i in 0 until 7) {
             val x = 12f + i * 9.5f + sin((f / 12f + i * 0.37f) * 2 * PI.toFloat()) * 2f
             out.glow(x, out.h - 6f, 8f, rgb(120, 92, 170), 120, 3)
@@ -64,7 +72,7 @@ internal object Wardrobe {
     /** Around the familiar: stars, fireflies, floating hearts. */
     fun around(out: Px, face: Face, look: Look, f: Int) {
         val ph = f / Sprites.BEATS.toFloat()
-        when (look.form) {
+        when (if (face.formed) Form.NONE else look.form) {
             Form.ASTRAL -> for (i in 0 until 6) {
                 if ((f + i * 3) % Sprites.BEATS >= 9) continue
                 val x = (out.w * (0.12f + 0.76f * (noise(i, 3, 61) + 0.5f))).toInt()

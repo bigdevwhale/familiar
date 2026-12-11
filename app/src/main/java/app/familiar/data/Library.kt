@@ -110,7 +110,8 @@ object Library {
             dao.feed(companion.id, crumbs)
             if (companion.mana < Stage.ADULT.from && companion.mana + crumbs >= Stage.ADULT.from) settleForms(dao)
         }
-        if (pet.mana < Stage.ADULT.from && pet.mana + feast.total >= Stage.ADULT.from) settleForms(dao)
+        // Grown up now, or already grown and perhaps about to change its form.
+        if (pet.mana + feast.total >= Stage.ADULT.from) settleForms(dao)
         // Now and then the familiar brings something back from the story.
         val day = Instant.ofEpochMilli(end).atZone(zone).toLocalDate()
         val find = Finds.roll(
@@ -121,18 +122,25 @@ object Library {
         return Result(reading.copy(id = id), feast, pet.id, pet.mana, find, crumbs, companion?.id ?: 0)
     }
 
-    /** Gives every grown familiar without a form the one its meals lean to. Forms never change once given. */
+    /**
+     * Gives every grown familiar without a form the one its meals lean to, and lets one fed long on other books be
+     * reborn in their form (#132).
+     */
     suspend fun settleForms(dao: FamiliarDao) {
-        val pets = dao.pets().filter { it.form.isBlank() && Stage.of(it.mana) >= Stage.ADULT }
+        val pets = dao.pets().filter { Stage.of(it.mana) >= Stage.ADULT }
         if (pets.isEmpty()) return
         val books = dao.books().associateBy { it.id }
         val readings = dao.readings()
-        for (p in pets) dao.updatePet(p.copy(form = Form.choose(meals(p.id, readings, books)).name))
+        for (p in pets) {
+            val meals = meals(p.id, readings, books)
+            if (p.form.isBlank()) dao.updatePet(p.copy(form = Form.choose(meals).name))
+            else Form.drift(Form.of(p.form), meals)?.let { dao.updatePet(p.copy(form = it.name)) }
+        }
     }
 
     /** What a familiar ate, as the genre of each sitting's book and its mana. */
     fun meals(petId: Long, readings: List<Reading>, books: Map<Long, Book>): List<Pair<Genre, Int>> =
-        readings.filter { it.petId == petId && it.mana > 0 }.map { Genre.of(books[it.bookId]?.genre ?: "") to it.mana }
+        readings.filter { it.petId == petId && it.mana > 0 }.sortedBy { it.end }.map { Genre.of(books[it.bookId]?.genre ?: "") to it.mana }
 
     /** A guest leaves a little gift, once a day; returns it, or null if it already left one today. */
     suspend fun guestGift(dao: FamiliarDao, seed: Long, now: Long = System.currentTimeMillis()): Trinket? {

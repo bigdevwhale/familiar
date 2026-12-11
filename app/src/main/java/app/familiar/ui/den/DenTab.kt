@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Chair
@@ -99,6 +100,7 @@ import app.familiar.ui.pix.Room
 import app.familiar.ui.seasonName
 import app.familiar.ui.speciesName
 import app.familiar.ui.stageName
+import app.familiar.ui.ageName
 import app.familiar.ui.theme.U
 import app.familiar.ui.theme.UType
 import app.familiar.ui.trinketName
@@ -150,7 +152,17 @@ fun DenTab(data: FamiliarData, go: Go, onTab: (Tab) -> Unit) {
         val bedtime = !app.familiar.BuildConfig.DEMO && if (trait == Trait.SLEEPY) hour < 6 || hour >= 23 else hour < 6
         val asleep = bedtime && now > wokenUntil && data.settings.ritual == null
         val purring = now < purrUntil
-        val look = data.look(sleeping = asleep)?.let { if (purring && !asleep) it.copy(happy = true) else it }
+        // What it says is worked out first: a line about dozing closes its eyes too (#123).
+        val seed = remember(data.now / 600_000) { (data.now / 600_000).toInt() }
+        val l = locale()
+        val line = if (pet != null && sp != null) when {
+            purring -> Lines.line(l, sp, Lines.State.PURR, pet.name, seed)
+            asleep -> Lines.line(l, sp, Lines.State.SLEEP, pet.name, seed)
+            now < wokenUntil && bedtime -> Lines.line(l, sp, Lines.State.WOKEN, pet.name, seed)
+            else -> speech(data, sp, pet.name, seed)
+        } else ""
+        val dozing = !purring && Lines.dozing(line)
+        val look = data.look(sleeping = asleep || dozing)?.let { if (purring && !asleep) it.copy(happy = true) else it }
         val placed = data.settings.placed.mapNotNull { Item.of(it) }.toSet()
         val books = s.finished.map { Genre.of(it.genre).argb.toInt() }.takeLast(24)
         val dream = remember(data.readings, data.now / 600_000) { Dreams.of(data.readings, data.books, data.now, ZoneId.systemDefault()) }
@@ -180,7 +192,7 @@ fun DenTab(data: FamiliarData, go: Go, onTab: (Tab) -> Unit) {
             // Up in the corner, across from the dream: along the floor it covered the familiar, and what the slime holds (#35).
             if (pet != null && sp != null) Row(Modifier.align(Alignment.TopStart).padding(10.dp)) {
                 val form = Form.of(pet.form)
-                Tag("${speciesName(sp)} · ${stageName(s.stage)}" + if (form != Form.NONE && s.stage >= Stage.ADULT) " · " + formName(form) else "")
+                Tag("${speciesName(sp)} · ${ageName(s.stage, pet.mana)}" + if (form != Form.NONE && s.stage >= Stage.ADULT) " · " + formName(form) else "")
             }
             // A thought bubble in the morning: what it dreamt of after last night's book.
             if (dream != null && !asleep) Box(
@@ -188,14 +200,6 @@ fun DenTab(data: FamiliarData, go: Go, onTab: (Tab) -> Unit) {
             ) { DreamArt(dream, Modifier.fillMaxSize()) }
         }
         if (pet != null && sp != null) {
-            val seed = remember(data.now / 600_000) { (data.now / 600_000).toInt() }
-            val l = locale()
-            val line = when {
-                purring -> Lines.line(l, sp, Lines.State.PURR, pet.name, seed)
-                asleep -> Lines.line(l, sp, Lines.State.SLEEP, pet.name, seed)
-                now < wokenUntil && bedtime -> Lines.line(l, sp, Lines.State.WOKEN, pet.name, seed)
-                else -> speech(data, sp, pet.name, seed)
-            }
             Text(
                 line,
                 style = UType.Body.copy(fontSize = 14.sp, textAlign = TextAlign.Center),
@@ -274,6 +278,11 @@ fun DenTab(data: FamiliarData, go: Go, onTab: (Tab) -> Unit) {
                             SoftButton(log, { go.log(book.id) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Edit)
                         }
                     }
+                }
+                // Read and listened in turns (once the reader has listened to a paper book): the audio version straight away (#92).
+                if (!book.audio && data.readings.any { it.listened }) {
+                    Spacer(Modifier.height(8.dp))
+                    SoftButton(stringResource(R.string.listen_start), { go.ritual(book.id, listen = true) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Headphones)
                 }
             }
         } else {
@@ -446,7 +455,7 @@ private fun Vitals(data: FamiliarData, go: Go) {
                     Icon(Icons.Rounded.AutoAwesome, null, tint = U.c.mana, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(stringResource(R.string.mana_title), style = UType.Small.copy(color = U.c.ink, fontWeight = FontWeight.SemiBold), maxLines = 1, modifier = Modifier.weight(1f))
-                    Text(if (next == null) stringResource(R.string.mana_n, pet.mana) else stringResource(R.string.mana_of, pet.mana, next.from), style = UType.Small)
+                    Text(stringResource(R.string.mana_of, pet.mana, next?.from ?: app.familiar.domain.Ages.next(pet.mana)), style = UType.Small)
                 }
                 Spacer(Modifier.height(6.dp))
                 Bar(Stage.progress(pet.mana), color = U.c.mana, track = U.c.manaSoft)
@@ -476,7 +485,8 @@ private fun Vitals(data: FamiliarData, go: Go) {
             Text(
                 when {
                     nudge != null -> nudgeText(nudge, pet.name)
-                    next == null -> stringResource(R.string.mana_max)
+                    // Past ancient: on to the next age (#132).
+                    next == null -> stringResource(R.string.mana_to_age, app.familiar.domain.Ages.roman(app.familiar.domain.Ages.of(pet.mana) + 1), app.familiar.domain.Ages.next(pet.mana) - pet.mana)
                     s.stage == Stage.EGG -> stringResource(R.string.mana_to_hatch, next.from - pet.mana)
                     else -> stringResource(R.string.mana_to_next, stageName(next), next.from - pet.mana)
                 },

@@ -41,6 +41,8 @@ data class Look(
     val patches: List<Int> = emptyList(),
     /** The form taken when grown. */
     val form: Form = Form.NONE,
+    /** Ancient ages (#132): 0 or 1 none, 2 and more a light over the head for each age past the first. */
+    val age: Int = 0,
     /** Days of the year when it dresses up. */
     val season: Season = Season.NONE,
 )
@@ -49,7 +51,8 @@ enum class EyeState { OPEN, BLINK, CLOSED, SCARED, SQUINT, HAPPY }
 
 /** Where the face is, in sprite pixels, for mood marks drawn on top. */
 /** [drawn]: a hand-drawn familiar, whose head size comes from its eyes. */
-class Face(val eyes: List<Pair<Int, Int>>, val eyeW: Int, val headX: Int, val headY: Int, val headR: Int, val drawn: Boolean = false)
+/** [formed]: drawn in its grown form, which already wears what the form would add. */
+class Face(val eyes: List<Pair<Int, Int>>, val eyeW: Int, val headX: Int, val headY: Int, val headR: Int, val drawn: Boolean = false, val formed: Boolean = false)
 
 /** It hovers over the floor rather than standing on it: no breath, a smaller shadow, a slow bob. */
 val Species.floats: Boolean get() = this == Species.MOTH || this == Species.GHOST || this == Species.PIXIE || this == Species.WISP
@@ -104,7 +107,7 @@ object Sprites {
         val ctx = Ctx(look, f, ph, eyes)
         // The classic look only ever had the first fourteen: the rest are always the drawn ones.
         val old = classic && look.species.hasClassic
-        val drawn = if (old) null else Drawn.of(look.species, look.stage)
+        val drawn = if (old) null else Drawn.of(look.species, look.stage, look.form)
         val face: Face? = if (look.stage == Stage.EGG) {
             if (old || !Drawn.egg(body, ctx)) egg(body, ctx)
             null
@@ -139,11 +142,12 @@ object Sprites {
         val out = Px(SIZE, SIZE)
         shadow(out, look)
         if (look.stage == Stage.ANCIENT && stone < 0.5f) aura(out, ph, front = false)
-        if (face != null && stone < 0.5f) Wardrobe.behind(out, look, f)
+        if (face != null && stone < 0.5f) Wardrobe.behind(out, look, f, face.formed)
         out.blit(body, 0, 0)
         // The sparks on the near half of the circle pass in front of it.
         if (look.stage == Stage.ANCIENT && stone < 0.5f) aura(out, ph, front = true)
         if (face != null && stone < 0.5f) Wardrobe.around(out, face, look, f)
+        if (face != null && stone < 0.5f && look.age >= 2) lights(out, face, look, ph)
         if (face != null && stone < 0.6f && !look.sleeping && !look.happy) marks(out, face, look, f, drawn != null)
         if (face != null && look.happy) stamp(out, HEART, face.headX + face.headR, face.headY - face.headR - (f % 6), R.pink[2], WHITE)
         if (face != null && look.sleeping && stone < 0.85f) snore(out, face, f)
@@ -180,6 +184,32 @@ object Sprites {
             val y = (SIZE * 0.55f + sin(a) * SIZE * 0.16f).roundToInt()
             val c = rgb(255, 232, 160)
             out.set(x, y, c); out.set(x, y - 1, c, 180); out.set(x, y + 1, c, 180); out.set(x - 1, y, c, 120); out.set(x + 1, y, c, 120)
+        }
+    }
+
+    /**
+     * A light for every ancient age past the first (#132, #131), in the form's colour, a slow ring over the head;
+     * twelve at most.
+     */
+    private fun lights(out: Px, face: Face, look: Look, ph: Float) {
+        val n = (look.age - 1).coerceAtMost(12)
+        val base = if (look.form == Form.NONE) rgb(255, 214, 120) else ((look.form.argb and 0xFFFFFF).toInt() or (0xFF shl 24))
+        // Light enough to read on a dark cloak, coloured enough to tell the form.
+        val arm = mixc(base, WHITE, 0.4f)
+        val core = mixc(base, WHITE, 0.85f)
+        // The grown pictures reach the top of the frame, and a ring would cross the face: the lights hang either side
+        // of the head instead, one under another, each bobbing gently.
+        for (i in 0 until n) {
+            val side = if (i % 2 == 0) -1 else 1
+            val row = i / 2
+            val x = (face.headX + side * (face.headR + 8 + (row % 2) * 3)).coerceIn(2, out.w - 3)
+            val y = (face.headY - face.headR + 2 + row * 7 + sin((ph + i * 0.17f) * 2 * PI.toFloat()) * 1.5f).roundToInt().coerceIn(2, out.h - 3)
+            out.glow(x + 0.5f, y + 0.5f, 6f, base, 200, 3)
+            val k = 255
+            // A small four-pointed spark: a dark rim, so it reads on light fur too, then the light.
+            for ((dx, dy) in listOf(-2 to 0, 2 to 0, 0 to -2, 0 to 2, -1 to -1, 1 to -1, -1 to 1, 1 to 1)) out.set(x + dx, y + dy, mixc(base, OUT, 0.45f), k)
+            for ((dx, dy) in listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)) out.set(x + dx, y + dy, arm, k)
+            out.set(x, y, core, k)
         }
     }
 

@@ -50,12 +50,35 @@ enum class Stage(val from: Int) {
     companion object {
         fun of(mana: Int): Stage = entries.last { mana >= it.from }
 
-        /** 0..1 on the way to the next stage; 1 when ancient. */
+        /** 0..1 on the way to the next stage; past ancient, on the way to the next age (#132). */
         fun progress(mana: Int): Float {
             val s = of(mana)
-            val n = s.next ?: return 1f
+            val n = s.next ?: return Ages.progress(mana)
             return ((mana - s.from).toFloat() / (n.from - s.from)).coerceIn(0f, 1f)
         }
+    }
+}
+
+/**
+ * Past ancient the growth never stops (#132): every [STEP] mana a new age – II, III, IV… – shown as a light over
+ * its head in its form's colour, one more with each age.
+ */
+object Ages {
+    const val STEP = 4000
+
+    /** 0 before ancient; 1 for the first ancient age, 2 for the second… */
+    fun of(mana: Int): Int = if (mana < Stage.ANCIENT.from) 0 else 1 + (mana - Stage.ANCIENT.from) / STEP
+
+    /** The mana at which the next age comes. */
+    fun next(mana: Int): Int = Stage.ANCIENT.from + of(mana) * STEP
+
+    fun progress(mana: Int): Float = if (mana < Stage.ANCIENT.from) 0f else ((mana - Stage.ANCIENT.from) % STEP) / STEP.toFloat()
+
+    private val numerals = listOf(1000 to "M", 900 to "CM", 500 to "D", 400 to "CD", 100 to "C", 90 to "XC", 50 to "L", 40 to "XL", 10 to "X", 9 to "IX", 5 to "V", 4 to "IV", 1 to "I")
+    fun roman(n: Int): String {
+        var k = n; val b = StringBuilder()
+        for ((v, s) in numerals) while (k >= v) { b.append(s); k -= v }
+        return b.toString()
     }
 }
 
@@ -81,8 +104,8 @@ enum class Trait {
 }
 
 /**
- * The form a familiar takes when it grows up, after the kind of books it was fed on. It is chosen
- * when the familiar becomes grown and stays for good.
+ * The form a familiar takes when it grows up, after the kind of books it was fed on. It is chosen when the familiar
+ * becomes grown; later, when other books have fed it for long (#132), it is reborn in the form they lean to.
  */
 enum class Form(val argb: Long, vararg val genres: Genre) {
     /** Not chosen yet, or nothing was read. */
@@ -101,6 +124,24 @@ enum class Form(val argb: Long, vararg val genres: Genre) {
         fun leaning(meals: List<Pair<Genre, Int>>): Map<Form, Float> {
             val total = meals.sumOf { it.second }.takeIf { it > 0 } ?: return emptyMap()
             return meals.groupBy { of(it.first) }.mapValues { (_, l) -> l.sumOf { it.second } / total.toFloat() }
+        }
+
+        /** How much reading the change of form looks back on: the newest meals worth this much mana. */
+        const val RECENT = 1500
+
+        /**
+         * The form a grown familiar turns into, or null if it keeps [current]: over the last [RECENT] mana
+         * ([meals] oldest first) another form leads with more than half, and the current one got a fifth at most.
+         */
+        fun drift(current: Form, meals: List<Pair<Genre, Int>>): Form? {
+            if (current == NONE) return null
+            val recent = ArrayList<Pair<Genre, Int>>()
+            var sum = 0
+            for (m in meals.asReversed()) { if (sum >= RECENT) break; recent += m; sum += m.second }
+            if (sum < RECENT) return null
+            val lean = leaning(recent)
+            val top = lean.entries.maxByOrNull { it.value } ?: return null
+            return if (top.key != current && top.key != NONE && top.value > 0.5f && (lean[current] ?: 0f) <= 0.2f) top.key else null
         }
 
         /** The leading form; ties go to the one listed first. */

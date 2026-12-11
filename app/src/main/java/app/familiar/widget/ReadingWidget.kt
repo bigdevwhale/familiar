@@ -72,6 +72,9 @@ class ReadingWidget : AppWidgetProvider() {
             val dp = context.resources.displayMetrics.density
             val cw = ((opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 250).takeIf { it > 0 } ?: 250) * dp).toInt()
             val ch = ((opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110).takeIf { it > 0 } ?: 110) * dp).toInt()
+            // A narrow or low widget (#129, #130): the title on one line and the numbers short, so nothing is cut off.
+            val compact = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) < 290 || opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110) < 140
+            views.setInt(R.id.title, "setMaxLines", if (compact) 1 else 2)
             val tint = book?.let { (OwnGenre.of(it)?.argb ?: Genre.of(it.genre).argb).toInt() } ?: 0xFF6B5CA5.toInt()
             views.setImageViewBitmap(R.id.card, card(cw.coerceIn(200, 1400), ch.coerceIn(150, 900), tint, 22 * dp))
             DenWidget.art(st)?.let { views.setImageViewBitmap(R.id.pet, DenWidget.fitted(it)) }
@@ -92,6 +95,7 @@ class ReadingWidget : AppWidgetProvider() {
                     when {
                         book.pages <= 0 -> l.getString(R.string.wr_page, book.page)
                         book.audio -> l.getString(R.string.wr_minutes, Book.percentOf(book.pages, book.page))
+                        compact -> l.getString(R.string.wr_pages_short, book.page, book.pages, Book.percentOf(book.pages, book.page))
                         else -> l.getString(R.string.wr_pages, book.page, book.pages, Book.percentOf(book.pages, book.page))
                     },
                 )
@@ -100,7 +104,8 @@ class ReadingWidget : AppWidgetProvider() {
                     when {
                         st.todayPages <= 0 -> l.getString(R.string.wr_today_none)
                         // past the day's goal: no «66 of 30», just the pages and a word that the familiar is full
-                        st.todayPages >= settings.dailyGoal -> l.getString(R.string.wr_today_full, st.todayPages)
+                        st.todayPages >= settings.dailyGoal -> l.getString(if (compact) R.string.wr_today_full_short else R.string.wr_today_full, st.todayPages)
+                        compact -> l.getString(R.string.wr_today_short, st.todayPages, settings.dailyGoal)
                         else -> l.getString(R.string.wr_today, st.todayPages, settings.dailyGoal)
                     },
                 )

@@ -649,7 +649,7 @@
     <string name="forms_text">Выросший фамильяр принимает форму по книгам, которыми его кормили, со своими цветами:</string>
     <string name="form_of">%1$s: %2$s</string>
     <string name="cel_form">Форма выбрана</string>
-    <string name="cel_form_text">%1$s вырастает на твоих книгах и навсегда принимает форму «%2$s».</string>
+    <string name="cel_form_text">%1$s вырастает на твоих книгах и принимает форму «%2$s». Если долго читать другое, форма сменится.</string>
 
     <!-- Находки и шкатулка -->
     <string name="casket">Шкатулка</string>
@@ -1470,4 +1470,22 @@
     <string name="arrange_empty">Пока нечего двигать: сначала купи что-нибудь для логова.</string>
     <string name="arrange_back">Вернуть на место</string>
     <string name="arrange_reset">Всё как было</string>
+    <string name="wr_pages_short">%1$d/%2$d · %3$d%%</string>
+    <string name="wr_today_short">Сегодня %1$d/%2$d</string>
+    <string name="wr_today_full_short">Сегодня %1$d стр. ✓</string>
+    <string name="listen_start">Слушать</string>
+    <string name="sitting_move_hint">Нажми на запись, чтобы перенести её на другой день.</string>
+    <string name="sitting_move_title">Перенести на день</string>
+    <string name="sitting_move">Перенести</string>
+    <string name="shelf_add_title">На полку «%1$s»</string>
+    <string name="shelf_add_new">Новая книга</string>
+    <string name="shelf_add_have">Уже есть в библиотеке – нажми, чтобы поставить</string>
+    <string name="shelf_add_search">Название или автор</string>
+    <string name="mana_to_age">Ещё %2$d маны до Древности %1$s – и рядом зажжётся новый огонёк.</string>
+    <string name="cel_age">Новая эпоха</string>
+    <string name="cel_age_text">%1$s: новая эпоха. Рядом зажёгся ещё один огонёк – с каждой эпохой их будет больше.</string>
+    <string name="cel_reborn">Перерождение</string>
+    <string name="cel_reborn_text">%1$s: новая форма – «%2$s». Её подсказали книги последнего времени. Начнёшь долго читать другое – форма сменится снова.</string>
+    <string name="shelf_menu">Полка</string>
+    <string name="shelf_delete_item">Удалить полку</string>
 </resources>

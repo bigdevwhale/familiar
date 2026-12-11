@@ -17,7 +17,8 @@ import kotlin.math.sin
  * the moth's stars) is painted over the picture here.
  */
 internal object Drawn {
-    class Sprite(val c: IntArray, val eyes: List<IntArray>, val lids: BooleanArray?, val fine: IntArray? = null) {
+    /** [formed]: drawn in its grown form (#132), so it is shown as drawn, not tinted. */
+    class Sprite(val c: IntArray, val eyes: List<IntArray>, val lids: BooleanArray?, val fine: IntArray? = null, val formed: Boolean = false) {
         /** Rows and columns the picture covers. */
         val top: Int; val bottom: Int; val left: Int; val right: Int
         init {
@@ -42,10 +43,17 @@ internal object Drawn {
 
     private fun name(sp: Species, st: Stage) = sp.name.lowercase() + "_" + st.name.lowercase()
 
-    /** The picture for [sp] at [st], or null when there is none (an egg, or a resource gone missing). */
-    fun of(sp: Species, st: Stage): Sprite? {
-        if (st == Stage.EGG) return null
-        val key = name(sp, st)
+    /**
+     * The picture for [sp] at [st] – in its own [form] when grown and that form is drawn (#132) – or null when there is
+     * none (an egg, or a resource gone missing).
+     */
+    fun of(sp: Species, st: Stage, form: Form = Form.NONE): Sprite? {
+        if (st >= Stage.ADULT && form != Form.NONE) load(name(sp, st) + "_" + form.name.lowercase(), formed = true)?.let { return it }
+        return load(name(sp, st))
+    }
+
+    private fun load(key: String, formed: Boolean = false): Sprite? {
+        if (key.endsWith("_egg")) return null
         return synchronized(cache) {
             // Only a picture that loaded is kept: one that couldn't be read (the app was starting while it was
             // being updated) is tried again next time, rather than leaving the old look until the app restarts.
@@ -68,7 +76,7 @@ internal object Drawn {
                     val fine = Drawn::class.java.getResourceAsStream("/familiars/$key@${DETAIL}x.png")?.use { android.graphics.BitmapFactory.decodeStream(it) }?.let { b ->
                         IntArray(f * f).also { a -> if (b.width == f && b.height == f) b.getPixels(a, 0, f, 0, 0, f, f); b.recycle() }
                     }
-                    Sprite(c, faces[key].orEmpty(), lids, fine)
+                    Sprite(c, faces[key].orEmpty(), lids, fine, formed)
                 }.onFailure { android.util.Log.w("Drawn", "can't load $key", it) }.getOrNull()?.also { cache[key] = it }
         }
     }
@@ -130,7 +138,7 @@ internal object Drawn {
         val headR = max(6, minOf(headY - top, (sep * 1.05f).roundToInt()))
         val pts = eyes.map { ((it[0] + it[2]) / 2) to ((it[1] + it[3]) / 2) }
         val w = eyes.maxOfOrNull { it[2] - it[0] } ?: 5
-        return Face(pts, w, headX, headY, headR, drawn = true)
+        return Face(pts, w, headX, headY, headR, drawn = true, formed = s.formed)
     }
 
     /**
@@ -353,7 +361,7 @@ internal object Drawn {
 
     /** The picture's colours for this look: as drawn, or in its grown form's shade. */
     fun colours(s: Sprite, sp: Species, form: Form): IntArray {
-        if (form == Form.NONE) return s.c
+        if (form == Form.NONE || s.formed) return s.c
         return synchronized(recolours) {
             recolours.getOrPut(Triple(s, sp, form)) { recolour(s.c, 1, s, sp, bands(sp, form)) }
         }
@@ -362,7 +370,7 @@ internal object Drawn {
     /** The fine picture in the same colours as [colours], or null when there is no fine one. */
     private fun fineColours(s: Sprite, sp: Species, form: Form): IntArray? {
         val fine = s.fine ?: return null
-        if (form == Form.NONE) return fine
+        if (form == Form.NONE || s.formed) return fine
         return synchronized(fineRecolours) {
             fineRecolours.getOrPut(Triple(s, sp, form)) { recolour(fine, DETAIL, s, sp, bands(sp, form)) }
         }

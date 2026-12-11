@@ -103,6 +103,8 @@ fun BookScreen(id: Long, data: FamiliarData, go: Go) {
         return
     }
     val sittings = data.readings.filter { it.bookId == id }.sortedByDescending { it.end }
+    // A sitting written on the wrong day, moved to another (#116).
+    var moving by remember { mutableStateOf<app.familiar.data.Reading?>(null) }
     // The keyboard takes its part of the screen, so the note at the very bottom can still be scrolled up into view.
     Column(Modifier.fillMaxSize().background(U.screen).statusBarsPadding().imePadding()) {
         TopBar("", { go.back() }) {
@@ -259,7 +261,7 @@ fun BookScreen(id: Long, data: FamiliarData, go: Go) {
             else UCard {
                 sittings.forEachIndexed { i, r ->
                     if (i > 0) HorizontalDivider(Modifier.padding(vertical = 10.dp), color = U.c.line)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.clip(U.RMd).clickable { moving = r }, verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(dateShort(r.end), style = UType.Strong.copy(fontSize = 14.sp))
                             Text(
@@ -277,6 +279,8 @@ fun BookScreen(id: Long, data: FamiliarData, go: Go) {
                     if (r.item.isNotBlank()) Text(stringResource(R.string.item_swallowed, r.item), style = UType.Small.copy(color = U.c.leaf), modifier = Modifier.padding(top = 4.dp))
                 }
             }
+            if (sittings.isNotEmpty()) Text(stringResource(R.string.sitting_move_hint), style = UType.Small, modifier = Modifier.padding(top = 6.dp))
+            moving?.let { r -> MoveSitting(r, { moving = null }) { day -> container.write { dao().updateReading(app.familiar.domain.Sittings.moved(r, day)) }; moving = null } }
 
                 }
                 else -> {
@@ -408,4 +412,31 @@ private fun ActionTile(icon: androidx.compose.ui.graphics.vector.ImageVector, la
         Icon(icon, null, tint = U.c.ink, modifier = Modifier.size(22.dp))
         Text(label, style = UType.Small.copy(color = U.c.ink), maxLines = 1, modifier = Modifier.padding(top = 4.dp))
     }
+}
+
+/** Another day for a sitting (#116): a calendar up to today. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun MoveSitting(r: app.familiar.data.Reading, onDismiss: () -> Unit, onPick: (java.time.LocalDate) -> Unit) {
+    val zone = java.time.ZoneId.systemDefault()
+    val utc = java.time.ZoneOffset.UTC
+    val today = java.time.LocalDate.now(zone)
+    val was = java.time.Instant.ofEpochMilli(r.end).atZone(zone).toLocalDate()
+    val hi = today.atStartOfDay(utc).toInstant().toEpochMilli()
+    val state = androidx.compose.material3.rememberDatePickerState(
+        initialSelectedDateMillis = was.atStartOfDay(utc).toInstant().toEpochMilli(),
+        selectableDates = object : androidx.compose.material3.SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= hi
+            override fun isSelectableYear(year: Int) = year <= today.year
+        },
+    )
+    androidx.compose.material3.DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                state.selectedDateMillis?.let { onPick(java.time.Instant.ofEpochMilli(it).atZone(utc).toLocalDate()) } ?: onDismiss()
+            }) { Text(stringResource(R.string.sitting_move)) }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+    ) { androidx.compose.material3.DatePicker(state, title = { Text(stringResource(R.string.sitting_move_title), modifier = Modifier.padding(start = 24.dp, top = 16.dp)) }) }
 }

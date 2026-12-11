@@ -628,7 +628,7 @@
     <string name="forms_text">A grown familiar takes a form after the books it was fed on, with colours of its own:</string>
     <string name="form_of">%1$s: %2$s</string>
     <string name="cel_form">A form is chosen</string>
-    <string name="cel_form_text">%1$s grew up on your books and takes the %2$s form for good.</string>
+    <string name="cel_form_text">%1$s grew up on your books and takes the %2$s form. Read other things for long and it will change.</string>
 
     <!-- Finds and the casket -->
     <string name="casket">Casket</string>
@@ -1365,4 +1365,22 @@
     <string name="arrange_empty">Nothing to move yet: buy something for the den first.</string>
     <string name="arrange_back">Put it back</string>
     <string name="arrange_reset">All as it was</string>
+    <string name="wr_pages_short">%1$d/%2$d · %3$d%%</string>
+    <string name="wr_today_short">Today %1$d/%2$d</string>
+    <string name="wr_today_full_short">Today %1$d p. ✓</string>
+    <string name="listen_start">Listen</string>
+    <string name="sitting_move_hint">Tap an entry to move it to another day.</string>
+    <string name="sitting_move_title">Move to a day</string>
+    <string name="sitting_move">Move</string>
+    <string name="shelf_add_title">Onto «%1$s»</string>
+    <string name="shelf_add_new">A new book</string>
+    <string name="shelf_add_have">Already in your library – tap to shelve</string>
+    <string name="shelf_add_search">Title or author</string>
+    <string name="mana_to_age">%2$d more mana to Ancient %1$s – and a new light beside it.</string>
+    <string name="cel_age">A new age</string>
+    <string name="cel_age_text">%1$s: a new age. One more light burns beside it – one more with every age.</string>
+    <string name="cel_reborn">Reborn</string>
+    <string name="cel_reborn_text">%1$s: a new form – «%2$s». The books of late chose it. Read something else for long and it will change again.</string>
+    <string name="shelf_menu">Shelf</string>
+    <string name="shelf_delete_item">Delete shelf</string>
 </resources>

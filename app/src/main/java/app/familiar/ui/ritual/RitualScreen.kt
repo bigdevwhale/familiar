@@ -84,7 +84,7 @@ import kotlinx.coroutines.withContext
 /** Reading by candlelight: a timer, a page counter and the familiar dozing beside you. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun RitualScreen(id: Long, data: FamiliarData, go: Go, dim: (Boolean) -> Unit) {
+fun RitualScreen(id: Long, data: FamiliarData, go: Go, dim: (Boolean) -> Unit, listen: Boolean = false) {
     val container = LocalContext.current.container
     val haptics = LocalHapticFeedback.current
     val s = data.settings
@@ -109,7 +109,7 @@ fun RitualScreen(id: Long, data: FamiliarData, go: Go, dim: (Boolean) -> Unit) {
     LaunchedEffect(Unit) {
         if (book != null) container.settings.update { st ->
             val alive = st.ritual?.takeIf { data.book(it.bookId) != null }
-            st.copy(ritual = alive ?: Ritual(book.id, System.currentTimeMillis(), book.page, book.page, 0))
+            st.copy(ritual = alive ?: Ritual(book.id, System.currentTimeMillis(), book.page, book.page, 0, listen = listen && !book.audio))
         }
     }
     if (book == null) {
@@ -232,6 +232,7 @@ fun RitualScreen(id: Long, data: FamiliarData, go: Go, dim: (Boolean) -> Unit) {
                 },
                 style = UType.Muted.copy(color = if (ritual.paused || down) U.c.accent else U.c.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
                 maxLines = 1,
+                modifier = Modifier.clip(U.RMd).clickable { tuning = true }.padding(horizontal = 8.dp, vertical = 4.dp),
             )
             Spacer(Modifier.height(14.dp))
             when {
@@ -354,6 +355,14 @@ private fun RitualSettingsSheet(audio: Boolean, ritual: Ritual, s: app.familiar.
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).navigationBarsPadding().padding(bottom = 24.dp)) {
             Text(stringResource(R.string.ritual_settings), style = UType.Title)
+            // How long the candle burns, right here, also for this sitting (#113).
+            app.familiar.ui.components.SectionTitle(stringResource(R.string.set_candle))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val presets = listOf(15, 20, 30, 45, 60, 90)
+                (if (s.candleMin in presets) presets else (presets + s.candleMin).sorted()).forEach { n ->
+                    Chip(stringResource(R.string.min_short, n), s.candleMin == n, { set { it.copy(candleMin = n) } })
+                }
+            }
             if (!audio) {
                 app.familiar.ui.components.SectionTitle(stringResource(R.string.ritual_how))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -20,6 +20,11 @@ object Lines {
      * kitsune's tails, so it is only said once she has two or more ([tails], one for every genre read), and one
      * marked {genre} of a tail in a book's colour, once she has one.
      */
+    private val dozeWords = Regex("(?iu)(?<!\\p{L})(спит|дремл\\p{L}*|храпит|засыпа\\p{L}*|уснул\\p{L}*|sleeps|dozes|snores|asleep|nap\\p{L}*)(?!\\p{L})")
+
+    /** The line says it is dozing or asleep: the familiar shows it with its eyes shut (#123). */
+    fun dozing(line: String) = dozeWords.containsMatchIn(line)
+
     fun line(locale: Locale, sp: Species, state: State, name: String, seed: Int, tails: Int = Int.MAX_VALUE): String {
         val st = if (state == State.ASH && sp != Species.PHOENIX) State.STONE else state
         val list = of(locale)[sp]?.get(st).orEmpty().ifEmpty { common(locale)[st].orEmpty() }
@@ -116,7 +121,7 @@ object Lines {
         ),
         Species.DRAGON to mapOf(
             State.HUNGRY to listOf("{n} counts the hoard. One more book would be nice.", "{n} breathes a sad little puff of smoke."),
-            State.FED to listOf("{n} sleeps on the hoard, one eye open.", "{n} polishes a book spine with its tail."),
+            State.FED to listOf("{n} sleeps on the hoard, curled up tight.", "{n} polishes a book spine with its tail."),
         ),
         Species.PHOENIX to mapOf(
             State.HUNGRY to listOf("{n} flickers low, waiting for a story.", "{n} preens, a little dimmer than yesterday."),
@@ -193,7 +198,7 @@ object Lines {
         ),
         Species.OWLET to mapOf(
             State.HUNGRY to listOf("{n} checks the letterbox. No stories today?", "{n} sorts stamps and waits for a page."),
-            State.FED to listOf("{n} hoots softly and tucks a letter under its wing.", "{n} dozes on the letterbox, one eye open for guests."),
+            State.FED to listOf("{n} hoots softly and tucks a letter under its wing.", "{n} dozes on the letterbox, waiting for guests."),
         ),
         Species.WISP to mapOf(
             State.HUNGRY to listOf("{n} flickers by the shelf: which world tonight?", "{n} dims to a tiny spark, waiting for a fairy tale."),
@@ -260,7 +265,7 @@ object Lines {
         ),
         Species.DRAGON to mapOf(
             State.HUNGRY to listOf("{n} пересчитывает сокровища. Ещё бы одну книгу.", "{n} грустно выпускает колечко дыма."),
-            State.FED to listOf("{n} спит на книгах, приоткрыв один глаз.", "{n} полирует хвостом корешок книги."),
+            State.FED to listOf("{n} спит на книгах, свернувшись клубком.", "{n} полирует хвостом корешок книги."),
         ),
         Species.PHOENIX to mapOf(
             State.HUNGRY to listOf("{n} горит вполсилы и ждёт историю.", "{n} чистит перья, чуть тусклее, чем вчера."),

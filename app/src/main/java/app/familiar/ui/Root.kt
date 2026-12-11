@@ -157,7 +157,7 @@ class FamiliarData(
 
 /** Everything a tab can open. */
 class Go(private val nav: NavHostController) {
-    fun ritual(bookId: Long) = nav.navigate("ritual/$bookId") { launchSingleTop = true }
+    fun ritual(bookId: Long, listen: Boolean = false) = nav.navigate("ritual/$bookId?listen=$listen") { launchSingleTop = true }
     fun log(bookId: Long) = nav.navigate("log/$bookId")
     fun feast() = nav.navigate("feast") { popUpTo("main") }
     fun book(id: Long) = nav.navigate("book/$id")
@@ -282,9 +282,9 @@ fun FamiliarRoot(settings: Settings, dim: (Boolean) -> Unit) {
             OnboardingScreen { nav.navigate("main") { popUpTo("welcome") { inclusive = true } } }
         }
         composable("main") { if (loaded) MainTabs(tab, { tab = it }, go, data) else Box(Modifier.fillMaxSize().background(U.screen)) }
-        composable("ritual/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { e ->
+        composable("ritual/{id}?listen={listen}", arguments = listOf(navArgument("id") { type = NavType.LongType }, navArgument("listen") { type = NavType.BoolType; defaultValue = false })) { e ->
             // Not before the books arrive, or the screen finds no book and closes itself.
-            if (loaded) RitualScreen(e.arguments?.getLong("id") ?: 0L, data, go, dim) else Box(Modifier.fillMaxSize().background(U.screen))
+            if (loaded) RitualScreen(e.arguments?.getLong("id") ?: 0L, data, go, dim, e.arguments?.getBoolean("listen") == true) else Box(Modifier.fillMaxSize().background(U.screen))
         }
         composable("log/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { e ->
             LogScreen(e.arguments?.getLong("id") ?: 0L, data, go)
@@ -336,6 +336,10 @@ private fun Celebrations(data: FamiliarData) {
     val pet = data.pet
     val sp = data.species
     val stageKey = pet?.let { "${it.id}:${data.stats.stage.name}" }
+    val formKey = pet?.let { "${it.id}:FORM:${it.form}" }
+    val age = pet?.let { app.familiar.domain.Ages.of(it.mana) } ?: 0
+    val ageKey = pet?.let { "${it.id}:AGE:$age" }
+    fun seen(vararg k: String?) { container.scope.launch { container.settings.update { it.copy(seenStages = it.seenStages + k.filterNotNull()) } } }
     val found = data.stats.unlocked.filter { it.name !in s.seenUnlocks && data.pets.none { p -> p.species == it.name } }
     when {
         pet != null && sp != null && data.stats.stage == Stage.ADULT && pet.form.isNotBlank() && stageKey !in s.seenStages -> {
@@ -345,7 +349,7 @@ private fun Celebrations(data: FamiliarData) {
                 eyebrow = stringResource(R.string.cel_form),
                 title = stringResource(R.string.form_line, formName(form)),
                 text = stringResource(R.string.cel_form_text, pet.name, formName(form)),
-                onDismiss = { container.scope.launch { container.settings.update { it.copy(seenStages = it.seenStages + stageKey!!) } } },
+                onDismiss = { seen(stageKey, formKey) },
             ) { FamiliarArt(data.look()!!, Modifier.fillMaxSize()) }
         }
         pet != null && sp != null && data.stats.stage != Stage.EGG && stageKey !in s.seenStages -> {
@@ -356,6 +360,27 @@ private fun Celebrations(data: FamiliarData) {
                 title = if (hatched) stringResource(R.string.cel_hatched_title, pet.name) else stageName(data.stats.stage),
                 text = stringResource(if (hatched) R.string.cel_hatched_text else R.string.cel_grew_text, pet.name),
                 onDismiss = { container.scope.launch { container.settings.update { it.copy(seenStages = it.seenStages + stageKey!!) } } },
+            ) { FamiliarArt(data.look()!!, Modifier.fillMaxSize()) }
+        }
+        // Reborn in another form after long reading of other books (#132).
+        pet != null && sp != null && data.stats.stage >= Stage.ADULT && pet.form.isNotBlank() && "${pet.id}:ADULT" in s.seenStages && formKey !in s.seenStages -> {
+            val form = Form.of(pet.form)
+            CelebrateDialog(
+                color = Color(form.argb),
+                eyebrow = stringResource(R.string.cel_reborn),
+                title = stringResource(R.string.form_line, formName(form)),
+                text = stringResource(R.string.cel_reborn_text, pet.name, formName(form)),
+                onDismiss = { seen(formKey) },
+            ) { FamiliarArt(data.look()!!, Modifier.fillMaxSize()) }
+        }
+        // A new ancient age, with a new light over its head (#132).
+        pet != null && sp != null && age >= 2 && "${pet.id}:ANCIENT" in s.seenStages && ageKey !in s.seenStages -> {
+            CelebrateDialog(
+                color = U.c.gold,
+                eyebrow = stringResource(R.string.cel_age),
+                title = ageName(Stage.ANCIENT, pet.mana),
+                text = stringResource(R.string.cel_age_text, pet.name),
+                onDismiss = { seen(ageKey) },
             ) { FamiliarArt(data.look()!!, Modifier.fillMaxSize()) }
         }
         found.isNotEmpty() -> {
