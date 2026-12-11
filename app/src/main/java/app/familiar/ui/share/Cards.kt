@@ -37,6 +37,7 @@ import app.familiar.ui.den.qr
 import app.familiar.ui.formRes
 import app.familiar.ui.genreRes
 import app.familiar.ui.hm
+import app.familiar.ui.pix.DETAIL
 import app.familiar.ui.pix.Px
 import app.familiar.ui.pix.Room
 import app.familiar.ui.pix.Sprites
@@ -268,10 +269,11 @@ private class Painter(val context: Context, val cv: Canvas, val f: Cards.Format,
         })
     }
 
-    /** Pixels [k] times bigger, crisp. */
+    /** Pixels [k] times bigger, crisp: from the fine copy, the drawn art at the detail the screen shows. */
     fun pix(px: Px, x: Float, y: Float, k: Int) {
-        val img = Bitmap.createBitmap(px.c, px.w, px.h, Bitmap.Config.ARGB_8888)
-        cv.drawBitmap(img, null, RectF(x, y, x + px.w * k, y + px.h * k), Paint().apply { isFilterBitmap = false })
+        val img = Bitmap.createBitmap(px.fine, px.fw, px.fh, Bitmap.Config.ARGB_8888)
+        // k counts coarse pixels: when it is not a whole number of fine ones, smooth rather than leave uneven blocks.
+        cv.drawBitmap(img, null, RectF(x, y, x + px.w * k, y + px.h * k), Paint().apply { isFilterBitmap = k % DETAIL != 0 })
     }
 
     /** Eyes open on a card: its big eyes are what make a drawn familiar, squeezed shut they just look closed. */

@@ -6,6 +6,15 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.24.1] - 2026-12-11
+
+### Fixed
+- **Sharp familiars on the share cards:** the cards drew the familiar from its coarse 80×80 copy, blown up into blocks, so the new forms lost their detail. They now draw it from the fine copy the screen shows.
+
+<!-- tg
+Фамильяр на открытках снова чёткий: рисуется с той же детализацией, что и в приложении, а не крупными квадратами.
+-->
+
 ## [1.24.0] - 2026-12-11
 
 ### Added

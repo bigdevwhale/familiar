@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.core.content.FileProvider
+import app.familiar.ui.pix.DETAIL
 import app.familiar.ui.pix.Px
 import java.io.File
 
@@ -12,9 +13,9 @@ import java.io.File
 object Postcard {
     /** Draws pixels [k] times bigger, crisp. */
     fun blit(cv: Canvas, px: Px, x0: Int, y0: Int, k: Int) {
-        val img = Bitmap.createBitmap(px.w, px.h, Bitmap.Config.ARGB_8888)
-        img.setPixels(px.c, 0, px.w, 0, 0, px.w, px.h)
-        val big = Bitmap.createScaledBitmap(img, px.w * k, px.h * k, false)
+        val img = Bitmap.createBitmap(px.fw, px.fh, Bitmap.Config.ARGB_8888)
+        img.setPixels(px.fine, 0, px.fw, 0, 0, px.fw, px.fh)
+        val big = Bitmap.createScaledBitmap(img, px.w * k, px.h * k, k % DETAIL != 0)
         cv.drawBitmap(big, x0.toFloat(), y0.toFloat(), null)
     }
 
