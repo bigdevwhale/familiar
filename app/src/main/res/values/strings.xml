@@ -1218,6 +1218,11 @@
     <string name="reread">Read again</string>
     <string name="reread_title">Read it again?</string>
     <string name="reread_text">The book goes back to its first page and onto the reading shelf. Its past sittings stay; it will be dated the day you finish it again.</string>
+    <string name="unfinish">Not finished yet</string>
+    <string name="unfinish_page">What page are you on?</string>
+    <string name="unfinish_minute">What minute are you at?</string>
+    <string name="unfinish_title">Not finished yet?</string>
+    <string name="unfinish_text">The book goes back onto the reading shelf, and your familiar gives back the mana for finishing it. It gets it again when you do finish.</string>
     <string name="reread_n">Read %d times</string>
     <string name="feast_crumbs">%1$s picks up the crumbs from the table: +%2$d</string>
     <string name="companion_set">Settle beside</string>

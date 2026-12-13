@@ -98,6 +98,7 @@ fun BookScreen(id: Long, data: FamiliarData, go: Go) {
     var restarting by remember { mutableStateOf(false) }
     var quoting by remember { mutableStateOf(false) }
     var rereading by remember { mutableStateOf(false) }
+    var unfinishing by remember { mutableStateOf(false) }
     if (book == null) {
         LaunchedEffect(Unit) { go.back() }
         return
@@ -188,6 +189,10 @@ fun BookScreen(id: Long, data: FamiliarData, go: Go) {
                     Spacer(Modifier.height(8.dp))
                     // Back to the first page, for the pleasure of it: the storyteller cat loves that.
                     SoftButton(stringResource(R.string.reread), { rereading = true }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Replay)
+                    // Marked finished by mistake: back to reading, at the page it really is.
+                    TextButton(onClick = { unfinishing = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.unfinish), color = U.c.muted, style = UType.Button)
+                    }
                 }
             }
 
@@ -333,6 +338,20 @@ fun BookScreen(id: Long, data: FamiliarData, go: Go) {
         onConfirm = { container.write { app.familiar.data.Library.reread(dao(), book) } },
         onDismiss = { rereading = false },
     )
+    // Where the book really is; the sitting that finished it began on the likeliest page.
+    if (unfinishing) {
+        val from = data.readings.filter { it.bookId == book.id && it.finishedBook }.maxByOrNull { it.end }?.fromPage ?: 0
+        if (book.pages > 0) app.familiar.ui.components.NumberDialog(
+            title = stringResource(if (book.audio) R.string.unfinish_minute else R.string.unfinish_page),
+            value = from, range = 0..(book.pages - 1), suffix = null, onDismiss = { unfinishing = false },
+        ) { p -> container.write { app.familiar.data.Library.unfinish(dao(), book, p) } }
+        else app.familiar.ui.components.ConfirmDialog(
+            title = stringResource(R.string.unfinish_title), text = stringResource(R.string.unfinish_text),
+            confirm = stringResource(R.string.unfinish),
+            onConfirm = { container.write { app.familiar.data.Library.unfinish(dao(), book, book.page) } },
+            onDismiss = { unfinishing = false },
+        )
+    }
     if (abandoning) AbandonDialog({ abandoning = false }) { why ->
         container.write { dao().updateBook(book.copy(shelf = Shelf.ABANDONED.name, finished = System.currentTimeMillis(), note = why.ifBlank { book.note })) }
         abandoning = false

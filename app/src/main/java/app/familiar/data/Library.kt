@@ -158,6 +158,24 @@ object Library {
         dao.updateBook(book.copy(shelf = Shelf.READING.name, page = 0, reread = book.reread + 1, started = now, finished = null))
     }
 
+    /**
+     * Takes back a finish marked by mistake: the book goes back to the shelf it is read from, at [page], and the
+     * sitting that finished it no longer did, so its familiar gives back the finishing bonus (else finishing it
+     * again would feed it twice). A sitting that went past [page] is cut to it.
+     */
+    suspend fun unfinish(dao: FamiliarDao, book: Book, page: Int) {
+        val at = if (book.pages > 0) page.coerceIn(0, book.pages - 1) else page.coerceAtLeast(0)
+        val last = dao.readings().filter { it.bookId == book.id && it.finishedBook }.maxByOrNull { it.end }
+        if (last != null) {
+            val pet = dao.pets().firstOrNull { it.id == last.petId }
+            val bonus = Mana.BOOK_DONE + if (pet?.species == Species.MIMIC.name) Mana.MIMIC_FEAST else 0
+            val back = minOf(bonus, last.mana, pet?.mana ?: 0)
+            dao.updateReading(last.copy(finishedBook = false, mana = last.mana - back, toPage = at.coerceIn(last.fromPage, last.toPage)))
+            if (pet != null && back > 0) dao.feed(pet.id, -back)
+        }
+        dao.updateBook(book.copy(shelf = Shelf.READING.name, page = at, finished = null))
+    }
+
     suspend fun reward(dao: FamiliarDao, mana: Int) {
         dao.activePet()?.let { dao.feed(it.id, mana) }
         settleForms(dao)

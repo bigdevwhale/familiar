@@ -1301,6 +1301,11 @@
     <string name="reread">Перечитать</string>
     <string name="reread_title">Перечитать?</string>
     <string name="reread_text">Книга вернётся на первую страницу и на полку «Читаю». Прошлые чтения останутся; днём окончания станет тот, когда ты дочитаешь её снова.</string>
+    <string name="unfinish">Ещё не дочитана</string>
+    <string name="unfinish_page">На какой ты странице?</string>
+    <string name="unfinish_minute">На какой ты минуте?</string>
+    <string name="unfinish_title">Ещё не дочитана?</string>
+    <string name="unfinish_text">Книга вернётся на полку «Читаю», а фамильяр отдаст ману за дочитанную книгу — получит её снова, когда дочитаешь.</string>
     <string name="reread_n">Прочитано раз: %d</string>
     <string name="feast_crumbs">%1$s подбирает крошки со стола: +%2$d</string>
     <string name="companion_set">Поселить рядом</string>

@@ -6,6 +6,16 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.24.2] - 2026-12-13
+
+### Fixed
+- **A book marked finished by mistake can be taken back:** a finished book has «Not finished yet» under «Read again». It asks what page you are on and puts the book back on the reading shelf there; the sitting that finished it no longer counts as a finish, and the familiar gives back the mana for finishing, to get it again when you really do.
+
+<!-- tg
+Если случайно отметили книгу дочитанной, это теперь можно отменить: на странице книги есть кнопка «Ещё не дочитана».
+Укажите, на какой вы странице, и книга вернётся в «Читаю».
+-->
+
 ## [1.24.1] - 2026-12-11
 
 ### Fixed
