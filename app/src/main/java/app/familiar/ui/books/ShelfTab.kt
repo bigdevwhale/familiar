@@ -332,17 +332,24 @@ fun ShelfTab(data: FamiliarData, go: Go) {
                     if (searching) UTextField(query, { query = it.take(60) }, Modifier.padding(top = 6.dp), placeholder = stringResource(R.string.lib_search_hint))
                     Spacer(Modifier.height(8.dp))
                     // Which shelf: tabs, underlined when open, so they never look like the filters below.
-                    // Wrapped, not scrolled: every shelf's name stays whole and in sight.
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                        fun count(sh: Shelf) = data.books.count { it.shelfOf == sh || sh == Shelf.READING && it.shelfOf == Shelf.PAUSED }
-                        ShelfTabLabel(stringResource(R.string.lib_all), view == ALL, count = data.books.size) { view = ALL }
-                        // The abandoned shelf only once a book has been put down.
-                        val shelves = listOf(Shelf.READING, Shelf.WANT, Shelf.DONE) + listOfNotNull(Shelf.ABANDONED.takeIf { a -> view == a.name || data.books.any { it.shelfOf == a } })
-                        // "Want to read" in full would push "Read" onto a second line on a phone.
-                        shelves.forEach { sh -> ShelfTabLabel(if (sh == Shelf.WANT) stringResource(R.string.shelf_want_tab) else shelfName(sh), view == sh.name, count = count(sh)) { view = sh.name } }
-                        ShelfTabLabel(stringResource(R.string.cycles), view == CYCLES, count = cycles.size.takeIf { query.isBlank() }) { view = CYCLES }
-                        data.shelves.forEach { n -> ShelfTabLabel(n, own == n, U.c.gold, count = data.books.count { n in it.tagList }) { view = OWN + n } }
-                        ShelfTabLabel("+ " + stringResource(R.string.shelf_new), false, U.c.gold) { adding = true }
+                    // One line that scrolls sideways, all in one colour: a reader with many shelves of their own got half the
+                    // screen of names. Every shelf, and a new one, is also in the menu under the title.
+                    val tabRow = androidx.compose.foundation.lazy.rememberLazyListState()
+                    LaunchedEffect(view, tabs) { tabs.indexOf(view).takeIf { it >= 0 }?.let { tabRow.animateScrollToItem((it - 1).coerceAtLeast(0)) } }
+                    androidx.compose.foundation.lazy.LazyRow(state = tabRow, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        items(tabs.size, key = { tabs[it] }) { i ->
+                            val key = tabs[i]
+                            when {
+                                key == ALL -> ShelfTabLabel(stringResource(R.string.lib_all), view == ALL, count = data.books.size) { view = ALL }
+                                key == CYCLES -> ShelfTabLabel(stringResource(R.string.cycles), view == CYCLES, count = cycles.size.takeIf { query.isBlank() }) { view = CYCLES }
+                                key.startsWith(OWN) -> key.removePrefix(OWN).let { n -> ShelfTabLabel(n, own == n, count = data.books.count { n in it.tagList }) { view = key } }
+                                else -> Shelf.valueOf(key).let { sh ->
+                                    // "Want to read" in full is long for a tab.
+                                    ShelfTabLabel(if (sh == Shelf.WANT) stringResource(R.string.shelf_want_tab) else shelfName(sh), view == key,
+                                        count = data.books.count { it.shelfOf == sh || sh == Shelf.READING && it.shelfOf == Shelf.PAUSED }) { view = key }
+                                }
+                            }
+                        }
                     }
                     HorizontalDivider(color = U.c.line)
                     val narrowed = browse.filters > 0 || query.isNotBlank()

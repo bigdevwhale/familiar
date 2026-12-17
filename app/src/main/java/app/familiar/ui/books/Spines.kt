@@ -632,7 +632,14 @@ private fun DrawScope.spine(style: SpineStyle, own: Boolean, img: ImageBitmap?, 
     // A few spots scattered the same way on each drawing of the same book.
     val rnd = java.util.Random(seed * 7919 + style.ordinal)
     when {
-        own && img != null -> drawImage(img, dstSize = IntSize(w.toInt(), h.toInt()))
+        own && img != null -> {
+            // The reader's picture keeps its proportions: what doesn't fit is cut off evenly, never stretched.
+            val box = w / h.coerceAtLeast(1f)
+            val pic = img.width.toFloat() / img.height
+            val (sw, sh) = if (pic > box) (img.height * box).roundToInt().coerceAtLeast(1) to img.height
+                else img.width to (img.width / box).roundToInt().coerceIn(1, img.height)
+            drawImage(img, srcOffset = IntOffset((img.width - sw) / 2, (img.height - sh) / 2), srcSize = IntSize(sw, sh), dstSize = IntSize(w.toInt(), h.toInt()))
+        }
         style == SpineStyle.AUTO && img != null -> {
             // Keep the cover colours, with a quiet ink wash behind the lettering and gilt end rules.
             val srcW = (img.height * w / h.coerceAtLeast(1f)).roundToInt().coerceIn(1, img.width)

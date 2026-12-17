@@ -6,6 +6,19 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.25.2] - 2026-12-17
+
+### Changed
+- **Shelf tabs in one line:** the tabs scroll sideways again instead of wrapping onto half the screen, all in one colour; every shelf and «+ Shelf» are in the menu under «Shelf ⌄».
+
+### Fixed
+- Your own spine pictures are no longer stretched: the book takes the picture's proportions.
+
+<!-- tg
+Полки снова в одну строку, листаются вбок и одного цвета; все полки и «+ Полка» – в меню под стрелкой у «Полка»
+Свои картинки корешков больше не растягиваются: книга берёт пропорции картинки
+-->
+
 ## [1.25.1] - 2026-12-17
 
 ### Changed

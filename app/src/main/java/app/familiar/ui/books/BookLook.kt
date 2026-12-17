@@ -1,5 +1,6 @@
 package app.familiar.ui.books
 
+import kotlin.math.roundToInt
 import app.familiar.ui.components.SwitchRow
 import androidx.compose.runtime.collectAsState
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -62,7 +63,18 @@ fun BookLookSheet(b: Book, all: List<Book>, onDismiss: () -> Unit) {
     // let go after another change would otherwise put back what that one changed (a height set, then lost).
     fun save(change: (Book) -> Book) = container.write { dao().book(b.id)?.let { dao().updateBook(change(it)) } }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) container.scope.launch { Covers.importPicked(context, uri)?.let { pic -> save { it.copy(spine = pic) } } }
+        if (uri != null) container.scope.launch {
+            Covers.importPicked(context, uri)?.let { pic ->
+                // The book takes the picture's own proportions, so the spine isn't stretched to the usual thickness.
+                val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeFile(pic.removePrefix(Covers.LOCAL), bounds)
+                save {
+                    val thick = if (bounds.outWidth > 0 && bounds.outHeight > 0)
+                        (Spines.height(it) * bounds.outWidth.toFloat() / bounds.outHeight).roundToInt().coerceIn(Spines.THICK) else it.thick
+                    it.copy(spine = pic, thick = thick)
+                }
+            }
+        }
     }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = U.c.bg) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).navigationBarsPadding().padding(bottom = 40.dp)) {

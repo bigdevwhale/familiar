@@ -1,2 +1,2 @@
-• Bonds you can follow: tap a character to light up their bonds; a big cast shows one at a time.
-• Two bonds between the same pair both show; cast cards are one height.
+• Shelf tabs in one line again, scrolling sideways; every shelf is in the menu under «Shelf».
+• Your own spine pictures are no longer stretched.
