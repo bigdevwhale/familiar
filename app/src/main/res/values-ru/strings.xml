@@ -429,6 +429,10 @@
     <string name="tie_rival">Соперники</string>
     <string name="tie_enemy">Вражда</string>
     <string name="tie_other">Другое</string>
+    <string name="people_focus">Связи: %1$s · нажмите ещё раз, чтобы открыть</string>
+    <string name="people_focus_hint">Нажмите на персонажа, чтобы увидеть его связи</string>
+    <string name="people_ego_hint">Нажмите на соседа, чтобы перейти к нему, на центр – чтобы открыть</string>
+    <string name="people_alone">У персонажа %1$s пока нет связей</string>
     <string name="people_tab">Персонажи</string>
     <string name="book_notes_later">Цитаты появятся, когда начнёте читать.</string>
     <string name="wr_today">Сегодня: %1$d из %2$d стр.</string>

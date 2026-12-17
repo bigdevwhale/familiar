@@ -6,6 +6,20 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.25.1] - 2026-12-17
+
+### Changed
+- **Bonds you can follow:** a tap on someone in the map lights up their bonds; a second tap opens them.
+- **A big cast, one at a time:** past twelve characters the map puts one in the middle with everyone bound to them round about; a tap on a neighbour moves to them.
+
+### Fixed
+- Two bonds between the same two characters both show, bowing apart. Cast cards in a row are one height.
+
+<!-- tg
+Карта персонажей стала понятнее: нажатие на персонажа подсвечивает его связи, а две связи между одной парой больше не сливаются
+Если персонажей много, в центре один, вокруг – все, с кем он связан, и по связям можно переходить от героя к герою
+-->
+
 ## [1.25.0] - 2026-12-17
 
 ### Added

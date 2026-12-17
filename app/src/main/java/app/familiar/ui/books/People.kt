@@ -2,6 +2,8 @@ package app.familiar.ui.books
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -55,6 +57,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -171,7 +174,9 @@ fun PeopleTab(book: Book, data: FamiliarData) {
 
     if (people.isEmpty()) EmptyCast { adding = true }
     if (people.size >= 2) {
-        BondMap(people, bonds, { open = it }, { bonding = it })
+        // A big cast can't be read as one web: then one person at a time, with those bound to them round about.
+        if (people.size > 12 || bonds.size > 16) EgoMap(people, bonds, { open = it }, { bonding = it })
+        else BondMap(people, bonds, { open = it }, { bonding = it })
         val used = bonds.map { Tie.of(it.kind) }.distinct()
         if (used.isNotEmpty()) FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             used.forEach { t ->
@@ -186,8 +191,9 @@ fun PeopleTab(book: Book, data: FamiliarData) {
     }
     // The cast, two cards to a row.
     people.chunked(2).forEach { pair ->
-        Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            pair.forEach { p -> CastCard(p, people, bonds, Modifier.weight(1f)) { open = p } }
+        // Both cards of a row as tall as the taller one.
+        Row(Modifier.padding(bottom = 10.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            pair.forEach { p -> CastCard(p, people, bonds, Modifier.weight(1f).fillMaxHeight()) { open = p } }
             if (pair.size == 1) Spacer(Modifier.weight(1f))
         }
     }
@@ -310,56 +316,284 @@ private fun CastCard(p: Person, people: List<Person>, bonds: List<Bond>, modifie
 }
 
 /**
- * The cast in a ring and a coloured line between those who are bound, the bond's glyph on it. A tap on a face opens the
- * person, a tap on a glyph the bond.
+ * The cast round an oval, evenly spaced along it, and a coloured line between those who are bound, the bond's glyph on
+ * it. Two bonds between the same pair bow apart, so both show. A tap on a face lights up that one's bonds and dims the
+ * rest; a second tap opens the person. A tap on a glyph opens the bond.
  */
 @Composable
 private fun BondMap(people: List<Person>, bonds: List<Bond>, onPerson: (Person) -> Unit, onBond: (Bond) -> Unit) {
     val density = LocalDensity.current
     val shape = RoundedCornerShape(20.dp)
-    BoxWithConstraints(
-        Modifier.fillMaxWidth().aspectRatio(if (people.size <= 3) 1.35f else 1f).clip(shape)
-            .background(Brush.radialGradient(listOf(U.c.surface2, U.c.surface)))
-            .border(1.dp, U.c.line, shape),
-    ) {
-        val node = if (people.size > 8) 48.dp else 62.dp
+    var focus by remember { mutableStateOf<Long?>(null) }
+    if (focus != null && people.none { it.id == focus }) focus = null
+    val node = when {
+        people.size > 10 -> 42.dp
+        people.size > 6 -> 50.dp
+        else -> 62.dp
+    }
+    val label = if (people.size > 8) 76.dp else 96.dp
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
         val w = with(density) { maxWidth.toPx() }
-        val h = with(density) { maxHeight.toPx() }
         val r = with(density) { node.toPx() } / 2f
         val plate = with(density) { 20.dp.toPx() }
         val rx = w / 2f - r - with(density) { 26.dp.toPx() }
-        val ry = h / 2f - r - plate
-        val at = people.mapIndexed { i, p ->
-            val a = if (people.size == 2) PI * i else -PI / 2 + 2 * PI * i / people.size
-            p.id to Offset(w / 2f + (rx * cos(a)).toFloat(), h / 2f - plate / 2 + (ry * sin(a)).toFloat())
-        }.toMap()
+        val step = with(density) { 86.dp.toPx() }
+        // Up to twelve stand round one oval; a bigger cast stands on ovals inside one another, the map as tall as they need.
+        val many = people.size > 12
+        val rings = if (many) (0 until 4).map { rx - it * step }.filter { it >= with(density) { 20.dp.toPx() } } else listOf(rx)
+        fun perimeter(a: Float, b: Float) = (PI * (3 * (a + b) - kotlin.math.sqrt(((3 * a + b) * (a + 3 * b)).toDouble()))).toFloat()
+        val ry = if (!many) {
+            val tall = when {
+                people.size <= 3 -> 1.35f
+                people.size <= 8 -> 1f
+                else -> 0.78f
+            }
+            w / tall / 2f - r - plate
+        } else {
+            var y = rx
+            while (rings.indices.sumOf { k -> (perimeter(rings[k], y - k * step) / step).toInt() } < people.size) y += step / 4
+            y
+        }
+        // A strip at the top for the line that says what a tap does.
+        val top = with(density) { 26.dp.toPx() }
+        val h = 2 * (ry + r + plate) + top
+        Box(
+            Modifier.fillMaxWidth().height(with(density) { h.toDp() }).clip(shape)
+                .background(Brush.radialGradient(listOf(U.c.surface2, U.c.surface)))
+                .border(1.dp, U.c.line, shape)
+                .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { focus = null },
+        ) {
+        val cy = top + (h - top) / 2f - plate / 2
+        val ovals = rings.mapIndexed { k, x -> x to (ry - k * step) }
+        val at = remember(people.map { it.id }, bonds.size, w, h) {
+            // The most bound stand on the inner ovals, where their lines are short.
+            val order = if (many) people.sortedByDescending { p -> bonds.count { it.fromId == p.id || it.toId == p.id } } else people
+            val caps = ovals.map { (a, b) -> perimeter(a, b) }
+            val total = caps.sum()
+            val counts = ovals.indices.map { k -> (people.size * caps[k] / total).toInt() }.toMutableList()
+            counts[0] += people.size - counts.sum()
+            val inner = ovals.indices.reversed().toList()
+            var next = 0
+            val out = mutableMapOf<Long, Offset>()
+            inner.forEach { k ->
+                val (ax, by) = ovals[k]
+                val count = counts[k]
+                // Even steps along the oval's length, not its angle: on a tall oval angles crowd the top and bottom.
+                val n = 720
+                val pts = List(n + 1) { j -> val a = -PI / 2 + 2 * PI * j / n; Offset(w / 2f + (ax * cos(a)).toFloat(), cy + (by * sin(a)).toFloat()) }
+                val run = FloatArray(n + 1)
+                for (j in 1..n) run[j] = run[j - 1] + (pts[j] - pts[j - 1]).getDistance()
+                val length = run[n]
+                // Every other oval half a step round, so faces don't stand in a column.
+                val shift = if (k % 2 == 1) 0.5f else 0f
+                repeat(count) { i ->
+                    val want = if (people.size == 2) length / 4 + length / 2 * i else length * ((i + shift) / count)
+                    var j = 0
+                    while (j < n && run[j] < want) j++
+                    out[order[next++].id] = pts[j]
+                }
+            }
+            out
+        }
+        // Bonds between the same two bow apart: each its own bend, on a side fixed by the pair, not by direction.
+        val bend = remember(bonds) {
+            bonds.groupBy { minOf(it.fromId, it.toId) to maxOf(it.fromId, it.toId) }.values.flatMap { same ->
+                same.mapIndexed { i, b -> b.id to (i - (same.size - 1) / 2f) }
+            }.toMap()
+        }
+        val gap = with(density) { 34.dp.toPx() }
+        fun mid(b: Bond): Pair<Offset, Offset>? {
+            val a = at[b.fromId] ?: return null
+            val z = at[b.toId] ?: return null
+            val lo = at[minOf(b.fromId, b.toId)]!!
+            val hi = at[maxOf(b.fromId, b.toId)]!!
+            val d = hi - lo
+            val len = d.getDistance().coerceAtLeast(1f)
+            val normal = Offset(-d.y / len, d.x / len)
+            val m = (a + z) / 2f + normal * (gap * (bend[b.id] ?: 0f))
+            // The control point that makes the curve pass through m.
+            return m to (m * 2f - (a + z) / 2f)
+        }
+        fun lit(b: Bond) = focus == null || b.fromId == focus || b.toId == focus
+        // A crowded map draws its bonds as faint threads; a tap on someone brings theirs out, with their glyphs.
+        val dense = people.size > 12 || bonds.size > 16
+        fun glyph(b: Bond) = if (dense) focus != null && lit(b) else true
         val ring = U.c.line
         Canvas(Modifier.fillMaxSize()) {
             // A faint ring the cast stands on.
-            drawOval(ring.copy(alpha = 0.6f), topLeft = Offset(w / 2f - rx, h / 2f - plate / 2 - ry), size = androidx.compose.ui.geometry.Size(rx * 2, ry * 2), style = Stroke(1.dp.toPx()))
-            bonds.forEach { b ->
+            ovals.forEach { (ax, by) -> drawOval(ring.copy(alpha = 0.6f), topLeft = Offset(w / 2f - ax, cy - by), size = androidx.compose.ui.geometry.Size(ax * 2, by * 2), style = Stroke(1.dp.toPx())) }
+            bonds.sortedBy { lit(it) }.forEach { b ->
                 val a = at[b.fromId] ?: return@forEach
                 val z = at[b.toId] ?: return@forEach
-                val c = Tie.of(b.kind).color
-                val d = z - a
-                val len = d.getDistance().coerceAtLeast(1f)
-                val u = Offset(d.x / len, d.y / len)
-                val s = a + u * (r + 4.dp.toPx())
-                val tip = z - u * (r + 5.dp.toPx())
-                drawLine(c.copy(alpha = 0.85f), s, tip, strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
-                val side = Offset(-u.y, u.x) * 5.dp.toPx()
-                drawLine(c, tip, tip - u * 9.dp.toPx() + side, strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
-                drawLine(c, tip, tip - u * 9.dp.toPx() - side, strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+                val (_, ctrl) = mid(b) ?: return@forEach
+                val c = Tie.of(b.kind).color.copy(alpha = when {
+                    dense && focus == null -> 0.35f
+                    lit(b) -> 0.9f
+                    dense -> 0.06f
+                    else -> 0.15f
+                })
+                val out = (ctrl - a).let { it / it.getDistance().coerceAtLeast(1f) }
+                val inn = (z - ctrl).let { it / it.getDistance().coerceAtLeast(1f) }
+                val s = a + out * (r + 4.dp.toPx())
+                val tip = z - inn * (r + 5.dp.toPx())
+                val width = (if (dense && focus == null) 1.5f else if (lit(b) && focus != null) 4f else 3f).dp.toPx()
+                drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(s.x, s.y); quadraticTo(ctrl.x, ctrl.y, tip.x, tip.y) }, c, style = Stroke(width, cap = StrokeCap.Round))
+                val side = Offset(-inn.y, inn.x) * 5.dp.toPx()
+                if (!glyph(b)) return@forEach
+                drawLine(c, tip, tip - inn * 9.dp.toPx() + side, strokeWidth = width, cap = StrokeCap.Round)
+                drawLine(c, tip, tip - inn * 9.dp.toPx() - side, strokeWidth = width, cap = StrokeCap.Round)
             }
         }
         // The bond's glyph on its line, and the reader's own word for it under the glyph.
-        bonds.forEach { b ->
-            val a = at[b.fromId] ?: return@forEach
-            val z = at[b.toId] ?: return@forEach
-            val mid = (a + z) / 2f
+        bonds.sortedBy { lit(it) }.forEach { b ->
+            if (!glyph(b)) return@forEach
+            val (m, _) = mid(b) ?: return@forEach
+            val t = Tie.of(b.kind)
+            val fade = if (lit(b)) 1f else 0.2f
+            Column(
+                Modifier.offset { IntOffset((m.x - with(density) { 40.dp.toPx() }).roundToInt(), (m.y - with(density) { 15.dp.toPx() }).roundToInt()) }
+                    .width(80.dp).graphicsLayer { alpha = fade }.clickable { onBond(b) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.size(30.dp).clip(CircleShape).background(t.color).border(2.dp, U.c.surface, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(t.icon, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                }
+                if (b.label.isNotBlank()) Text(
+                    b.label, style = UType.Small.copy(color = t.color, fontSize = 11.sp, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp).clip(RoundedCornerShape(6.dp)).background(U.c.surface.copy(alpha = 0.9f)).padding(horizontal = 5.dp),
+                )
+            }
+        }
+        val near = focus?.let { f -> bonds.filter { it.fromId == f || it.toId == f }.flatMap { listOf(it.fromId, it.toId) }.toSet() + f }
+        people.forEach { p ->
+            val o = at[p.id] ?: return@forEach
+            val c = colorOf(p, people)
+            val chosen = p.id == focus
+            Column(
+                Modifier.offset { IntOffset((o.x - with(density) { label.toPx() } / 2).roundToInt(), (o.y - r).roundToInt()) }.width(label)
+                    .graphicsLayer { alpha = if (near == null || p.id in near) 1f else 0.3f }
+                    .clickable { if (chosen) onPerson(p) else focus = p.id },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Portrait(p, c, node, ring = if (chosen) 4.dp else 3.dp)
+                Text(
+                    p.name, style = UType.Small.copy(color = U.c.ink, fontSize = if (people.size > 10) 11.sp else 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 3.dp).clip(RoundedCornerShape(8.dp)).background(if (chosen) c.copy(alpha = 0.35f) else U.c.bg.copy(alpha = 0.75f)).padding(horizontal = 7.dp, vertical = 1.dp),
+                )
+            }
+        }
+        // What a tap does, and then a second one.
+        val chosen = people.firstOrNull { it.id == focus }
+        if (chosen != null || dense) {
+            Text(
+                if (chosen != null) stringResource(R.string.people_focus, chosen.name) else stringResource(R.string.people_focus_hint), style = UType.Small.copy(color = U.c.muted, fontSize = 11.sp, textAlign = TextAlign.Center),
+                modifier = Modifier.align(Alignment.TopCenter).padding(vertical = 6.dp).clip(RoundedCornerShape(8.dp)).background(U.c.surface.copy(alpha = 0.9f)).padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+        }
+    }
+    }
+}
+
+/**
+ * One person in the middle and everyone bound to them round about, the bond's glyph on each line, for a cast too big
+ * to draw as one web. A tap on someone round about puts them in the middle; a tap on the middle opens them. The strip
+ * above picks anyone, the most bound first.
+ */
+@Composable
+private fun EgoMap(people: List<Person>, bonds: List<Bond>, onPerson: (Person) -> Unit, onBond: (Bond) -> Unit) {
+    val density = LocalDensity.current
+    val shape = RoundedCornerShape(20.dp)
+    val degree = remember(people, bonds) { people.associate { p -> p.id to bonds.count { it.fromId == p.id || it.toId == p.id } } }
+    val byDegree = remember(people, degree) { people.sortedByDescending { degree[it.id] ?: 0 } }
+    var centre by remember { mutableStateOf(byDegree.first().id) }
+    val me = people.firstOrNull { it.id == centre } ?: byDegree.first()
+    val mine = bonds.filter { it.fromId == me.id || it.toId == me.id }
+    val around = mine.map { if (it.fromId == me.id) it.toId else it.fromId }.distinct().mapNotNull { id -> people.firstOrNull { it.id == id } }
+    val strip = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(me.id) { byDegree.indexOfFirst { it.id == me.id }.takeIf { it >= 0 }?.let { strip.animateScrollToItem(maxOf(0, it - 2)) } }
+
+    androidx.compose.foundation.lazy.LazyRow(state = strip, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+        items(byDegree.size) { i ->
+            val p = byDegree[i]
+            val on = p.id == me.id
+            Column(
+                Modifier.width(64.dp).clip(RoundedCornerShape(12.dp)).background(if (on) colorOf(p, people).copy(alpha = 0.22f) else Color.Transparent)
+                    .clickable { centre = p.id }.padding(vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Portrait(p, colorOf(p, people), 40.dp, ring = if (on) 3.dp else 2.dp)
+                Text(p.name, style = UType.Small.copy(fontSize = 10.5.sp, textAlign = TextAlign.Center, color = if (on) U.c.ink else U.c.muted), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp, start = 2.dp, end = 2.dp))
+            }
+        }
+    }
+
+    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(if (around.size > 8) 0.82f else 1f).clip(shape)
+        .background(Brush.radialGradient(listOf(U.c.surface2, U.c.surface))).border(1.dp, U.c.line, shape)) {
+        val w = with(density) { maxWidth.toPx() }
+        val h = with(density) { maxHeight.toPx() }
+        val node = if (around.size > 10) 44.dp else 52.dp
+        val big = 72.dp
+        val r = with(density) { node.toPx() } / 2f
+        val rb = with(density) { big.toPx() } / 2f
+        val plate = with(density) { 20.dp.toPx() }
+        val top = with(density) { 26.dp.toPx() }
+        val c0 = Offset(w / 2f, top + (h - top) / 2f - plate / 2)
+        val rx = w / 2f - r - with(density) { 22.dp.toPx() }
+        val ry = (h - top) / 2f - r - plate
+        val at = remember(around.map { it.id }, w, h) {
+            val n = 720
+            val pts = List(n + 1) { j -> val a = -PI / 2 + 2 * PI * j / n; Offset(c0.x + (rx * cos(a)).toFloat(), c0.y + (ry * sin(a)).toFloat()) }
+            val run = FloatArray(n + 1)
+            for (j in 1..n) run[j] = run[j - 1] + (pts[j] - pts[j - 1]).getDistance()
+            around.mapIndexed { i, p ->
+                val want = run[n] * i / around.size
+                var j = 0
+                while (j < n && run[j] < want) j++
+                p.id to pts[j]
+            }.toMap() + (me.id to c0)
+        }
+        // Two bonds with the same person bow apart, so both show.
+        val bend = remember(mine) {
+            mine.groupBy { if (it.fromId == me.id) it.toId else it.fromId }.values.flatMap { same -> same.mapIndexed { i, b -> b.id to (i - (same.size - 1) / 2f) } }.toMap()
+        }
+        val gap = with(density) { 40.dp.toPx() }
+        fun curve(b: Bond): Pair<Offset, Offset>? {
+            val other = if (b.fromId == me.id) b.toId else b.fromId
+            val o = at[other] ?: return null
+            val d = o - c0
+            val len = d.getDistance().coerceAtLeast(1f)
+            val m = (c0 + o) / 2f + Offset(-d.y / len, d.x / len) * (gap * (bend[b.id] ?: 0f))
+            return m to (m * 2f - (c0 + o) / 2f)
+        }
+        Canvas(Modifier.fillMaxSize()) {
+            mine.forEach { b ->
+                val a = at[b.fromId] ?: return@forEach
+                val z = at[b.toId] ?: return@forEach
+                val (_, ctrl) = curve(b) ?: return@forEach
+                val col = Tie.of(b.kind).color
+                val out = (ctrl - a).let { it / it.getDistance().coerceAtLeast(1f) }
+                val inn = (z - ctrl).let { it / it.getDistance().coerceAtLeast(1f) }
+                val s = a + out * ((if (b.fromId == me.id) rb else r) + 4.dp.toPx())
+                val tip = z - inn * ((if (b.toId == me.id) rb else r) + 5.dp.toPx())
+                val width = 3.dp.toPx()
+                drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(s.x, s.y); quadraticTo(ctrl.x, ctrl.y, tip.x, tip.y) }, col.copy(alpha = 0.9f), style = Stroke(width, cap = StrokeCap.Round))
+                val side = Offset(-inn.y, inn.x) * 5.dp.toPx()
+                drawLine(col, tip, tip - inn * 9.dp.toPx() + side, strokeWidth = width, cap = StrokeCap.Round)
+                drawLine(col, tip, tip - inn * 9.dp.toPx() - side, strokeWidth = width, cap = StrokeCap.Round)
+            }
+        }
+        mine.forEach { b ->
+            val (_, ctrl) = curve(b) ?: return@forEach
+            // The glyph nearer the one round about than the middle, where there is room for it.
+            val o = at[if (b.fromId == me.id) b.toId else b.fromId] ?: return@forEach
+            // Halfway along the free stretch between the two faces; a name under the far one takes its share when it stands above.
+            val len = (o - c0).getDistance().coerceAtLeast(1f)
+            val name = if (o.y < c0.y) with(density) { 24.dp.toPx() } * ((c0.y - o.y) / len) else 0f
+            val k = ((rb + (len - r - name)) / 2f / len).coerceIn(0.3f, 0.7f)
+            val m = c0 * ((1 - k) * (1 - k)) + ctrl * (2 * k * (1 - k)) + o * (k * k)
             val t = Tie.of(b.kind)
             Column(
-                Modifier.offset { IntOffset((mid.x - with(density) { 40.dp.toPx() }).roundToInt(), (mid.y - with(density) { 15.dp.toPx() }).roundToInt()) }
+                Modifier.offset { IntOffset((m.x - with(density) { 40.dp.toPx() }).roundToInt(), (m.y - with(density) { 15.dp.toPx() }).roundToInt()) }
                     .width(80.dp).clickable { onBond(b) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -372,20 +606,28 @@ private fun BondMap(people: List<Person>, bonds: List<Bond>, onPerson: (Person) 
                 )
             }
         }
-        people.forEach { p ->
+        (around + me).forEach { p ->
             val o = at[p.id] ?: return@forEach
-            val c = colorOf(p, people)
+            val mid = p.id == me.id
+            val size = if (mid) big else node
+            val half = with(density) { size.toPx() } / 2f
             Column(
-                Modifier.offset { IntOffset((o.x - with(density) { 48.dp.toPx() }).roundToInt(), (o.y - r).roundToInt()) }.width(96.dp).clickable { onPerson(p) },
+                Modifier.offset { IntOffset((o.x - with(density) { 48.dp.toPx() }).roundToInt(), (o.y - half).roundToInt()) }.width(96.dp)
+                    .clickable { if (mid) onPerson(p) else centre = p.id },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Portrait(p, c, node, ring = 3.dp)
+                Portrait(p, colorOf(p, people), size, ring = if (mid) 4.dp else 3.dp)
                 Text(
-                    p.name, style = UType.Small.copy(color = U.c.ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 3.dp).clip(RoundedCornerShape(8.dp)).background(U.c.bg.copy(alpha = 0.75f)).padding(horizontal = 7.dp, vertical = 1.dp),
+                    p.name, style = UType.Small.copy(color = U.c.ink, fontSize = if (mid) 13.sp else 11.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 3.dp).clip(RoundedCornerShape(8.dp)).background(U.c.bg.copy(alpha = 0.8f)).padding(horizontal = 7.dp, vertical = 1.dp),
                 )
             }
         }
+        Text(
+            if (around.isEmpty()) stringResource(R.string.people_alone, me.name) else stringResource(R.string.people_ego_hint),
+            style = UType.Small.copy(color = U.c.muted, fontSize = 11.sp, textAlign = TextAlign.Center),
+            modifier = Modifier.align(Alignment.TopCenter).padding(vertical = 6.dp).clip(RoundedCornerShape(8.dp)).background(U.c.surface.copy(alpha = 0.9f)).padding(horizontal = 8.dp, vertical = 2.dp),
+        )
     }
 }
 

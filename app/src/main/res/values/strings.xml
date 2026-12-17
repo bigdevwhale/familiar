@@ -415,6 +415,10 @@
     <string name="tie_rival">Rivals</string>
     <string name="tie_enemy">Enemies</string>
     <string name="tie_other">Other</string>
+    <string name="people_focus">%1$s’s bonds · tap again to open</string>
+    <string name="people_focus_hint">Tap someone to see their bonds</string>
+    <string name="people_ego_hint">Tap someone to go to them, tap the middle to open</string>
+    <string name="people_alone">%1$s has no bonds yet</string>
     <string name="people_tab">Characters</string>
     <string name="book_notes_later">Quotes come once you start reading.</string>
     <string name="wr_today">Today: %1$d of %2$d pages</string>
