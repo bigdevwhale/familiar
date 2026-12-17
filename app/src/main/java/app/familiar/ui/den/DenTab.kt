@@ -57,7 +57,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.familiar.R
@@ -178,6 +177,7 @@ fun DenTab(data: FamiliarData, go: Go, onTab: (Tab) -> Unit) {
         Box(Modifier.fillMaxWidth().aspectRatio(Room.W / Room.H.toFloat())) {
             if (look != null) DenScene(
                 look, placed, books, night, Modifier.fillMaxSize(),
+                daylight = app.familiar.domain.Daylight.at(hour),
                 season = data.season,
                 guest = data.guestLook,
                 // The companion sleeps when the familiar does, and purrs along when it is stroked.
@@ -241,6 +241,23 @@ fun DenTab(data: FamiliarData, go: Go, onTab: (Tab) -> Unit) {
                         Text(app.familiar.ui.progressLabel(book), style = UType.Small)
                     }
                 }
+                Spacer(Modifier.height(14.dp))
+                val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val light = stringResource(R.string.ritual_start)
+                    val log = stringResource(R.string.log_pages)
+                    if (maxWidth >= 314.dp * scale) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PrimaryButton(light, { go.ritual(book.id) }, Modifier.weight(1f), compact = true)
+                            SoftButton(log, { go.log(book.id) }, Modifier.weight(1f).height(54.dp))
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PrimaryButton(light, { go.ritual(book.id) }, Modifier.fillMaxWidth())
+                            SoftButton(log, { go.log(book.id) }, Modifier.fillMaxWidth())
+                        }
+                    }
+                }
                 if (data.reading.size > 1) {
                     Spacer(Modifier.height(12.dp))
                     Text(stringResource(R.string.also_reading).uppercase(), style = UType.Eyebrow)
@@ -254,28 +271,6 @@ fun DenTab(data: FamiliarData, go: Go, onTab: (Tab) -> Unit) {
                                     .clickable(onClickLabel = b.title) { picked = b.id }
                                     .padding(2.dp),
                             ) { BookCover(b, Modifier.fillMaxSize(), small = true, bare = true) }
-                        }
-                    }
-                }
-                Spacer(Modifier.height(14.dp))
-                // Side by side, each as wide as its words need; one under the other when both don't fit (#31).
-                val light = stringResource(R.string.ritual_start)
-                val log = stringResource(R.string.log_short)
-                val measurer = rememberTextMeasurer()
-                val style = UType.Button
-                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val density = androidx.compose.ui.platform.LocalDensity.current
-                    val needLight = with(density) { measurer.measure(light, style).size.width.toDp() } + 48.dp + 28.dp + 4.dp
-                    val needLog = with(density) { measurer.measure(log, style).size.width.toDp() } + 32.dp + 27.dp + 4.dp
-                    if (needLight + needLog + 8.dp <= maxWidth) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PrimaryButton(light, { go.ritual(book.id) }, Modifier.weight(needLight.value), icon = Icons.Rounded.LocalFireDepartment)
-                            SoftButton(log, { go.log(book.id) }, Modifier.weight(needLog.value).height(54.dp), icon = Icons.Rounded.Edit)
-                        }
-                    } else {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PrimaryButton(light, { go.ritual(book.id) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.LocalFireDepartment)
-                            SoftButton(log, { go.log(book.id) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Edit)
                         }
                     }
                 }
@@ -458,7 +453,7 @@ private fun Vitals(data: FamiliarData, go: Go) {
                     Text(stringResource(R.string.mana_of, pet.mana, next?.from ?: app.familiar.domain.Ages.next(pet.mana)), style = UType.Small)
                 }
                 Spacer(Modifier.height(6.dp))
-                Bar(Stage.progress(pet.mana), color = U.c.mana, track = U.c.manaSoft)
+                Bar(pet.mana.toFloat() / (next?.from ?: app.familiar.domain.Ages.next(pet.mana)), color = U.c.mana, track = U.c.manaSoft)
             }
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
@@ -466,10 +461,11 @@ private fun Vitals(data: FamiliarData, go: Go) {
                     Icon(Icons.Rounded.LocalFireDepartment, null, tint = U.c.ember, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(stringResource(R.string.fed_title), style = UType.Small.copy(color = U.c.ink, fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    Text(stringResource(R.string.fed_of, s.todayPages, data.settings.dailyGoal), style = UType.Small)
+                    Text(stringResource(R.string.fed_of, s.todayPages, data.settings.dailyGoal) + if (s.fed >= 1f) " ✓" else "", style = UType.Small)
                 }
                 Spacer(Modifier.height(6.dp))
                 Bar(s.fed, color = U.c.ember, track = U.c.emberSoft)
+                Text(stringResource(R.string.goal_units), style = UType.Small, modifier = Modifier.padding(top = 3.dp))
             }
         }
         Spacer(Modifier.height(10.dp))

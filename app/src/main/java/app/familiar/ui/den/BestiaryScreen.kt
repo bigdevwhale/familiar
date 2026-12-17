@@ -119,16 +119,23 @@ fun BestiaryScreen(data: FamiliarData, go: Go) {
                 }
             }
             // Those in the den can be put in order of age or of growth.
-            if (show == Show.ALL || show == Show.DEN) Row(
-                Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Order.entries.forEach { o -> Chip(orderName(o), by == o, { by = o }, U.c.gold) }
+            if (show == Show.ALL || show == Show.DEN) Box {
+                var menu by remember { mutableStateOf(false) }
+                Chip(orderName(by) + " ▾", false, { menu = true }, U.c.gold)
+                androidx.compose.material3.DropdownMenu(menu, { menu = false }, containerColor = U.c.bg) {
+                    Order.entries.forEach { o ->
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(orderName(o), style = UType.Body) },
+                            onClick = { by = o; menu = false },
+                        )
+                    }
+                }
             }
             Spacer(Modifier.height(10.dp))
             val pets = data.pets.associateBy { it.species }
             // In the den first, then eggs, then the hidden ones; those in the den as asked.
             val order = Species.entries.filter { show == Show.ALL || kind(it) == show }.sortedWith(
-                compareBy<Species> { kind(it).ordinal }.thenBy { sp ->
+                compareByDescending<Species> { pets[it.name]?.active == true }.thenBy { kind(it).ordinal }.thenBy { sp ->
                     val p = pets[sp.name]
                     when {
                         p == null -> 0L

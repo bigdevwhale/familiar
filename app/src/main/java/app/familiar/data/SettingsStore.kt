@@ -27,16 +27,32 @@ data class Ritual(
     val bookId: Long, val start: Long, val fromPage: Int, val page: Int, val stillMs: Long, val listen: Boolean = false, val rang: Boolean = false, val sleepAt: Long = 0,
     /** Paused since then (0 when burning), and the time already spent paused (#70). */
     val pausedAt: Long = 0, val pausedMs: Long = 0,
+    /** Frozen at the tap that opened the summary, even across a process restart. */
+    val stoppedAt: Long = 0,
 ) {
     /** The moment the sitting ends if it were closed at [now]: no later than the sleep timer. */
-    fun endAt(now: Long): Long = if (sleepAt in (start + 1)..now) sleepAt else now
-    val paused: Boolean get() = pausedAt > 0
+    fun endAt(now: Long): Long {
+        val end = if (stoppedAt > 0) minOf(stoppedAt, now) else now
+        return if (sleepAt in (start + 1)..end) sleepAt else end
+    }
+    val paused: Boolean get() = pausedAt > 0 || stoppedAt > 0
+    fun stop(now: Long) = if (stoppedAt > 0) this else copy(stoppedAt = endAt(now))
+    fun continueReading(now: Long): Ritual {
+        if (stoppedAt == 0L) return this
+        // Preserve a manual pause. A sleep timer that already fired remains final.
+        val delay = (now - stoppedAt).coerceAtLeast(0)
+        return copy(
+            stoppedAt = 0,
+            pausedMs = if (pausedAt > 0 || sleepAt == stoppedAt) pausedMs else pausedMs + delay,
+            sleepAt = if (sleepAt > stoppedAt) sleepAt + delay else sleepAt,
+        )
+    }
     /** All the time the candle stood paused up to [now]. */
     fun pausedTotal(now: Long): Long = pausedMs + if (pausedAt in 1..now) now - pausedAt else 0
     /** The time really spent reading up to [now]: pauses don't count. */
     fun elapsed(now: Long): Long = endAt(now).let { e -> (e - start - pausedTotal(e)).coerceAtLeast(0) }
     fun pause(now: Long) = if (paused) this else copy(pausedAt = now)
-    fun resume(now: Long) = if (!paused) this else copy(pausedAt = 0, pausedMs = pausedMs + (now - pausedAt).coerceAtLeast(0))
+    fun resume(now: Long) = if (!paused || stoppedAt > 0) this else copy(pausedAt = 0, pausedMs = pausedMs + (now - pausedAt).coerceAtLeast(0))
 }
 
 data class Settings(
@@ -116,8 +132,16 @@ data class Settings(
     val shelfWood: String = "",
     val shelfTrim: String = "",
     val shelfDecor: String = "",
+    val shelfScenes: Set<String> = emptySet(),
+    val shelfImages: Set<String> = emptySet(),
+    val shelfTexture: String = "",
+    val shelfWall: String = "",
+    /** Shelf defaults and individual overrides, keyed by the first book or bookend on a row. */
+    val shelfOptions: Map<String, String> = emptyMap(),
     /** How big the books on the planks are, in percent of their usual size (#58); a book sized by hand keeps its own. */
     val shelfScale: Int = 100,
+    /** Zoom the whole plank, including hand-sized books, gaps and decorations. */
+    val shelfZoom: Int = 100,
     /** Every book on the planks of one height, rather than each its own; one sized by hand keeps its own. */
     val shelfEven: Boolean = false,
     /** Books that start a new plank of their own, by id (#65): the plank before stays as full as it is. */
@@ -131,6 +155,8 @@ data class Settings(
     val companion: Long = 0,
     /** Guests welcomed to the den so far. */
     val visits: Int = 0,
+    /** The book the visit card recommends (#140): its id, 0 for none, -1 for not chosen yet (the best rated then). */
+    val visitBook: Long = -1,
     /** Achievements earned, "ID|yyyy-mm-dd" each. */
     val earned: Set<String> = emptySet(),
     /** What was already earned when achievements arrived has been written down without fanfare. */
@@ -162,7 +188,7 @@ class SettingsStore(context: Context) {
         classicArt = this[CLASSIC_ART] ?: false,
         remindAt = this[REMIND_AT] ?: -1,
         ritual = (this[R_BOOK] ?: 0L).takeIf { it > 0 }?.let {
-            Ritual(it, this[R_START] ?: 0L, this[R_FROM] ?: 0, this[R_PAGE] ?: 0, this[R_STILL] ?: 0L, this[R_LISTEN] ?: false, this[R_RANG] ?: false, this[R_SLEEP] ?: 0L, this[R_PAUSED_AT] ?: 0L, this[R_PAUSED_MS] ?: 0L)
+            Ritual(it, this[R_START] ?: 0L, this[R_FROM] ?: 0, this[R_PAGE] ?: 0, this[R_STILL] ?: 0L, this[R_LISTEN] ?: false, this[R_RANG] ?: false, this[R_SLEEP] ?: 0L, this[R_PAUSED_AT] ?: 0L, this[R_PAUSED_MS] ?: 0L, this[R_STOPPED_AT] ?: 0L)
         },
         seenUnlocks = this[SEEN_UNLOCKS] ?: emptySet(),
         seenStages = this[SEEN_STAGES] ?: emptySet(),
@@ -192,7 +218,13 @@ class SettingsStore(context: Context) {
         shelfWood = this[SHELF_WOOD] ?: "",
         shelfTrim = this[SHELF_TRIM] ?: "",
         shelfDecor = this[SHELF_DECOR] ?: "",
+        shelfScenes = this[SHELF_SCENES] ?: emptySet(),
+        shelfImages = this[SHELF_IMAGES] ?: emptySet(),
+        shelfTexture = this[SHELF_TEXTURE] ?: "",
+        shelfWall = this[SHELF_WALL] ?: "",
+        shelfOptions = (this[SHELF_OPTIONS] ?: emptySet()).filter { '|' in it }.associate { it.substringBefore('|') to it.substringAfter('|') },
         shelfScale = this[SHELF_SCALE] ?: 100,
+        shelfZoom = (this[SHELF_ZOOM] ?: 100).coerceIn(40, 125),
         shelfEven = this[SHELF_EVEN] ?: false,
         shelfBreaks = this[SHELF_BREAKS] ?: emptySet(),
         treeYear = this[TREE_YEAR] ?: false,
@@ -200,6 +232,7 @@ class SettingsStore(context: Context) {
         backdropStamp = this[BACKDROP_STAMP] ?: 0L,
         companion = this[COMPANION] ?: 0L,
         visits = this[VISITS] ?: 0,
+        visitBook = this[VISIT_BOOK] ?: -1L,
         earned = this[EARNED] ?: emptySet(),
         featsInit = this[FEATS_INIT] ?: false,
     )
@@ -269,6 +302,7 @@ class SettingsStore(context: Context) {
             it[R_STILL] = r?.stillMs ?: 0L
             it[R_LISTEN] = r?.listen ?: false
             it[R_RANG] = r?.rang ?: false
+            it[R_STOPPED_AT] = r?.stoppedAt ?: 0L
             it[R_SLEEP] = r?.sleepAt ?: 0L
             it[R_PAUSED_AT] = r?.pausedAt ?: 0L
             it[R_PAUSED_MS] = r?.pausedMs ?: 0L
@@ -300,7 +334,13 @@ class SettingsStore(context: Context) {
             it[SHELF_WOOD] = s.shelfWood
             it[SHELF_TRIM] = s.shelfTrim
             it[SHELF_DECOR] = s.shelfDecor
+            it[SHELF_SCENES] = s.shelfScenes
+            it[SHELF_IMAGES] = s.shelfImages
+            it[SHELF_TEXTURE] = s.shelfTexture
+            it[SHELF_WALL] = s.shelfWall
+            it[SHELF_OPTIONS] = s.shelfOptions.map { (k, v) -> "$k|$v" }.toSet()
             it[SHELF_SCALE] = s.shelfScale
+            it[SHELF_ZOOM] = s.shelfZoom
             it[SHELF_EVEN] = s.shelfEven
             it[SHELF_BREAKS] = s.shelfBreaks
             it[TREE_YEAR] = s.treeYear
@@ -308,6 +348,7 @@ class SettingsStore(context: Context) {
             it[BACKDROP_STAMP] = s.backdropStamp
             it[COMPANION] = s.companion
             it[VISITS] = s.visits
+            it[VISIT_BOOK] = s.visitBook
             it[EARNED] = s.earned
             it[FEATS_INIT] = s.featsInit
         }
@@ -363,17 +404,25 @@ class SettingsStore(context: Context) {
         val SHELF_WOOD = stringPreferencesKey("shelf_wood")
         val SHELF_TRIM = stringPreferencesKey("shelf_trim")
         val SHELF_DECOR = stringPreferencesKey("shelf_decor")
+        val SHELF_SCENES = stringSetPreferencesKey("shelf_scenes")
+        val SHELF_IMAGES = stringSetPreferencesKey("shelf_images")
+        val SHELF_TEXTURE = stringPreferencesKey("shelf_texture")
+        val SHELF_WALL = stringPreferencesKey("shelf_wall")
+        val SHELF_OPTIONS = stringSetPreferencesKey("shelf_options")
         val SHELF_SCALE = intPreferencesKey("shelf_scale")
+        val SHELF_ZOOM = intPreferencesKey("shelf_zoom")
         val SHELF_EVEN = booleanPreferencesKey("shelf_even")
         val SHELF_BREAKS = stringSetPreferencesKey("shelf_breaks")
         val TREE_YEAR = booleanPreferencesKey("tree_year")
         val BACKDROP = stringPreferencesKey("backdrop")
         val BACKDROP_STAMP = longPreferencesKey("backdrop_stamp")
+        val R_STOPPED_AT = longPreferencesKey("ritual_stopped_at")
         val R_SLEEP = longPreferencesKey("ritual_sleep")
         val R_PAUSED_AT = longPreferencesKey("ritual_paused_at")
         val R_PAUSED_MS = longPreferencesKey("ritual_paused_ms")
         val COMPANION = longPreferencesKey("companion")
         val VISITS = intPreferencesKey("visits")
+        val VISIT_BOOK = longPreferencesKey("visit_book")
         val EARNED = stringSetPreferencesKey("earned")
         val FEATS_INIT = booleanPreferencesKey("feats_init")
     }

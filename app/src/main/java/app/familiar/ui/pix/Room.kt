@@ -1,5 +1,6 @@
 package app.familiar.ui.pix
 
+import app.familiar.domain.Daylight
 import app.familiar.domain.Item
 import app.familiar.domain.Place
 import app.familiar.domain.Season
@@ -30,19 +31,23 @@ object Room {
 
     /** The drawn layers, in the order they stack: what hangs on the wall first, then the floor and what stands on it. */
     private val order = listOf(
-        Item.WINDOW_MOON, Item.WINDOW_STAINED, Item.BOOKSHELF, Item.PORTRAIT, Item.CLOCK, Item.MAP, Item.BANNER, Item.DREAMCATCHER, Item.LANTERN,
+        Item.WINDOW_MOON, Item.WINDOW_STAINED, Item.WINDOW_CASTLE, Item.WINDOW_BEACON, Item.WINDOW_GROVE, Item.WINDOW_ALPINE,
+        Item.BOOKSHELF, Item.PORTRAIT, Item.CLOCK, Item.MAP, Item.BANNER, Item.DREAMCATCHER, Item.LANTERN,
         Item.RUG_RED, Item.RUG_STARS, Item.RUG_MOSS, Item.ARMCHAIR, Item.CAULDRON, Item.TELESCOPE, Item.FIREPLACE, Item.MANDRAKE,
         Item.TREASURE, Item.GLOBE, Item.AQUARIUM, Item.MUSHROOMS, Item.CANDLES, Item.FIREFLIES, Item.YARN, Item.PLUSH, Item.GARLAND,
     )
 
-    private fun layer(item: Item, night: Boolean): String {
+    private fun layer(item: Item, night: Boolean, light: Daylight = if (night) Daylight.NIGHT else Daylight.DAY): String {
         val name = item.name.lowercase()
+        if (item.landscape) return "room/${name}_${light.name.lowercase()}"
         // A window and the den itself are drawn twice: by day and by night.
         return "room/" + if (item.place == Place.WINDOW || item.place == Place.ROOM) name + if (night) "_night" else "_day" else name
     }
 
     /** The piece has been drawn (art/room, tools/scenery.py): only then is it sold. */
-    fun has(item: Item): Boolean = Painted.of(layer(item, night = true)) != null
+    fun has(item: Item): Boolean = if (item.landscape) Daylight.entries.all {
+        Painted.of(layer(item, it == Daylight.NIGHT, it)) != null
+    } else Painted.of(layer(item, night = true)) != null
 
     /** What the shop sells: every piece that has been drawn. */
     val shop: List<Item> by lazy { Item.entries.filter { has(it) } }
@@ -60,7 +65,7 @@ object Room {
     /** The season's drawn decorations, by their pictures' names (room/season_<name>). */
     private fun seasonal(season: Season, placed: Set<Item>): List<String> = when (season) {
         Season.SAMHAIN -> listOf("cobweb", "pumpkins")
-        Season.WINTER -> listOf("fir") + if (Item.WINDOW_MOON in placed || Item.WINDOW_STAINED in placed) emptyList() else listOf("wreath")
+        Season.WINTER -> listOf("fir") + if (placed.any { it.place == Place.WINDOW }) emptyList() else listOf("wreath")
         Season.VALENTINE -> listOf("hearts")
         Season.BOOKDAY -> listOf("bunting", "books")
         Season.MIDSUMMER -> listOf("daisies")
@@ -68,8 +73,8 @@ object Room {
     }.filter { Painted.of("room/season_$it") != null }
 
     /** Everything in the den that can be moved, in the order it is drawn: the den itself stays where it is. */
-    fun pieces(placed: Set<Item>, season: Season, night: Boolean): List<Piece> =
-        order.filter { it in placed && Painted.of(layer(it, night)) != null }.map { Piece(it.name, layer(it, night)) } +
+    fun pieces(placed: Set<Item>, season: Season, night: Boolean, light: Daylight = Daylight.now()): List<Piece> =
+        order.filter { it in placed && Painted.of(layer(it, night, light)) != null }.map { Piece(it.name, layer(it, night, light)) } +
             seasonal(season, placed).map { Piece("season_$it", "room/season_$it") }
 
     /** The bare den, with nothing in it: what the pieces are arranged on. */
@@ -79,7 +84,7 @@ object Room {
     internal fun picture(path: String): Painted.Layer? = Painted.of(path)
 
     @Suppress("UNUSED_PARAMETER")
-    fun scene(placed: Set<Item>, books: List<Int>, night: Boolean, at: Int, season: Season = Season.NONE, sky: Sky = Sky.CLEAR, toys: Boolean = true, moves: Moves = Moves.NONE): Px {
+    fun scene(placed: Set<Item>, books: List<Int>, night: Boolean, at: Int, season: Season = Season.NONE, sky: Sky = Sky.CLEAR, toys: Boolean = true, moves: Moves = Moves.NONE, daylight: Daylight = Daylight.now()): Px {
         val px = Px(W, H)
         val f = at / STEP
         val ph = at / FRAMES.toFloat()
@@ -92,7 +97,7 @@ object Room {
                 if (toys) toy(px, item, night, ph, moves)
                 continue
             }
-            val l = Painted.lay(px, layer(item, night), moves[item.name]) ?: continue
+            val l = Painted.lay(px, layer(item, night, daylight), moves[item.name]) ?: continue
             light(px, item, l, night, f, ph)
             // Snow in winter is the season's own (dress); the rest of the year's weather goes by the day.
             if (item == Item.WINDOW_MOON && season != Season.WINTER) weather(px, l, sky, night, ph)
@@ -218,8 +223,8 @@ object Room {
     }
 
     /** One piece alone on a bit of wall and floor, for the shop. */
-    fun preview(item: Item, books: List<Int>, night: Boolean, f: Int): Px {
-        val full = scene(setOf(item), books, night, f)
+    fun preview(item: Item, books: List<Int>, night: Boolean, f: Int, daylight: Daylight = Daylight.now()): Px {
+        val full = scene(setOf(item), books, night, f, daylight = daylight)
         val (x0, y0, w, h) = when (item.place) {
             app.familiar.domain.Place.WINDOW -> listOf(2, 2, 42, 56)
             app.familiar.domain.Place.WALL -> listOf(102, 20, 42, 84)
@@ -264,7 +269,7 @@ object Room {
                 lay("fir")?.flames?.forEachIndexed { i, (x, y) ->
                     if ((i + f) % 3 != 0) px.glow(x, y, 3.5f, R.gold[5], 50, 2, onlyDrawn = true)
                 }
-                if (Item.WINDOW_MOON in placed || Item.WINDOW_STAINED in placed) for (i in 0 until 10) {
+                if (placed.any { it.place == Place.WINDOW }) for (i in 0 until 10) {
                     val sx = 11 + ((noise(i, 3, 94) + 0.5f) * 24).toInt()
                     val sy = 12 + ((noise(i, 4, 94) + 0.5f) * 30 + ph * 12).toInt() % 34
                     px.set(sx + wx, sy + wy, WHITE, 220)

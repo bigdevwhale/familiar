@@ -1,9 +1,7 @@
 package app.familiar.ui.books
 
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -125,9 +123,9 @@ fun BookScreen(id: Long, data: FamiliarData, go: Go) {
                     Spacer(Modifier.height(6.dp))
                     Text("${bookGenre(book)} · ${shelfName(book.shelfOf)}", style = UType.Small.copy(color = bookColor(book)))
                     if (book.series.isNotBlank()) Text(
-                        (book.volume?.let { stringResource(R.string.volume_n, it) + " · " } ?: "") + book.series,
+                        (book.volume?.let { stringResource(R.string.volume_n, it) + " · " } ?: "") + book.series + "  ›",
                         style = UType.Small.copy(color = U.c.gold),
-                        modifier = Modifier.padding(top = 4.dp).clickable { go.series(book.series) },
+                        modifier = Modifier.fillMaxWidth().clickable { go.series(book.series) }.padding(vertical = 9.dp),
                     )
                     Spacer(Modifier.height(10.dp))
                     if (book.pages > 0) Bar(book.fraction, color = U.c.accent, track = U.c.accentSoft)
@@ -148,14 +146,26 @@ fun BookScreen(id: Long, data: FamiliarData, go: Go) {
                 Shelf.READING, Shelf.PAUSED -> {
                     PrimaryButton(stringResource(R.string.ritual_start), { go.ritual(id) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.LocalFireDepartment)
                     Spacer(Modifier.height(8.dp))
-                    // The rest in one row of small tiles: write it down, set aside, put down for good.
+                    var status by remember { mutableStateOf(false) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ActionTile(Icons.Rounded.Edit, stringResource(R.string.log_tile), Modifier.weight(1f)) { go.log(id) }
-                        ActionTile(
-                            if (book.shelfOf == Shelf.PAUSED) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-                            stringResource(if (book.shelfOf == Shelf.PAUSED) R.string.resume else R.string.pause), Modifier.weight(1f),
-                        ) { container.write { dao().updateBook(book.copy(shelf = if (book.shelfOf == Shelf.PAUSED) Shelf.READING.name else Shelf.PAUSED.name)) } }
-                        ActionTile(Icons.Rounded.Close, stringResource(R.string.abandon_short), Modifier.weight(1f)) { abandoning = true }
+                        ActionTile(Icons.Rounded.Edit, stringResource(R.string.log_pages), Modifier.weight(1f)) { go.log(id) }
+                        androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+                            ActionTile(Icons.Rounded.MoreVert, stringResource(R.string.book_status), Modifier.fillMaxWidth()) { status = true }
+                            androidx.compose.material3.DropdownMenu(status, { status = false }, containerColor = U.c.bg) {
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text(stringResource(if (book.shelfOf == Shelf.PAUSED) R.string.resume else R.string.pause), style = UType.Body) },
+                                    onClick = {
+                                        status = false
+                                        val target = if (book.shelfOf == Shelf.PAUSED) Shelf.READING else Shelf.PAUSED
+                                        container.write { dao().updateBook(book.copy(shelf = target.name)) }
+                                    },
+                                )
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.abandon_short), style = UType.Body.copy(color = U.c.danger)) },
+                                    onClick = { status = false; abandoning = true },
+                                )
+                            }
+                        }
                     }
                 }
                 Shelf.WANT -> PrimaryButton(stringResource(R.string.start_reading), {
@@ -211,10 +221,10 @@ fun BookScreen(id: Long, data: FamiliarData, go: Go) {
             var tab by rememberSaveable { mutableStateOf(0) }
             Spacer(Modifier.height(16.dp))
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(U.c.surface2).padding(4.dp)) {
-                listOf(R.string.book_tab_notes, R.string.book_tab_sittings, R.string.book_tab_place).forEachIndexed { n, res ->
+                listOf(R.string.book_tab_notes, R.string.book_tab_sittings, R.string.book_tab_people, R.string.book_tab_place).forEachIndexed { n, res ->
                     val on = tab == n
                     Text(
-                        stringResource(res), style = UType.Button.copy(color = if (on) U.c.ink else U.c.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                        stringResource(res), style = UType.Button.copy(color = if (on) U.c.ink else U.c.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontSize = 13.5.sp), maxLines = 1,
                         modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (on) U.c.bg else Color.Transparent).clickable { tab = n }.padding(vertical = 10.dp),
                     )
                 }
@@ -266,7 +276,7 @@ fun BookScreen(id: Long, data: FamiliarData, go: Go) {
             else UCard {
                 sittings.forEachIndexed { i, r ->
                     if (i > 0) HorizontalDivider(Modifier.padding(vertical = 10.dp), color = U.c.line)
-                    Row(Modifier.clip(U.RMd).clickable { moving = r }, verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.clip(U.RMd).clickable { moving = r }.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(dateShort(r.end), style = UType.Strong.copy(fontSize = 14.sp))
                             Text(
@@ -285,9 +295,11 @@ fun BookScreen(id: Long, data: FamiliarData, go: Go) {
                 }
             }
             if (sittings.isNotEmpty()) Text(stringResource(R.string.sitting_move_hint), style = UType.Small, modifier = Modifier.padding(top = 6.dp))
-            moving?.let { r -> MoveSitting(r, { moving = null }) { day -> container.write { dao().updateReading(app.familiar.domain.Sittings.moved(r, day)) }; moving = null } }
+            moving?.let { r -> MoveSitting(r, { moving = null }, onDelete = { container.write { app.familiar.data.Library.removeSitting(dao(), r) }; moving = null }) { day -> container.write { dao().updateReading(app.familiar.domain.Sittings.moved(r, day)) }; moving = null } }
 
                 }
+                // The people of the book and their bonds (#146).
+                2 -> PeopleTab(book, data)
                 else -> {
             SectionTitle(stringResource(R.string.f_shelves))
             ShelfChips(data.shelves, book.tagList.toSet()) { t -> container.write { dao().updateBook(book.copy(tags = t.joinToString(NL))) } }
@@ -429,14 +441,24 @@ private fun ActionTile(icon: androidx.compose.ui.graphics.vector.ImageVector, la
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(icon, null, tint = U.c.ink, modifier = Modifier.size(22.dp))
-        Text(label, style = UType.Small.copy(color = U.c.ink), maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+        Text(label, style = UType.Muted.copy(color = U.c.ink), maxLines = 2, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
 /** Another day for a sitting (#116): a calendar up to today. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun MoveSitting(r: app.familiar.data.Reading, onDismiss: () -> Unit, onPick: (java.time.LocalDate) -> Unit) {
+private fun MoveSitting(r: app.familiar.data.Reading, onDismiss: () -> Unit, onDelete: () -> Unit, onPick: (java.time.LocalDate) -> Unit) {
+    var asking by remember { mutableStateOf(false) }
+    if (asking) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { asking = false },
+            text = { Text(stringResource(R.string.sitting_delete_q)) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = onDelete) { Text(stringResource(R.string.sitting_delete), color = U.c.danger) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { asking = false }) { Text(stringResource(android.R.string.cancel)) } },
+        )
+        return
+    }
     val zone = java.time.ZoneId.systemDefault()
     val utc = java.time.ZoneOffset.UTC
     val today = java.time.LocalDate.now(zone)
@@ -456,6 +478,12 @@ private fun MoveSitting(r: app.familiar.data.Reading, onDismiss: () -> Unit, onP
                 state.selectedDateMillis?.let { onPick(java.time.Instant.ofEpochMilli(it).atZone(utc).toLocalDate()) } ?: onDismiss()
             }) { Text(stringResource(R.string.sitting_move)) }
         },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+        dismissButton = {
+            // Deleting a sitting logged by mistake (#136).
+            Row {
+                androidx.compose.material3.TextButton(onClick = { asking = true }) { Text(stringResource(R.string.sitting_delete), color = U.c.danger) }
+                androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
+            }
+        },
     ) { androidx.compose.material3.DatePicker(state, title = { Text(stringResource(R.string.sitting_move_title), modifier = Modifier.padding(start = 24.dp, top = 16.dp)) }) }
 }

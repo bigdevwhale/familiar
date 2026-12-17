@@ -169,7 +169,7 @@ fun Modifier.shelfPress(b: Book, pose: Pose, onClick: () -> Unit, onHold: (() ->
  * would go, and lets it go. [origin] is where this box is in the root; [edge] scrolls the shelf near its ends.
  */
 @Composable
-fun Carrying(drag: ShelfDrag, modifier: Modifier, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
+fun Carrying(drag: ShelfDrag, modifier: Modifier, zoom: Int, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
     var origin by remember { mutableStateOf(Offset.Zero) }
     Box(
         modifier
@@ -213,7 +213,9 @@ fun Carrying(drag: ShelfDrag, modifier: Modifier, content: @Composable androidx.
                     .offset { (drag.pointer - drag.grab - origin).let { IntOffset(it.x.roundToInt(), it.y.roundToInt()) } }
                     .graphicsLayer { scaleX = 1.06f; scaleY = 1.06f; rotationZ = -3f }
                     .shadow(10.dp)
-            ) { if (b != null) CarriedBook(b, drag.pose) else if (o != null) Ornament(o.key) }
+            ) {
+                ShelfZoom(zoom) { if (b != null) CarriedBook(b, drag.pose) else if (o != null) Ornament(o.key) }
+            }
         }
     }
 }

@@ -157,7 +157,8 @@ fun SettingsScreen(data: FamiliarData, onBack: () -> Unit) {
             }
         }
         androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = U.c.line)
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).navigationBarsPadding().padding(bottom = 24.dp)) {
+        val scroll = listOf(rememberScrollState(), rememberScrollState(), rememberScrollState())
+        Column(Modifier.verticalScroll(scroll[page]).padding(horizontal = 18.dp).navigationBarsPadding().padding(bottom = 24.dp)) {
             when (page) {
                 0 -> {
                     if (!canNotify) {

@@ -17,8 +17,9 @@ enum class Genre(val argb: Long, val mood: Mood) {
     companion object {
         fun of(name: String): Genre = entries.firstOrNull { it.name == name } ?: OTHER
 
-        /** Genres that grow a tail: all but OTHER, nine of them at most. */
-        val tails = entries.filter { it != OTHER }
+        /** Genres that grow a tail, nine of them at most. «Other» and own genres standing alone grow one too, a grey one, and it
+         *  is the first to give way when all ten are read (#137). */
+        val tails = entries.toList()
     }
 }
 

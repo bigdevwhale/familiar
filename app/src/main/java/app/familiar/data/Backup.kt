@@ -24,12 +24,15 @@ object Backup {
      */
     suspend fun write(context: Context, dao: FamiliarDao, store: SettingsStore, out: OutputStream) {
         val s = dao.snapshot()
-        val body = body(s, store.export())
+        val settings = store.export()
+        val body = body(s, settings)
+        val assets = settings.optJSONObject("shelf_images")?.optJSONArray("v")
+        val images = if (assets == null) emptyList() else (0 until assets.length()).map { assets.optString(it) }.filter(Covers::isShelfImage)
         JsonWriter(out.bufferedWriter()).use { w ->
             w.beginObject()
             body.keys().forEach { k -> w.name(k); w.any(body.get(k)) }
             w.name("covers").beginObject()
-            pictures(s).forEach { url ->
+            (pictures(s) + images).distinct().forEach { url ->
                 Covers.bytes(context, url)?.let { w.name(url).value(Base64.getEncoder().encodeToString(it)) }
             }
             w.endObject()
@@ -69,7 +72,7 @@ object Backup {
             require(parsed.isSuccess && root.optString("app") == "familiar") { "Not a Familiar backup" }
             val books = snapshot(root, emptyMap())   // read in full before a picture is put in place
             val moved = pictures.mapValues { (url, f) -> Covers.restore(context, url, f.readBytes()) }
-            dao.replaceAll(Snapshot(books.books.map { b -> b.copy(cover = moved[b.cover] ?: b.cover, spine = moved[b.spine] ?: b.spine) }, books.readings, books.pets, books.finds, books.quotes.map { q -> q.copy(picture = moved[q.picture] ?: q.picture) }))
+            dao.replaceAll(Snapshot(books.books.map { b -> b.copy(cover = moved[b.cover] ?: b.cover, spine = moved[b.spine] ?: b.spine) }, books.readings, books.pets, books.finds, books.quotes.map { q -> q.copy(picture = moved[q.picture] ?: q.picture) }, books.characters.map { c -> c.copy(picture = moved[c.picture] ?: c.picture) }, books.bonds))
             root.optJSONObject("settings")?.let { store.import(it) }
             backdrop?.let { f ->
                 f.copyTo(Backdrops.ownFile(context), overwrite = true)
@@ -81,7 +84,7 @@ object Backup {
 
     /** Every picture the library points at: covers, spines and the pictures put with notes. */
     private fun pictures(s: Snapshot): List<String> =
-        (s.books.flatMap { listOf(it.cover, it.spine) } + s.quotes.map { it.picture }).filter { it.isNotBlank() }.distinct()
+        (s.books.flatMap { listOf(it.cover, it.spine) } + s.quotes.map { it.picture } + s.characters.map { it.picture }).filter { it.isNotBlank() }.distinct()
 
     /** [write] into a text, for a library small enough to hold in memory. */
     suspend fun save(context: Context, dao: FamiliarDao, store: SettingsStore): String =
@@ -145,7 +148,13 @@ object Backup {
             JSONObject().put("id", it.id).put("kind", it.kind).put("at", it.at).put("petId", it.petId).put("readingId", it.readingId)
         }))
         .put("quotes", JSONArray(s.quotes.map {
-            JSONObject().put("id", it.id).put("bookId", it.bookId).put("text", it.text).put("page", it.page).put("at", it.at).put("note", it.note).put("picture", it.picture)
+            JSONObject().put("id", it.id).put("bookId", it.bookId).put("text", it.text).put("page", it.page).put("at", it.at).put("note", it.note).put("picture", it.picture).put("fav", it.fav)
+        }))
+        .put("characters", JSONArray(s.characters.map {
+            JSONObject().put("id", it.id).put("bookId", it.bookId).put("name", it.name).put("about", it.about).put("picture", it.picture).put("at", it.at).put("role", it.role)
+        }))
+        .put("bonds", JSONArray(s.bonds.map {
+            JSONObject().put("id", it.id).put("bookId", it.bookId).put("fromId", it.fromId).put("toId", it.toId).put("label", it.label).put("kind", it.kind)
         }))
         .apply { if (settings != null) put("settings", settings) }
 
@@ -190,7 +199,9 @@ object Backup {
             },
             pets = root.list("pets") { Pet(getLong("id"), getString("species"), getString("name"), getLong("joined"), getInt("mana"), optBoolean("active"), optBoolean("shiny"), optString("trait"), optString("form")) },
             finds = root.list("finds") { Find(getLong("id"), getString("kind"), getLong("at"), optLong("petId"), optLong("readingId")) },
-            quotes = root.list("quotes") { Quote(getLong("id"), getLong("bookId"), getString("text"), optInt("page"), getLong("at"), optBoolean("note"), optString("picture").let { moved[it] ?: it }) },
+            quotes = root.list("quotes") { Quote(getLong("id"), getLong("bookId"), getString("text"), optInt("page"), getLong("at"), optBoolean("note"), optString("picture").let { moved[it] ?: it }, optBoolean("fav")) },
+            characters = root.list("characters") { Person(getLong("id"), getLong("bookId"), getString("name"), optString("about"), optString("picture").let { moved[it] ?: it }, getLong("at"), optString("role")) },
+            bonds = root.list("bonds") { Bond(getLong("id"), getLong("bookId"), getLong("fromId"), getLong("toId"), optString("label"), optString("kind")) },
         )
     }
 

@@ -108,6 +108,25 @@ class FeatsTest {
     }
 
     @Test
+    fun notesWrittenInABookCountForMarginalia() {
+        // #141: notes made in the book (and the old note field) both count, a book once.
+        val books = listOf(book(1, done = 3).copy(note = "a thought"), book(2), book(3))
+        val notes = listOf(Quote(1, 1, "x", 0, at(1), note = true), Quote(2, 2, "y", 0, at(1), note = true), Quote(3, 2, "z", 0, at(1), note = true))
+        val v = Feats.values(Stats(books, emptyList(), listOf(pet), now, zone, 20, notes = notes), DenState())
+        assertEquals(2, v[Feat.NOTES])
+    }
+
+    @Test
+    fun piecesNoLongerPushEachOtherOut() {
+        // #142: an armchair beside the fireplace; only a window or a den takes another's place.
+        var placed = app.familiar.domain.Den.place(emptySet(), app.familiar.domain.Item.FIREPLACE)
+        placed = app.familiar.domain.Den.place(placed, app.familiar.domain.Item.ARMCHAIR)
+        placed = app.familiar.domain.Den.place(placed, app.familiar.domain.Item.WINDOW_MOON)
+        placed = app.familiar.domain.Den.place(placed, app.familiar.domain.Item.WINDOW_STAINED)
+        assertEquals(setOf("FIREPLACE", "ARMCHAIR", "WINDOW_STAINED"), placed)
+    }
+
+    @Test
     fun achievementsAreMeasuredFromTheShelf() {
         val books = listOf(
             book(1, Genre.FANTASY, pages = 620, done = 3).copy(author = "Le Guin", rating = 10),

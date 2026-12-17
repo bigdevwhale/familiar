@@ -146,7 +146,7 @@ private fun Tile(what: String?, label: String, selected: Boolean, stamp: Long, p
         }
         androidx.compose.material3.Text(
             label, style = app.familiar.ui.theme.UType.Small.copy(color = if (selected) U.c.accent else U.c.muted),
-            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
+            maxLines = 3, minLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
         )
     }
 }

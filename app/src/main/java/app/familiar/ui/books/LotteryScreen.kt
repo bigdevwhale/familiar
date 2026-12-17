@@ -74,9 +74,10 @@ object Lottery {
  * with a little prophecy.
  */
 @Composable
-fun LotteryScreen(data: FamiliarData, go: Go, own: String = "") {
+fun LotteryScreen(data: FamiliarData, go: Go, own: String = "", only: Set<Long> = emptySet()) {
     val container = LocalContext.current.container
-    val wanted = Lottery.pool(data.books, own)
+    // From a filtered shelf, only what it shows (#139): e-books alone, say.
+    val wanted = remember(data.books) { Lottery.pool(data.books, own).let { pool -> if (only.isEmpty()) pool else pool.filter { it.id in only }.ifEmpty { data.books.filter { it.id in only } } } }
     var round by rememberSaveable { mutableIntStateOf(0) }
     var drawn by rememberSaveable { mutableLongStateOf(0L) }
     var shown by remember { mutableIntStateOf(0) }
@@ -130,16 +131,14 @@ fun LotteryScreen(data: FamiliarData, go: Go, own: String = "") {
             }
             Spacer(Modifier.height(16.dp))
         }
-        if (wanted.isNotEmpty()) Column(Modifier.navigationBarsPadding().padding(horizontal = 18.dp, vertical = 12.dp)) {
+        if (book != null) Column(Modifier.navigationBarsPadding().padding(horizontal = 18.dp, vertical = 12.dp)) {
             PrimaryButton(stringResource(R.string.lottery_take), {
-                book?.let { b ->
-                    container.write { dao().updateBook(b.copy(shelf = Shelf.READING.name, started = b.started ?: System.currentTimeMillis(), drawn = true)) }
-                    go.back()
-                    go.book(b.id)
-                }
-            }, Modifier.fillMaxWidth(), enabled = book != null, icon = Icons.Rounded.LocalFireDepartment)
+                container.write { dao().updateBook(book.copy(shelf = Shelf.READING.name, started = book.started ?: System.currentTimeMillis(), drawn = true)) }
+                go.back()
+                go.book(book.id)
+            }, Modifier.fillMaxWidth(), icon = Icons.Rounded.LocalFireDepartment)
             Spacer(Modifier.height(8.dp))
-            SoftButton(stringResource(R.string.lottery_again), { if (book != null) round++ }, Modifier.fillMaxWidth(), color = U.c.gold, soft = U.c.goldSoft, icon = Icons.Rounded.Casino)
+            SoftButton(stringResource(R.string.lottery_again), { round++ }, Modifier.fillMaxWidth(), color = U.c.gold, soft = U.c.goldSoft, icon = Icons.Rounded.Casino)
         }
     }
 }

@@ -89,7 +89,7 @@ fun LogScreen(id: Long, data: FamiliarData, go: Go) {
                 pickingDay = false
             }
             androidx.compose.runtime.key(mode) {
-            SittingForm(book, book.page, book.page, data.species == Species.SLIME, stringResource(R.string.feed), timed = byTime, listen = byTime && listened, skipPage = byTime, pickDay = true) { input ->
+            SittingForm(book, book.page, book.page, data.species == Species.SLIME, stringResource(R.string.feed), timed = byTime, listen = byTime && listened, skipPage = byTime, pickDay = true, minutes = if (byTime) minutes.toIntOrNull() ?: 0 else null) { input ->
                 container.scope.launch {
                     val now = day ?: System.currentTimeMillis()
                     val mins = if (byTime) (minutes.toIntOrNull() ?: 0).coerceIn(0, 600) else 0

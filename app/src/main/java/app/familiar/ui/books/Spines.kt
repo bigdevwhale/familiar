@@ -1,16 +1,22 @@
 package app.familiar.ui.books
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,6 +25,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
@@ -27,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -45,6 +55,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -62,7 +74,9 @@ import app.familiar.domain.Genre
 import app.familiar.domain.OwnGenre
 import app.familiar.ui.components.BookCover
 import app.familiar.ui.theme.Cormorant
+import app.familiar.ui.theme.Nunito
 import app.familiar.ui.theme.U
+import kotlin.math.roundToInt
 
 /** How the shelf is laid out on the planks: which books stand together on each one. */
 object Spines {
@@ -81,6 +95,11 @@ object Spines {
         set(v) { evenState.value = v }
 
     /** How far the size of every book, and of one by hand, can go. */
+    val ZOOM = 40..125
+
+    // Packing uses the same logical width as the scaled drawing, less the two 6dp margins.
+    fun room(widthDp: Int, zoom: Int): Int = (widthDp * 100 / zoom.coerceIn(ZOOM) - 12).coerceAtLeast(1)
+
     val SCALE = 60..150
     val TALL = 80..220
     val THICK = 10..70
@@ -160,25 +179,51 @@ object Spines {
 
     fun groups(books: List<Book>, cycles: Boolean = true, decor: List<Decor.Placed> = emptyList(), breaks: Set<Long> = emptySet()): List<Group> {
         val out = mutableListOf<Group>()
-        val after = decor.groupBy { it.after }
+        val after = decor.filterNot { it.free }.groupBy { it.after }
         // Things put before every book; those after a book not shown here aren't shown either.
         after[0L]?.let { l -> out += Group("", l.map { Piece(it) }) }
         val seen = HashSet<String>()
         val piles = books.filter { it.pile.isNotEmpty() }.groupBy { it.pile }
         val seenPiles = HashSet<String>()
         var loose = mutableListOf<Book>()
-        fun flush() { if (loose.isNotEmpty()) out += Group("", pieces(loose, after)); loose = mutableListOf() }
-        for (b in books) {
-            // The reader asked for a new plank from this book on (#65).
-            if (b.id in breaks) { flush(); out += Group(BREAK, emptyList()) }
-            if (b.pile.isNotEmpty()) { if (seenPiles.add(b.pile)) loose += piles.getValue(b.pile); continue }
-            val key = b.series.trim().lowercase()
-            if (!cycles || key.isEmpty()) { loose += b; continue }
-            if (!seen.add(key)) continue
-            val volumes = books.filter { it.pile.isEmpty() && it.series.trim().lowercase() == key }.sortedWith(compareBy({ it.volume ?: Int.MAX_VALUE }, { it.added }))
-            if (volumes.size < 2) { loose += b; continue }
+        fun flush() {
+            if (loose.isNotEmpty()) out += Group("", pieces(loose, after))
+            loose = mutableListOf()
+        }
+        // Split the actual shelf order. A break inside a series belongs to the sorted volume,
+        // not to its position in the original library list. Keep hand-built piles together.
+        fun startRow() {
             flush()
-            out += Group(b.series.trim(), pieces(volumes, after))
+            if (out.isNotEmpty() && out.last().name != BREAK) out += Group(BREAK, emptyList())
+        }
+        for (b in books) {
+            if (b.pile.isNotEmpty()) {
+                if (seenPiles.add(b.pile)) {
+                    val pile = piles.getValue(b.pile)
+                    if (pile.any { it.id in breaks }) startRow()
+                    loose += pile
+                }
+                continue
+            }
+            val key = b.series.trim().lowercase()
+            if (cycles && key.isNotEmpty()) {
+                if (!seen.add(key)) continue
+                val volumes = books.filter { it.pile.isEmpty() && it.series.trim().lowercase() == key }
+                    .sortedWith(compareBy({ it.volume ?: Int.MAX_VALUE }, { it.added }))
+                if (volumes.size >= 2) {
+                    flush()
+                    var from = 0
+                    for ((i, volume) in volumes.withIndex()) if (volume.id in breaks) {
+                        if (i > from) out += Group(b.series.trim(), pieces(volumes.subList(from, i), after))
+                        startRow()
+                        from = i
+                    }
+                    out += Group(b.series.trim(), pieces(volumes.drop(from), after))
+                    continue
+                }
+            }
+            if (b.id in breaks) startRow()
+            loose += b
         }
         flush()
         return out
@@ -235,14 +280,68 @@ object Spines {
 
     const val GAP = 2
     const val GROUP_GAP = 12
+
+    /** How wide a plank must be for [row] to stand on it whole, the plank's own padding included. */
+    fun span(row: List<Group>): Int = row.sumOf { it.width } + GROUP_GAP * (row.size - 1).coerceAtLeast(0) + 12
     const val PILE = 6
+}
+
+/** Centre a sparse row in the widest clear space without moving its ornaments or splitting a series. */
+internal fun rowSpacing(groups: List<Spines.Group>, room: Int, objects: List<Rect>, alignment: String = "auto"): Pair<Int, Int> {
+    val used = groups.sumOf { it.width } + (groups.size - 1) * Spines.GROUP_GAP
+    val free = (room - used).coerceAtLeast(0)
+    val wanted = when (alignment) {
+        "left" -> 0
+        "center" -> free / 2
+        "right" -> free
+        else -> null
+    }
+    val packed = (wanted ?: 0) to Spines.GAP
+    // Inline objects belong to the book block and already participate in its positioning.
+    if (groups.any { g -> g.pieces.any { it.ornament != null } }) return packed
+    if (objects.isEmpty() && (wanted != null || free < room / 4)) return packed
+    var start = 0
+    var left = 0
+    var available = 0
+    var nearest: Int? = null
+    fun consider(end: Int) {
+        if (wanted != null && end - start >= used) {
+            val candidate = wanted.coerceIn(start, end - used)
+            val previous = nearest
+            if (previous == null || kotlin.math.abs(candidate - wanted) < kotlin.math.abs(previous - wanted)) {
+                nearest = candidate
+            }
+        }
+        if (end - start > available) {
+            left = start
+            available = end - start
+        }
+    }
+    for (box in objects.sortedBy { it.left }) {
+        // Six dp of margin on the board and another four clear of the decoration.
+        consider(box.left.toInt() - 10)
+        start = maxOf(start, box.right.roundToInt() - 2)
+    }
+    consider(room)
+    if (wanted != null) return (nearest ?: wanted) to Spines.GAP
+    if (available < used) return packed
+    val gaps = (groups.singleOrNull()?.takeIf { it.name.isEmpty() }?.pieces?.size ?: 1) - 1
+    val extra = if (gaps > 0) minOf(8, (available - used) / (gaps + 3)) else 0
+    return (left + (available - used - gaps * extra) / 2) to (Spines.GAP + extra)
+}
+
+/** Change only the drawing density. Toolbar labels and touch controls keep their normal size. */
+@Composable
+internal fun ShelfZoom(zoom: Int, content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val scaled = Density(density.density * zoom.coerceIn(Spines.ZOOM) / 100f, density.fontScale)
+    CompositionLocalProvider(LocalDensity provides scaled, content = content)
 }
 
 /**
  * One plank of the shelf: its books standing (or lying) on it, the things put among them, a cycle's name on a
  * brass plate under its volumes. [onHold] is a long press on a book that isn't dragged, to change how it stands
- * and looks; [onThing] a tap (or long press) on a thing, to change it. [onAdd], while decorating: the place at the
- * plank's end to put something new, after the plank's last book.
+ * and looks; [onThing] edits a decoration. Floating objects do not affect book packing.
  */
 @Composable
 fun Plank(
@@ -252,87 +351,120 @@ fun Plank(
     labels: Boolean = true,
     look: PlankLook = PlankLook(),
     onThing: ((Decor.Placed) -> Unit)? = null,
-    onAdd: (() -> Unit)? = null,
+    floating: List<Decor.Placed> = emptyList(),
+    onMove: ((Decor.Placed) -> Unit)? = null,
+    holdToMove: Boolean = false,
+    /** Pixels the wall runs past each side of the plank, out to the screen's edges on the shelf itself. */
+    bleed: Int = 0,
 ) {
     val named = labels && groups.any { it.name.isNotEmpty() }
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.Bottom) {
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spines.GROUP_GAP.dp), verticalAlignment = Alignment.Bottom) {
-                groups.forEach { g ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spines.GAP.dp), verticalAlignment = Alignment.Bottom) {
-                        g.pieces.forEach { p ->
-                            val o = p.ornament
-                            when {
-                                o != null -> Box(Modifier.thingPress(o) { onThing?.invoke(o) }) { Ornament(o.key) }
-                                p.pose == Pose.STAND -> p.books.first().let { b -> Spine(b, Spines.width(b).dp, Spines.height(b).dp, { onBook(b) }, onHold?.let { h -> { h(b) } }) }
-                                p.pose == Pose.FACE -> p.books.first().let { b -> FacingOut(b, { onBook(b) }, onHold?.let { h -> { h(b) } }) }
-                                else -> Pile(p, onBook, onHold)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // A row longer than the screen (rows set by hand, not by its width: Settings.shelfWide) is swiped
+        // sideways: the books, the wood and the plates move, the wall behind them stays.
+        val span = Spines.span(groups)
+        val wide = span > maxWidth.value.toInt()
+        val plankWidth = if (wide) span else maxWidth.value.toInt()
+        val space = if (floating.isEmpty()) null else ShelfSpace(groups, plankWidth, look.alignment)
+        val (inset, gap) = rowSpacing(groups, (plankWidth - 12).coerceAtLeast(1), space?.let { floating.map(it::bounds) }.orEmpty(), look.alignment)
+        // The illustration continues under the wood, hanging trim and series labels.
+        ShelfWall(look.wall, Modifier.matchParentSize().bleed(bleed), look.slice, look.slices, square = bleed > 0)
+        val sideways = rememberScrollState()
+        Box(if (wide) Modifier.fillMaxWidth().horizontalScroll(sideways) else Modifier.fillMaxWidth()) {
+        Column(if (wide) Modifier.width(span.dp) else Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().heightIn(min = if (floating.isEmpty() && look.wall.isBlank() && onMove == null) 0.dp else 164.dp),
+                contentAlignment = Alignment.BottomStart) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp).padding(start = inset.dp), verticalAlignment = Alignment.Bottom) {
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spines.GROUP_GAP.dp), verticalAlignment = Alignment.Bottom) {
+                        groups.forEach { g ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(gap.dp), verticalAlignment = Alignment.Bottom) {
+                                g.pieces.forEach { p ->
+                                    val o = p.ornament
+                                    when {
+                                        o != null -> Box(Modifier.thingPress(o) { onThing?.invoke(o) }) { Ornament(o.key) }
+                                        p.pose == Pose.STAND -> p.books.first().let { b -> Spine(b, Spines.width(b).dp, Spines.height(b).dp, { onBook(b) }, onHold?.let { h -> { h(b) } }) }
+                                        p.pose == Pose.FACE -> p.books.first().let { b -> FacingOut(b, { onBook(b) }, onHold?.let { h -> { h(b) } }) }
+                                        else -> Pile(p, onBook, onHold)
+                                    }
+                                }
                             }
                         }
                     }
                 }
+                if (space != null) ShelfOverlay(floating, Modifier.matchParentSize(), space, onThing, onMove, holdToMove)
             }
-            // Decorating: a place at the end of the plank to put something.
-            if (onAdd != null) Box(
-                Modifier.padding(start = Spines.GROUP_GAP.dp).size(Decor.width(Decor.SLOT).dp, 64.dp)
-                    .clip(RoundedCornerShape(6.dp)).border(1.5.dp, U.c.accent, RoundedCornerShape(6.dp)).clickable { onAdd() },
-                contentAlignment = Alignment.Center,
-            ) { Text("+", style = TextStyle(fontSize = 26.sp, color = U.c.accent, fontWeight = FontWeight.Bold)) }
+            // A cycle's name plate on the wood itself, not under the board (where a garland would push it lower).
+            Box(Modifier.fillMaxWidth()) {
+                Board(look)
+                if (named) Plates(groups, inset, plankWidth)
+            }
         }
-        Board(look)
-        if (named) Plates(groups)
+        }
+        // More of the row past an edge: a soft shade there says so.
+        if (wide) {
+            val shade = Color.Black.copy(alpha = 0.28f)
+            Box(Modifier.matchParentSize().drawBehind {
+                val edge = 16.dp.toPx()
+                if (sideways.canScrollForward) drawRect(Brush.horizontalGradient(listOf(Color.Transparent, shade), size.width - edge, size.width),
+                    androidx.compose.ui.geometry.Offset(size.width - edge, 0f), androidx.compose.ui.geometry.Size(edge, size.height))
+                if (sideways.canScrollBackward) drawRect(Brush.horizontalGradient(listOf(shade, Color.Transparent), 0f, edge),
+                    androidx.compose.ui.geometry.Offset.Zero, androidx.compose.ui.geometry.Size(edge, size.height))
+            })
+        }
     }
 }
 
-/** The brass plates, each centred under its cycle, half on the plank's front. */
-@Composable
-private fun Plates(groups: List<Spines.Group>) {
-    // Where each group starts and ends along the plank.
-    val starts = mutableListOf<Int>()
-    var x = 6
-    groups.forEach { g -> starts += x; x += g.width + Spines.GROUP_GAP }
-    val shown = groups.indices.filter { groups[it].name.isNotEmpty() }
-    // How wide each plate may be: its own volumes and the gaps beside them, and the place of any unnamed books
-    // next to it, but never over a neighbour's plate (a long cycle name ran across the next cycle's, #52).
-    val room = shown.map { i ->
-        var l = i
-        while (l > 0 && groups[l - 1].name.isEmpty()) l--
-        var r = i
-        while (r < groups.lastIndex && groups[r + 1].name.isEmpty()) r++
-        val from = if (l == i) starts[i] - Spines.GROUP_GAP / 2 else starts[l]
-        val to = if (r == i) starts[i] + groups[i].width + Spines.GROUP_GAP / 2 else starts[r] + groups[r].width
-        maxOf(to - from, 40) to from
+internal data class PlateSlot(val name: String, val centre: Int, val left: Int, val right: Int)
+
+/** Divide any intervening loose books between the two series, leaving a gap between their plates. */
+internal fun plateSlots(groups: List<Spines.Group>, inset: Int, width: Int): List<PlateSlot> {
+    var x = 6 + inset
+    val starts = groups.map { g -> x.also { x += g.width + Spines.GROUP_GAP } }
+    val series = groups.indices.filter { groups[it].name.isNotEmpty() }
+    val boundaries = series.zipWithNext { a, b -> (starts[a] + groups[a].width + starts[b]) / 2 }
+    return series.mapIndexed { k, i ->
+        val left = boundaries.getOrNull(k - 1)?.plus(2) ?: 0
+        val right = boundaries.getOrNull(k)?.minus(2) ?: width
+        PlateSlot(groups[i].name, starts[i] + groups[i].width / 2, left, right)
     }
+}
+
+/** Centred on the board's wood; a plate of two lines runs below it. The tallest sets the space before the next row. */
+@Composable
+private fun Plates(groups: List<Spines.Group>, inset: Int, width: Int) {
+    val slots = plateSlots(groups, inset, width)
     Layout(
         content = {
-            shown.forEach { i ->
-                val g = groups[i]
-                Text(
-                    g.name,
-                    maxLines = 1,
+            slots.forEach { slot ->
+                val available = (slot.right - slot.left).coerceAtLeast(1)
+                BasicText(
+                    slot.name,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    style = TextStyle(fontFamily = Cormorant, fontStyle = FontStyle.Italic, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = Color(0xFF3B2A12)),
-                    modifier = Modifier.widthIn(max = room[shown.indexOf(i)].first.dp)
+                    autoSize = TextAutoSize.StepBased(10.sp, 12.5.sp, 0.5.sp),
+                    style = TextStyle(
+                        fontFamily = Cormorant, fontStyle = FontStyle.Italic, fontWeight = FontWeight.SemiBold,
+                        lineHeight = 14.sp, textAlign = TextAlign.Center, lineBreak = LineBreak.Heading,
+                        color = Color(0xFF3B2A12),
+                    ),
+                    modifier = Modifier.widthIn(max = available.dp)
                         .shadow(2.dp, RoundedCornerShape(3.dp))
                         .background(Brush.verticalGradient(listOf(Color(0xFFF3DC9C), Color(0xFFC9A253))), RoundedCornerShape(3.dp))
-                        .padding(horizontal = 8.dp, vertical = 1.dp),
+                        .padding(horizontal = (available / 14).coerceIn(2, 6).dp, vertical = 1.dp),
                 )
             }
         },
-        modifier = Modifier.fillMaxWidth().offset(y = (-12).dp),
+        modifier = Modifier.fillMaxWidth(),
     ) { measurables, c ->
         val ps = measurables.map { it.measure(Constraints(maxWidth = c.maxWidth)) }
         val h = ps.maxOfOrNull { it.height } ?: 0
-        // The plates overlap the plank above, so they take less room below it than they are tall.
-        layout(c.maxWidth, (h - 12.dp.roundToPx()).coerceAtLeast(0)) {
+        val wood = 17.dp.roundToPx()
+        layout(c.maxWidth, maxOf(wood, h)) {
             ps.forEachIndexed { k, p ->
-                val i = shown[k]
-                val centre = (starts[i] + groups[i].width / 2).dp.roundToPx()
-                // Centred under its volumes, kept inside the room it was given.
-                val (w, from) = room[k]
-                val lo = from.dp.roundToPx()
-                val hi = (from + w).dp.roundToPx() - p.width
-                p.place((centre - p.width / 2).coerceIn(lo, maxOf(lo, hi)).coerceIn(0, (c.maxWidth - p.width).coerceAtLeast(0)), 0)
+                val slot = slots[k]
+                val lo = slot.left.dp.roundToPx()
+                val hi = slot.right.dp.roundToPx() - p.width
+                val x = slot.centre.dp.roundToPx() - p.width / 2
+                p.place(x.coerceIn(lo, maxOf(lo, hi)).coerceIn(0, (c.maxWidth - p.width).coerceAtLeast(0)), ((wood - p.height) / 2).coerceAtLeast(0))
             }
         }
     }
@@ -445,17 +577,20 @@ private fun BookBody(b: Book, width: Dp, height: Dp, lying: Boolean, modifier: M
             )
             // Where the title runs: clear of the bands, labels and blocks each style puts at the ends.
             val (top, bottom) = when (style) {
+                SpineStyle.AUTO -> 0.09f to (if (numbered) 0.18f else 0.09f)
                 SpineStyle.PAPER -> 0.08f to 0.24f
                 SpineStyle.LEATHER -> 0.24f to 0.24f
                 SpineStyle.MODERN -> 0.06f to (if (numbered) 0.22f else 0.12f)
                 else -> 0.13f to (if (numbered) 0.2f else 0.13f)
             }
-            Text(
+            val maxSize = minOf((thick.value * 0.62f).coerceIn(9f, 14f), if (l.font == Cormorant) 14f else 12.5f)
+            BasicText(
                 if (l.upper) b.title.uppercase() else b.title,
+                autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = maxSize.sp, stepSize = 0.5.sp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = text,
-                modifier = if (lying) Modifier.align(Alignment.Center).padding(horizontal = long * 0.13f)
+                modifier = if (lying) Modifier.align(Alignment.Center).padding(start = long * top, end = long * bottom)
                 else Modifier.align(Alignment.Center)
                     .padding(top = long * top, bottom = long * bottom)
                     .vertical()
@@ -477,6 +612,7 @@ private class Letters(val font: FontFamily, val weight: FontWeight, val ink: Col
 private val Gilt = Color(0xFFF2D58A)
 
 private fun letters(style: SpineStyle) = when (style) {
+    SpineStyle.AUTO -> Letters(Nunito, FontWeight.Bold, Color(0xFFFFF6E4))
     SpineStyle.LEATHER -> Letters(Cormorant, FontWeight.Bold, Gilt)
     SpineStyle.NIGHT -> Letters(Cormorant, FontWeight.SemiBold, Gilt, upper = true, shadow = false, spacing = 1.5.sp)
     SpineStyle.PAPER -> Letters(FontFamily.SansSerif, FontWeight.Bold, Color(0xFF1E1A16), upper = true, shadow = false, spacing = 0.5.sp)
@@ -498,16 +634,18 @@ private fun DrawScope.spine(style: SpineStyle, own: Boolean, img: ImageBitmap?, 
     when {
         own && img != null -> drawImage(img, dstSize = IntSize(w.toInt(), h.toInt()))
         style == SpineStyle.AUTO && img != null -> {
-            // A thin strip near the binding, stretched across: the cover's colours run down it in streaks
-            // without its lettering, which would only fight the title.
-            val srcW = (img.width * 0.06f).toInt().coerceAtLeast(1)
-            drawImage(
-                img,
-                srcOffset = IntOffset((img.width * 0.1f).toInt().coerceAtMost(img.width - srcW), 0),
-                srcSize = IntSize(srcW, img.height),
-                dstSize = IntSize(w.toInt(), h.toInt()),
-            )
-            drawRect(Color.Black.copy(alpha = 0.32f), size = s)
+            // Keep the cover colours, with a quiet ink wash behind the lettering and gilt end rules.
+            val srcW = (img.height * w / h.coerceAtLeast(1f)).roundToInt().coerceIn(1, img.width)
+            drawImage(img, srcOffset = IntOffset(0, 0), srcSize = IntSize(srcW, img.height),
+                dstSize = IntSize(w.toInt(), h.toInt()))
+            val ink = lerp(Color(0xFF100D1C), base, 0.18f)
+            drawRect(Brush.verticalGradient(
+                0f to ink.copy(alpha = 0.26f), 0.095f to ink.copy(alpha = 0.65f),
+                0.9f to ink.copy(alpha = 0.65f), 1f to ink.copy(alpha = 0.34f),
+                startY = 0f, endY = h,
+            ), size = s)
+            listOf(0.055f, 0.94f).forEach { band(it, 0.008f, Gilt.copy(alpha = 0.85f), 0.12f) }
+            if (numbered) band(0.835f, 0.005f, Gilt.copy(alpha = 0.7f), 0.24f)
         }
         style == SpineStyle.LEATHER -> {
             // Old oxblood leather whatever the genre: grain, raised bands, a black label with a gilt rule.
@@ -599,9 +737,10 @@ private fun Modifier.vertical() = layout { measurable, c ->
 
 /** A cycle on the shelf of spines: its name and how far along, its volumes in order on their own planks. */
 @Composable
-fun CycleShelf(c: app.familiar.domain.Series, room: Int, onCycle: () -> Unit, onHold: ((Book) -> Unit)? = null, onBook: (Book) -> Unit) {
-    app.familiar.ui.components.UCard(onClick = onCycle) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+fun CycleShelf(c: app.familiar.domain.Series, room: Int, zoom: Int, onCycle: () -> Unit, onHold: ((Book) -> Unit)? = null, look: PlankLook = PlankLook(), onBook: (Book) -> Unit) {
+    // The shelf runs to the card's edges, left, right and bottom: only the heading keeps the card's padding.
+    app.familiar.ui.components.UCard(onClick = onCycle, padding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(c.name, style = app.familiar.ui.theme.UType.Strong, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text(
                 androidx.compose.ui.res.stringResource(app.familiar.R.string.cycle_of, c.done, c.books.size),
@@ -609,7 +748,11 @@ fun CycleShelf(c: app.familiar.domain.Series, room: Int, onCycle: () -> Unit, on
             )
         }
         androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
-        // The card's own padding and the plank's take their share of the width.
-        Spines.planks(Spines.groups(c.books, cycles = false), room - 32 - 12).forEach { row -> Plank(row, onBook, onHold, labels = false) }
+        // The card's border and the plank's own padding take their share of the width.
+        ShelfZoom(zoom) {
+            Spines.planks(Spines.groups(c.books, cycles = false), Spines.room(room - 2, zoom)).forEach { row ->
+                Plank(row, onBook, onHold, labels = false, look = look)
+            }
+        }
     }
 }

@@ -29,6 +29,12 @@ import app.familiar.ui.components.UTextField
 import app.familiar.ui.theme.U
 import app.familiar.ui.theme.UType
 
+internal fun validPosition(from: Int, limit: Int, requested: Int?, percent: Int?): Boolean =
+    (percent == null || percent in 0..100) && (requested == null || requested in from..limit)
+
+internal fun hasReading(from: Int, to: Int, minutes: Int?, finished: Boolean): Boolean =
+    finished || to > from || (minutes ?: 0) > 0
+
 /** [finishedOn]: the day the book was finished, when it was another day than today; null for today. */
 class SittingInput(val toPage: Int, val item: String, val finish: Boolean, val finishedOn: Long? = null)
 
@@ -38,7 +44,7 @@ class SittingInput(val toPage: Int, val item: String, val finish: Boolean, val f
  * be dated another day (logged afterwards: finished last week, last year).
  */
 @Composable
-fun SittingForm(book: Book, fromPage: Int, startPage: Int, slime: Boolean, button: String, timed: Boolean = false, listen: Boolean = false, skipPage: Boolean = listen, pickDay: Boolean = false, onSave: (SittingInput) -> Unit) {
+fun SittingForm(book: Book, fromPage: Int, startPage: Int, slime: Boolean, button: String, timed: Boolean = false, listen: Boolean = false, skipPage: Boolean = listen, pickDay: Boolean = false, minutes: Int? = null, hasTimedMinute: Boolean = false, onSave: (SittingInput) -> Unit) {
     var page by remember { mutableIntStateOf(startPage.coerceIn(fromPage, book.cap)) }
     // What was typed: a page, or for an audiobook the time in hours and minutes; or a percent.
     var typed by remember { mutableStateOf("") }
@@ -53,7 +59,18 @@ fun SittingForm(book: Book, fromPage: Int, startPage: Int, slime: Boolean, butto
     // After listening the page in the text is often unknown: skipping it is the default then.
     var noPage by remember { mutableStateOf(skipPage) }
     val known = book.pages > 0
-    fun moved(to: Int) { page = to.coerceIn(fromPage, book.cap) }
+    val invalidPercent = (percent.toIntOrNull() ?: 0) > 100
+    val requested = typed.toIntOrNull() ?: typedTime ?: percent.toIntOrNull()?.let { Book.atPercent(book.pages, it) }
+    val invalidPosition = !noPage && !validPosition(fromPage, book.cap, requested, percent.toIntOrNull())
+    val invalidTime = minutes != null && minutes !in 0..600
+    val done = finish || (!noPage && known && page == book.pages && !invalidPosition)
+    val hasEntry = hasTimedMinute || hasReading(fromPage, if (noPage) fromPage else page, minutes, done)
+    var submitting by remember { mutableStateOf(false) }
+    fun moved(to: Int?) {
+        finish = false
+        before = null
+        page = to?.takeIf { it in fromPage..book.cap } ?: startPage.coerceIn(fromPage, book.cap)
+    }
     Column {
         SectionTitle(stringResource(R.string.stopped_at))
         UCard {
@@ -62,7 +79,7 @@ fun SittingForm(book: Book, fromPage: Int, startPage: Int, slime: Boolean, butto
                 Stepper(
                     if (book.audio) stringResource(R.string.minute_at, app.familiar.ui.hm(page)) else stringResource(R.string.page_n, page), "+${page - fromPage}",
                     // A hold goes by tens: ten minutes of an audiobook, ten pages of a book.
-                    { d -> moved(page + d); typed = ""; typedTime = null; percent = "" }, color = U.c.accent,
+                    { d -> moved((page + d).coerceIn(fromPage, book.cap)); typed = ""; typedTime = null; percent = "" }, color = U.c.accent,
                 )
                 Text(
                     when {
@@ -74,30 +91,38 @@ fun SittingForm(book: Book, fromPage: Int, startPage: Int, slime: Boolean, butto
                     style = UType.Small.copy(color = U.c.muted), modifier = Modifier.padding(bottom = 4.dp),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (book.audio) HoursMinutesField(typedTime, { v -> typedTime = v; percent = ""; v?.let(::moved) }, Modifier.weight(2f))
+                    if (book.audio) HoursMinutesField(typedTime, { v -> typedTime = v; percent = ""; moved(v) }, Modifier.weight(2f))
                     else UTextField(typed, {
                         typed = it.filter(Char::isDigit).take(5)
                         percent = ""
-                        typed.toIntOrNull()?.let(::moved)
+                        moved(typed.toIntOrNull())
                     }, Modifier.weight(2f), number = true, placeholder = stringResource(R.string.page_short))
                     // Readers and players that only show how far you are: a percent works too.
                     if (known) UTextField(percent, {
-                        percent = it.filter(Char::isDigit).take(3).let { p -> if ((p.toIntOrNull() ?: 0) > 100) "100" else p }
+                        percent = it.filter(Char::isDigit).take(3)
                         typed = ""; typedTime = null
-                        percent.toIntOrNull()?.let { p -> moved(Book.atPercent(book.pages, p)) }
+                        moved(percent.toIntOrNull()?.takeIf { it <= 100 }?.let { Book.atPercent(book.pages, it) })
                     }, Modifier.weight(1f), number = true, placeholder = Book.percentOf(book.pages, page).toString(), suffix = "%")
                 }
                 Spacer(Modifier.height(6.dp))
-                Text(stringResource(if (book.audio) R.string.listened_now else R.string.read_now, app.familiar.ui.amount(page - fromPage, book.audio)), style = UType.Small.copy(color = U.c.muted))
+                if (invalidPosition) Text(
+                    when {
+                        invalidPercent -> stringResource(R.string.percent_range)
+                        book.audio -> stringResource(R.string.time_range, app.familiar.ui.hm(fromPage), app.familiar.ui.hm(book.cap))
+                        else -> stringResource(R.string.page_limits, fromPage, book.cap)
+                    }, style = UType.Muted.copy(color = U.c.danger),
+                ) else Text(stringResource(if (book.audio) R.string.listened_now else R.string.read_now, app.familiar.ui.amount(page - fromPage, book.audio)), style = UType.Small.copy(color = U.c.muted))
             }
             // Finished when said so or when the last page is reached. Undoing it goes back to where
             // the page was before, else the last page would keep the switch on.
-            val atEnd = known && page >= book.pages && !noPage
+            val atEnd = known && page >= book.pages && !noPage && !invalidPosition
             SwitchRow(stringResource(R.string.finished_book), null, finish || atEnd, { on ->
                 finish = on
                 if (on && known && !noPage && !atEnd) { before = page; page = book.pages }
                 if (!on) {
-                    if (atEnd && fromPage < book.pages) page = (before ?: (page - 1)).coerceIn(fromPage, book.pages - 1)
+                    if (atEnd && fromPage < book.pages) {
+                        page = (before ?: (page - 1)).coerceIn(fromPage, book.pages - 1)
+                    }
                     before = null
                 }
                 typed = ""; typedTime = null; percent = ""
@@ -120,11 +145,14 @@ fun SittingForm(book: Book, fromPage: Int, startPage: Int, slime: Boolean, butto
             UTextField(item, { item = it.take(80) }, placeholder = stringResource(R.string.slime_item_hint))
             Text(stringResource(R.string.slime_item_note), style = UType.Small.copy(color = U.c.muted), modifier = Modifier.padding(top = 4.dp))
         }
+        if (invalidTime) Text(stringResource(R.string.minutes_range), style = UType.Muted.copy(color = U.c.danger))
+        else if (!hasEntry && !invalidPosition) Text(stringResource(R.string.log_empty_hint), style = UType.Muted, modifier = Modifier.padding(top = 8.dp))
         Spacer(Modifier.height(18.dp))
         PrimaryButton(button, {
-            val to = if (noPage) fromPage else page
-            val done = finish || (known && to >= book.pages)
-            onSave(SittingInput(to, item, done, day.takeIf { done && pickDay }))
-        }, Modifier.fillMaxWidth())
+            if (!submitting) {
+                submitting = true
+                onSave(SittingInput(if (noPage) fromPage else page, item, done, day.takeIf { done && pickDay }))
+            }
+        }, Modifier.fillMaxWidth(), enabled = !submitting && !invalidPosition && !invalidTime && hasEntry)
     }
 }

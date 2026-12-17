@@ -7,6 +7,7 @@ import app.familiar.data.M10_11
 import app.familiar.data.M11_12
 import app.familiar.data.M12_13
 import app.familiar.data.M13_14
+import app.familiar.data.M14_15
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -17,7 +18,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 
-/** A database left by 1.18 (version 10) opens with its books, and their stars become halves (#60, #67). */
+/** A database left by 1.18 (version 10) opens with its books, and their stars become halves (#60, #67), up to today's version. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class MigrationTest {
@@ -38,11 +39,15 @@ class MigrationTest {
             db.execSQL("INSERT INTO books (id, title, author, pages, genre, shelf, page, added, rating, cover, audio, series, tags, sub, note, ebook) VALUES (1, 'Dune', '', 600, 'FANTASY', 'DONE', 600, 0, 4, '', 0, '', '', '', '', 0)")
             db.version = 10
         }
-        val room = Room.databaseBuilder(ctx, FamiliarDatabase::class.java, name).addMigrations(M10_11, M11_12, M12_13, M13_14).allowMainThreadQueries().build()
+        val room = Room.databaseBuilder(ctx, FamiliarDatabase::class.java, name).addMigrations(M10_11, M11_12, M12_13, M13_14, M14_15).allowMainThreadQueries().build()
         val books = room.dao().books()
         assertEquals(1, books.size)
         assertEquals(8, books.single().rating)
         assertFalse(room.dao().quotes().any { it.note })
+        // Version 15's tables are there and empty (characters, bonds, a favourite quote).
+        room.openHelper.readableDatabase.query("SELECT COUNT(*) FROM characters").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+        room.openHelper.readableDatabase.query("SELECT COUNT(*) FROM bonds").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+        assertFalse(room.dao().quotes().any { it.fav })
         room.close()
     }
 }

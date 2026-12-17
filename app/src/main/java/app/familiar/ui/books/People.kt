@@ -1,0 +1,617 @@
+package app.familiar.ui.books
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.AddLink
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.FamilyRestroom
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FlashOn
+import androidx.compose.material.icons.rounded.Handshake
+import androidx.compose.material.icons.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.automirrored.rounded.Label
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Whatshot
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.familiar.R
+import app.familiar.container
+import app.familiar.data.Bond
+import app.familiar.data.Book
+import app.familiar.data.Covers
+import app.familiar.data.Person
+import app.familiar.ui.FamiliarData
+import app.familiar.ui.components.PrimaryButton
+import app.familiar.ui.components.UTextField
+import app.familiar.ui.theme.Cormorant
+import app.familiar.ui.theme.U
+import app.familiar.ui.theme.UType
+import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/** A person's part in the story (#146). */
+enum class Role(val icon: ImageVector, val argb: Long, @StringRes val label: Int) {
+    HERO(Icons.Rounded.AutoAwesome, 0xFFE0B04A, R.string.role_hero),
+    ALLY(Icons.Rounded.Shield, 0xFF5DB37E, R.string.role_ally),
+    VILLAIN(Icons.Rounded.Whatshot, 0xFFD2475A, R.string.role_villain),
+    SIDE(Icons.Rounded.Person, 0xFF8C8AA6, R.string.role_side),
+    MYSTERY(Icons.Rounded.HelpOutline, 0xFF8E6BD8, R.string.role_mystery);
+
+    val color get() = Color(argb)
+
+    companion object { fun of(name: String) = entries.firstOrNull { it.name == name } }
+}
+
+/** What kind of bond two people have (#146): each with its glyph and colour on the map. */
+enum class Tie(val icon: ImageVector, val argb: Long, @StringRes val label: Int) {
+    FRIEND(Icons.Rounded.Handshake, 0xFF5DB37E, R.string.tie_friend),
+    LOVE(Icons.Rounded.Favorite, 0xFFE2789C, R.string.tie_love),
+    FAMILY(Icons.Rounded.FamilyRestroom, 0xFFE0B04A, R.string.tie_family),
+    MENTOR(Icons.Rounded.School, 0xFF3FB0C9, R.string.tie_mentor),
+    ALLY(Icons.Rounded.Shield, 0xFF4FA3A0, R.string.tie_ally),
+    RIVAL(Icons.Rounded.EmojiEvents, 0xFFE08A3C, R.string.tie_rival),
+    ENEMY(Icons.Rounded.FlashOn, 0xFFD2475A, R.string.tie_enemy),
+    OTHER(Icons.Rounded.MoreHoriz, 0xFF8C8AA6, R.string.tie_other);
+
+    val color get() = Color(argb)
+
+    companion object { fun of(name: String) = entries.firstOrNull { it.name == name } ?: OTHER }
+}
+
+/** Colours for people without a part, given in turn so no two side by side look alike. */
+private val inks = listOf(0xFF8E6BD8, 0xFF3FB0C9, 0xFFE2789C, 0xFFE08A3C, 0xFF4E9A69, 0xFFC27FD0, 0xFF4F6C9E, 0xFFA4673E)
+
+private fun colorOf(p: Person, people: List<Person>): Color =
+    partColor(p.role) ?: Color(inks[Math.floorMod(people.indexOfFirst { it.id == p.id }.coerceAtLeast(0), inks.size)])
+
+/** A part of the reader's own making: any words in [Person.role] that aren't one of [Role]'s names. */
+private fun custom(role: String) = role.isNotBlank() && Role.of(role) == null
+
+/** The part's colour: [Role]'s own, or for a part of one's own one of [inks] picked by its words, the same in every book. */
+private fun partColor(role: String): Color? =
+    Role.of(role)?.color ?: if (custom(role)) Color(inks[Math.floorMod(role.trim().lowercase().hashCode(), inks.size)]) else null
+
+private fun partIcon(role: String): ImageVector = Role.of(role)?.icon ?: Icons.AutoMirrored.Rounded.Label
+
+@Composable
+private fun partLabel(role: String): String = Role.of(role)?.let { stringResource(it.label) } ?: role.trim()
+
+/**
+ * The people of a book (#146): a card for each, with a picture and their part in the story, and a map of who is who to
+ * whom, so a long cast doesn't have to live in the notes.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun PeopleTab(book: Book, data: FamiliarData) {
+    val people = data.characters.filter { it.bookId == book.id }
+    val bonds = data.bonds.filter { b -> b.bookId == book.id && people.any { it.id == b.fromId } && people.any { it.id == b.toId } }
+    var open by remember { mutableStateOf<Person?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    var bonding by remember { mutableStateOf<Bond?>(null) }
+    var linkFrom by remember { mutableStateOf<Long?>(null) }
+
+    Spacer(Modifier.height(18.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.people_tab), style = UType.Title.copy(fontSize = 23.sp), modifier = Modifier.weight(1f))
+        if (people.size >= 2) Pill(stringResource(R.string.bond_short), Icons.Rounded.AddLink, U.c.gold) { linkFrom = people.first().id }
+        Spacer(Modifier.width(8.dp))
+        Pill(stringResource(R.string.person_short), Icons.Rounded.PersonAdd, U.c.accent) { adding = true }
+    }
+    Spacer(Modifier.height(12.dp))
+
+    if (people.isEmpty()) EmptyCast { adding = true }
+    if (people.size >= 2) {
+        BondMap(people, bonds, { open = it }, { bonding = it })
+        val used = bonds.map { Tie.of(it.kind) }.distinct()
+        if (used.isNotEmpty()) FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            used.forEach { t ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(t.icon, null, tint = t.color, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(t.label), style = UType.Small.copy(color = U.c.muted))
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+    // The cast, two cards to a row.
+    people.chunked(2).forEach { pair ->
+        Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            pair.forEach { p -> CastCard(p, people, bonds, Modifier.weight(1f)) { open = p } }
+            if (pair.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+
+    // Parts of the reader's own, from every book, commonest first.
+    val own = remember(data.characters) {
+        data.characters.map { it.role }.filter(::custom).groupingBy { it.trim() }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
+    }
+    if (adding) PersonSheet(book, null, people, bonds, { adding = false }, onLink = {}, onBond = {}, own = own)
+    open?.let { p ->
+        PersonSheet(book, p, people, bonds, { open = null }, onLink = { open = null; linkFrom = p.id }, onBond = { open = null; bonding = it }, own = own)
+    }
+    linkFrom?.let { from -> BondSheet(book, people, null, from) { linkFrom = null } }
+    bonding?.let { b -> BondSheet(book, people, b, b.fromId) { bonding = null } }
+}
+
+/** A small rounded button with a glyph, for the header. */
+@Composable
+private fun Pill(text: String, icon: ImageVector, color: Color, onClick: () -> Unit) {
+    Row(
+        Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.16f)).border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(50))
+            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = color, modifier = Modifier.size(17.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text, style = UType.Button.copy(color = color, fontSize = 13.sp))
+    }
+}
+
+/** No one yet: three empty frames waiting on the wall, and a way to hang the first. */
+@Composable
+private fun EmptyCast(onAdd: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+            .background(Brush.verticalGradient(listOf(U.c.surface2, U.c.surface)))
+            .border(1.dp, U.c.line, RoundedCornerShape(20.dp)).clickable(onClick = onAdd).padding(vertical = 22.dp, horizontal = 18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy((-14).dp), verticalAlignment = Alignment.CenterVertically) {
+            listOf(Role.ALLY, Role.HERO, Role.VILLAIN).forEachIndexed { i, r ->
+                val s = if (i == 1) 68.dp else 54.dp
+                Box(Modifier.size(s).clip(CircleShape).background(Brush.verticalGradient(listOf(r.color.copy(alpha = 0.55f), r.color.copy(alpha = 0.18f)))).border(2.dp, r.color, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(r.icon, null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(s * 0.42f))
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Text(stringResource(R.string.people_empty), style = UType.Muted.copy(textAlign = TextAlign.Center))
+        Spacer(Modifier.height(14.dp))
+        PrimaryButton(stringResource(R.string.person_add), onAdd, Modifier.fillMaxWidth(), icon = Icons.Rounded.PersonAdd)
+    }
+}
+
+/** A person's picture in a ring of their colour; without a picture, their initial on a wash of that colour. */
+@Composable
+private fun Portrait(p: Person, color: Color, size: Dp, modifier: Modifier = Modifier, ring: Dp = 2.5.dp) {
+    val context = LocalContext.current
+    val img by produceState(if (p.picture.isBlank()) null else Covers.cached(p.picture), p.picture) {
+        value = if (p.picture.isBlank()) null else Covers.load(context, p.picture)
+    }
+    Box(
+        modifier.size(size).clip(CircleShape).background(Brush.verticalGradient(listOf(color.copy(alpha = 0.6f), color.copy(alpha = 0.2f)))).border(ring, color, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        val bmp = img
+        if (bmp != null) Image(bmp, null, Modifier.fillMaxSize().padding(ring).clip(CircleShape), contentScale = ContentScale.Crop)
+        else Text(p.name.trim().take(1).uppercase().ifBlank { "?" }, style = UType.Title.copy(color = Color.White, fontSize = (size.value * 0.46f).sp, lineHeight = (size.value * 0.5f).sp))
+    }
+}
+
+/** A card of the cast: a tall picture, the part they play, their name and a line about them, and their bonds as glyphs. */
+@Composable
+private fun CastCard(p: Person, people: List<Person>, bonds: List<Bond>, modifier: Modifier, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val color = colorOf(p, people)
+    val role = p.role.takeIf { it.isNotBlank() }
+    val img by produceState(if (p.picture.isBlank()) null else Covers.cached(p.picture), p.picture) {
+        value = if (p.picture.isBlank()) null else Covers.load(context, p.picture)
+    }
+    val shape = RoundedCornerShape(18.dp)
+    Column(modifier.clip(shape).background(U.c.surface).border(1.dp, color.copy(alpha = 0.35f), shape).clickable(onClick = onClick)) {
+        Box(Modifier.fillMaxWidth().height(150.dp).background(Brush.verticalGradient(listOf(color.copy(alpha = 0.55f), color.copy(alpha = 0.12f))))) {
+            val bmp = img
+            if (bmp != null) Image(bmp, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else {
+                // The part's glyph, large and faint, behind the initial.
+                Icon(role?.let(::partIcon) ?: Icons.Rounded.Person, null, tint = Color.White.copy(alpha = 0.10f), modifier = Modifier.size(130.dp).align(Alignment.BottomEnd).offset(x = 24.dp, y = 22.dp))
+                Text(
+                    p.name.trim().take(1).uppercase(), style = UType.Display.copy(color = Color.White, fontSize = 64.sp, lineHeight = 64.sp),
+                    modifier = Modifier.align(Alignment.Center),
+                )
+            }
+            // A fade at the foot of the picture, so the card reads as one piece.
+            Box(Modifier.fillMaxWidth().height(36.dp).align(Alignment.BottomCenter).background(Brush.verticalGradient(listOf(Color.Transparent, U.c.surface))))
+            if (role != null) Row(
+                Modifier.padding(8.dp).clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 8.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(partIcon(role), null, tint = partColor(role) ?: Color.White, modifier = Modifier.size(13.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(partLabel(role), style = UType.Small.copy(color = Color.White, fontSize = 11.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
+            Text(p.name, style = UType.Title.copy(fontSize = 21.sp, lineHeight = 24.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (p.about.isNotBlank()) Text(p.about, style = UType.Muted.copy(fontSize = 12.5.sp, lineHeight = 17.sp), maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+            val mine = bonds.filter { it.fromId == p.id || it.toId == p.id }
+            if (mine.isNotEmpty()) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
+                mine.take(5).forEach { b ->
+                    val t = Tie.of(b.kind)
+                    Box(Modifier.size(24.dp).clip(CircleShape).background(t.color).border(2.dp, U.c.surface, CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(t.icon, null, tint = Color.White, modifier = Modifier.size(13.dp))
+                    }
+                }
+                if (mine.size > 5) Text("+${mine.size - 5}", style = UType.Small, modifier = Modifier.padding(start = 10.dp).align(Alignment.CenterVertically))
+            }
+        }
+    }
+}
+
+/**
+ * The cast in a ring and a coloured line between those who are bound, the bond's glyph on it. A tap on a face opens the
+ * person, a tap on a glyph the bond.
+ */
+@Composable
+private fun BondMap(people: List<Person>, bonds: List<Bond>, onPerson: (Person) -> Unit, onBond: (Bond) -> Unit) {
+    val density = LocalDensity.current
+    val shape = RoundedCornerShape(20.dp)
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().aspectRatio(if (people.size <= 3) 1.35f else 1f).clip(shape)
+            .background(Brush.radialGradient(listOf(U.c.surface2, U.c.surface)))
+            .border(1.dp, U.c.line, shape),
+    ) {
+        val node = if (people.size > 8) 48.dp else 62.dp
+        val w = with(density) { maxWidth.toPx() }
+        val h = with(density) { maxHeight.toPx() }
+        val r = with(density) { node.toPx() } / 2f
+        val plate = with(density) { 20.dp.toPx() }
+        val rx = w / 2f - r - with(density) { 26.dp.toPx() }
+        val ry = h / 2f - r - plate
+        val at = people.mapIndexed { i, p ->
+            val a = if (people.size == 2) PI * i else -PI / 2 + 2 * PI * i / people.size
+            p.id to Offset(w / 2f + (rx * cos(a)).toFloat(), h / 2f - plate / 2 + (ry * sin(a)).toFloat())
+        }.toMap()
+        val ring = U.c.line
+        Canvas(Modifier.fillMaxSize()) {
+            // A faint ring the cast stands on.
+            drawOval(ring.copy(alpha = 0.6f), topLeft = Offset(w / 2f - rx, h / 2f - plate / 2 - ry), size = androidx.compose.ui.geometry.Size(rx * 2, ry * 2), style = Stroke(1.dp.toPx()))
+            bonds.forEach { b ->
+                val a = at[b.fromId] ?: return@forEach
+                val z = at[b.toId] ?: return@forEach
+                val c = Tie.of(b.kind).color
+                val d = z - a
+                val len = d.getDistance().coerceAtLeast(1f)
+                val u = Offset(d.x / len, d.y / len)
+                val s = a + u * (r + 4.dp.toPx())
+                val tip = z - u * (r + 5.dp.toPx())
+                drawLine(c.copy(alpha = 0.85f), s, tip, strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+                val side = Offset(-u.y, u.x) * 5.dp.toPx()
+                drawLine(c, tip, tip - u * 9.dp.toPx() + side, strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(c, tip, tip - u * 9.dp.toPx() - side, strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+            }
+        }
+        // The bond's glyph on its line, and the reader's own word for it under the glyph.
+        bonds.forEach { b ->
+            val a = at[b.fromId] ?: return@forEach
+            val z = at[b.toId] ?: return@forEach
+            val mid = (a + z) / 2f
+            val t = Tie.of(b.kind)
+            Column(
+                Modifier.offset { IntOffset((mid.x - with(density) { 40.dp.toPx() }).roundToInt(), (mid.y - with(density) { 15.dp.toPx() }).roundToInt()) }
+                    .width(80.dp).clickable { onBond(b) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.size(30.dp).clip(CircleShape).background(t.color).border(2.dp, U.c.surface, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(t.icon, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                }
+                if (b.label.isNotBlank()) Text(
+                    b.label, style = UType.Small.copy(color = t.color, fontSize = 11.sp, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp).clip(RoundedCornerShape(6.dp)).background(U.c.surface.copy(alpha = 0.9f)).padding(horizontal = 5.dp),
+                )
+            }
+        }
+        people.forEach { p ->
+            val o = at[p.id] ?: return@forEach
+            val c = colorOf(p, people)
+            Column(
+                Modifier.offset { IntOffset((o.x - with(density) { 48.dp.toPx() }).roundToInt(), (o.y - r).roundToInt()) }.width(96.dp).clickable { onPerson(p) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Portrait(p, c, node, ring = 3.dp)
+                Text(
+                    p.name, style = UType.Small.copy(color = U.c.ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 3.dp).clip(RoundedCornerShape(8.dp)).background(U.c.bg.copy(alpha = 0.75f)).padding(horizontal = 7.dp, vertical = 1.dp),
+                )
+            }
+        }
+    }
+}
+
+/** A section's small heading inside a sheet. */
+@Composable
+private fun Heading(text: String) = Text(text.uppercase(), style = UType.Eyebrow, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
+
+/** A choice with a glyph: a part in the story, a kind of bond. */
+@Composable
+private fun GlyphChip(text: String, icon: ImageVector, color: Color, on: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.clip(RoundedCornerShape(12.dp)).background(if (on) color.copy(alpha = 0.22f) else U.c.surface)
+            .border(1.dp, if (on) color else U.c.line, RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = 11.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = if (on) color else U.c.muted, modifier = Modifier.size(17.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text, style = UType.Button.copy(color = if (on) U.c.ink else U.c.muted, fontSize = 13.sp))
+    }
+}
+
+/**
+ * A person of [book], new or [person] to mend: a big picture to tap, the name, their part, a few words, and (for one
+ * already there) their bonds.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun PersonSheet(book: Book, person: Person?, people: List<Person>, bonds: List<Bond>, onDismiss: () -> Unit, onLink: () -> Unit, onBond: (Bond) -> Unit, own: List<String> = emptyList()) {
+    val context = LocalContext.current
+    val container = context.container
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf(person?.name.orEmpty()) }
+    var about by remember { mutableStateOf(person?.about.orEmpty()) }
+    var picture by remember { mutableStateOf(person?.picture.orEmpty()) }
+    var role by remember { mutableStateOf(person?.role.orEmpty()) }
+    var asking by remember { mutableStateOf(false) }
+    // A part of one's own being written: null while it isn't.
+    var making by remember { mutableStateOf<String?>(null) }
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch { Covers.importPicked(context, uri)?.let { picture = it } }
+    }
+    fun choose() = pick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+    val draft = (person ?: Person(bookId = book.id, name = "", at = 0)).copy(name = name.ifBlank { "?" }, picture = picture, role = role)
+    val color = partColor(role) ?: if (person != null) colorOf(person, people) else Color(inks[people.size % inks.size])
+    fun save() {
+        if (name.isBlank()) return
+        val p = (person ?: Person(bookId = book.id, name = "", at = System.currentTimeMillis())).copy(name = name.trim(), about = about.trim(), picture = picture, role = role)
+        container.write { if (person == null) dao().insertCharacter(p) else dao().updateCharacter(p) }
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = U.c.bg) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 20.dp)) {
+            Text(book.title, style = UType.Small.copy(color = U.c.muted), maxLines = 1, modifier = Modifier.align(Alignment.CenterHorizontally))
+            Spacer(Modifier.height(12.dp))
+            // The picture, large: a tap puts one in or changes it.
+            Box(Modifier.align(Alignment.CenterHorizontally).clickable { choose() }) {
+                Portrait(draft, color, 120.dp, ring = 4.dp)
+                Box(Modifier.size(38.dp).align(Alignment.BottomEnd).clip(CircleShape).background(color).border(3.dp, U.c.bg, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.PhotoCamera, stringResource(R.string.note_picture_add), tint = Color.White, modifier = Modifier.size(19.dp))
+                }
+            }
+            if (picture.isNotBlank()) TextButton(onClick = { picture = "" }, Modifier.align(Alignment.CenterHorizontally)) {
+                Text(stringResource(R.string.note_picture_remove), color = U.c.muted, style = UType.Small)
+            }
+            Spacer(Modifier.height(10.dp))
+            UTextField(name, { name = it.take(60) }, placeholder = stringResource(R.string.person_name))
+
+            Heading(stringResource(R.string.person_role))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Role.entries.forEach { r -> GlyphChip(stringResource(r.label), r.icon, r.color, role == r.name) { role = if (role == r.name) "" else r.name } }
+                // Parts the reader made up, for this person or any other in any book; one nobody holds any more is gone.
+                (own + listOf(role)).filter(::custom).distinctBy { it.trim().lowercase() }.forEach { r ->
+                    GlyphChip(r.trim(), partIcon(r), partColor(r)!!, role == r) { role = if (role == r) "" else r }
+                }
+                if (making == null) Row(
+                    Modifier.clip(RoundedCornerShape(12.dp)).border(1.dp, U.c.accent.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+                        .clickable { making = "" }.padding(horizontal = 11.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.Add, null, tint = U.c.accent, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(R.string.role_own), style = UType.Button.copy(color = U.c.accent, fontSize = 13.sp))
+                }
+            }
+            making?.let { words ->
+                fun done() {
+                    val r = words.trim()
+                    // The same words as a part already there choose that one, not a twin.
+                    if (r.isNotEmpty()) role = Role.entries.firstOrNull { context.getString(it.label).equals(r, true) }?.name
+                        ?: own.firstOrNull { it.trim().equals(r, true) } ?: r
+                    making = null
+                }
+                Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    UTextField(words, { making = it.replace("\n", "").take(30) }, Modifier.weight(1f), placeholder = stringResource(R.string.role_own_hint))
+                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        Modifier.size(48.dp).clip(CircleShape).background(if (words.isBlank()) U.c.surface2 else U.c.accent).clickable { done() },
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Icons.Rounded.Check, stringResource(R.string.role_own_done), tint = if (words.isBlank()) U.c.muted else U.c.onAccent) }
+                }
+            }
+
+            Heading(stringResource(R.string.person_about_title))
+            UTextField(about, { about = it.take(2000) }, placeholder = stringResource(R.string.person_about), minLines = 4)
+
+            // Their bonds, each a tap from being mended, and a new one.
+            if (person != null && people.size >= 2) {
+                Heading(stringResource(R.string.person_bonds))
+                bonds.filter { it.fromId == person.id || it.toId == person.id }.forEach { b ->
+                    val other = people.firstOrNull { it.id == (if (b.fromId == person.id) b.toId else b.fromId) } ?: return@forEach
+                    val t = Tie.of(b.kind)
+                    Row(
+                        Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(14.dp)).background(U.c.surface).border(1.dp, U.c.line, RoundedCornerShape(14.dp))
+                            .clickable { save(); onBond(b) }.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(32.dp).clip(CircleShape).background(t.color), contentAlignment = Alignment.Center) { Icon(t.icon, null, tint = Color.White, modifier = Modifier.size(17.dp)) }
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(b.label.ifBlank { stringResource(t.label) }, style = UType.Strong.copy(fontSize = 14.sp))
+                            Text(if (b.fromId == person.id) "→ ${other.name}" else "← ${other.name}", style = UType.Small.copy(color = U.c.muted))
+                        }
+                        Portrait(other, colorOf(other, people), 34.dp)
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).border(1.dp, U.c.gold.copy(alpha = 0.5f), RoundedCornerShape(14.dp)).clickable { save(); onLink() }.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+                ) {
+                    Icon(Icons.Rounded.AddLink, null, tint = U.c.gold, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.bond_add), style = UType.Button.copy(color = U.c.gold, fontSize = 14.sp))
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+            PrimaryButton(stringResource(R.string.save), { save(); onDismiss() }, Modifier.fillMaxWidth(), enabled = name.isNotBlank(), color = color)
+            if (person != null) TextButton(onClick = { asking = true }, Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp)) {
+                Text(stringResource(R.string.person_delete), color = U.c.danger, style = UType.Button)
+            }
+        }
+    }
+    if (asking && person != null) app.familiar.ui.components.ConfirmDialog(
+        title = stringResource(R.string.person_delete),
+        text = stringResource(R.string.person_delete_q, person.name),
+        confirm = stringResource(R.string.delete),
+        danger = true,
+        onConfirm = { container.write { dao().deleteCharacter(person) }; asking = false; onDismiss() },
+        onDismiss = { asking = false },
+    )
+}
+
+/** A row of faces to pick one from; [except] can't be picked. */
+@Composable
+private fun FacePicker(people: List<Person>, chosen: Long, except: Long?, onPick: (Long) -> Unit) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        people.forEach { p ->
+            val off = p.id == except
+            val on = p.id == chosen
+            val c = colorOf(p, people)
+            Column(
+                Modifier.width(66.dp).clip(RoundedCornerShape(12.dp)).background(if (on) c.copy(alpha = 0.18f) else Color.Transparent)
+                    .clickable(enabled = !off) { onPick(p.id) }.padding(vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.then(if (off) Modifier.background(Color.Transparent) else Modifier)) {
+                    Portrait(p, if (off) U.c.faint else c, 50.dp, ring = if (on) 3.dp else 1.5.dp)
+                }
+                Text(p.name, style = UType.Small.copy(color = if (on) U.c.ink else if (off) U.c.faint else U.c.muted, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+            }
+        }
+    }
+}
+
+/** Two people and what the first is to the second: the pair at the top as it will read, the faces and kinds to pick below. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun BondSheet(book: Book, people: List<Person>, bond: Bond?, start: Long, onDismiss: () -> Unit) {
+    val container = LocalContext.current.container
+    var from by remember { mutableStateOf(bond?.fromId ?: start) }
+    var to by remember { mutableStateOf(bond?.toId ?: people.first { it.id != start }.id) }
+    var kind by remember { mutableStateOf(Tie.of(bond?.kind.orEmpty()).takeIf { bond != null } ?: Tie.FRIEND) }
+    var label by remember { mutableStateOf(bond?.label.orEmpty()) }
+    val a = people.firstOrNull { it.id == from } ?: people.first()
+    val z = people.firstOrNull { it.id == to } ?: people.first { it.id != a.id }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = U.c.bg) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 20.dp)) {
+            // The pair as the map will show it.
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brush.horizontalGradient(listOf(colorOf(a, people).copy(alpha = 0.16f), kind.color.copy(alpha = 0.16f), colorOf(z, people).copy(alpha = 0.16f))))
+                    .padding(vertical = 16.dp, horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Portrait(a, colorOf(a, people), 68.dp, ring = 3.dp)
+                    Text(a.name, style = UType.Strong.copy(fontSize = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(46.dp).clip(CircleShape).background(kind.color), contentAlignment = Alignment.Center) { Icon(kind.icon, null, tint = Color.White, modifier = Modifier.size(24.dp)) }
+                    Text(label.ifBlank { stringResource(kind.label) }, style = UType.Small.copy(color = kind.color, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = kind.color, modifier = Modifier.size(18.dp))
+                }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Portrait(z, colorOf(z, people), 68.dp, ring = 3.dp)
+                    Text(z.name, style = UType.Strong.copy(fontSize = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+            Heading(stringResource(R.string.bond_from))
+            FacePicker(people, from, null) { from = it; if (to == it) to = people.first { p -> p.id != it }.id }
+            Heading(stringResource(R.string.bond_label))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Tie.entries.forEach { t -> GlyphChip(stringResource(t.label), t.icon, t.color, kind == t) { kind = t } }
+            }
+            Spacer(Modifier.height(10.dp))
+            UTextField(label, { label = it.take(30) }, placeholder = stringResource(R.string.bond_word))
+            Heading(stringResource(R.string.bond_to))
+            FacePicker(people, to, from) { to = it }
+            Spacer(Modifier.height(20.dp))
+            PrimaryButton(stringResource(R.string.save), {
+                val b = (bond ?: Bond(bookId = book.id, fromId = from, toId = to)).copy(fromId = from, toId = to, kind = kind.name, label = label.trim())
+                container.write { if (bond == null) dao().insertBond(b) else dao().updateBond(b) }
+                onDismiss()
+            }, Modifier.fillMaxWidth(), enabled = from != to, color = kind.color)
+            if (bond != null) TextButton(onClick = { container.write { dao().deleteBond(bond) }; onDismiss() }, Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp)) {
+                Text(stringResource(R.string.bond_delete), color = U.c.danger, style = UType.Button)
+            }
+        }
+    }
+}

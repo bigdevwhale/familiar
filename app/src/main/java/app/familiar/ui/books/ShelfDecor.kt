@@ -4,25 +4,16 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,43 +29,64 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.familiar.R
-import app.familiar.container
 import app.familiar.domain.Trinket
-import app.familiar.ui.components.Chip
-import app.familiar.ui.components.SectionTitle
 import app.familiar.ui.components.TrinketArt
 import app.familiar.ui.theme.U
 import app.familiar.ui.theme.UType
-import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.drawscope.scale
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
 
-/** What the planks are made of. [OAK] takes its colour from the theme. */
-enum class Wood { OAK, WALNUT, EBONY, BIRCH, WHITE }
+/**
+ * What the planks are made of. [OAK] takes its colour from the theme. Each has a drawn face, resources/shelf/wood_<art>
+ * (art/woods, cut by tools/garlands.py); the colour stays for the lit top edge and for while the picture is missing.
+ */
+enum class Wood(val art: String) {
+    OAK("oak"), WALNUT("walnut"), EBONY("ebony"), BIRCH("birch"), WHITE("painted"),
+    CHERRY("cherry"), DRIFTWOOD("driftwood"), CARVED("carved"),
+}
 
-/** What runs along the front of every plank. */
-enum class Trim { NONE, BRASS, LIGHTS, IVY, LACE }
+/**
+ * What runs along the front of every plank. Those with [art] are drawn garlands, resources/shelf/garland_<art>
+ * (art/garlands, cut by tools/garlands.py); the rest, and those while their picture is missing, are drawn in code.
+ */
+enum class Trim(val art: String? = null) {
+    NONE, BRASS, LIGHTS("lights"), IVY("ivy"), LACE,
+    BUNTING("bunting"), AUTUMN("autumn"), WINTER("winter"), LAVENDER("lavender"),
+    STARS("stars"), LANTERNS("lanterns"), MOSS("moss"), CRANES("cranes"),
+}
 
-class PlankLook(val wood: Wood = Wood.OAK, val trim: Trim = Trim.NONE) {
+class PlankLook(
+    val wood: Wood = Wood.OAK, val trim: Trim = Trim.NONE, val wall: String = "", val texture: String = "",
+    val alignment: String = "auto", val slice: Int = 0, val slices: Int = 1,
+) {
     companion object {
-        fun of(wood: String, trim: String) = PlankLook(
+        fun of(wood: String, trim: String, wall: String = "", texture: String = "") = PlankLook(
             Wood.entries.firstOrNull { it.name == wood } ?: Wood.OAK,
-            Trim.entries.firstOrNull { it.name == trim } ?: Trim.NONE,
+            Trim.entries.firstOrNull { it.name == trim } ?: Trim.NONE, wall, texture,
         )
     }
 }
 
 /**
  * Things to stand among the books, with how tall they stand (dp); the familiar's finds stand there too
- * ("T:<trinket>"). Each is a drawn picture (art/shelf, cut by tools/scenery.py); the first six are also drawn
+ * ("T:<trinket>"). Each is an illustration in art/studio, packed by tools/StudioAssets.java. The first six are also drawn
  * in code, for while a picture is missing. One that has neither isn't offered.
  */
 enum class Ornament(val tall: Int, val inCode: Boolean = false) {
     PLANT(92, true), CANDLES(78, true), CRYSTAL(60, true), HOURGLASS(70, true), GLOBE(84, true), BOOKEND(96, true),
-    TEAPOT(52), POTIONS(70), OWL(66), DRAGON(64), LAMP(90), CACTUS(72), SKULL(56), TERRARIUM(70);
+    TEAPOT(52), POTIONS(70), OWL(66), DRAGON(64), LAMP(90), CACTUS(72), SKULL(56), TERRARIUM(70),
+    VIXEN(82), TEACAT(82), READER(82), WIZARD(82),
+    COTTAGE(82), ARMILLARY(82), GRAMOPHONE(82), PHONE(82),
+    CRESCENT(82), SHIP(82), TYPEWRITER(82), SNOWBALL(82),
+    ORCHID(82), BUST(82), COPPER(82), RUBIES(82);
 
     /** It can be shown: drawn, or drawn in code. */
     val ready: Boolean get() = inCode || ShelfArt.of(this) != null
@@ -83,6 +95,16 @@ enum class Ornament(val tall: Int, val inCode: Boolean = false) {
 /** The drawn ornaments, loaded once each from resources/shelf (the twice finer picture, shown crisp). */
 object ShelfArt {
     private val cache = HashMap<Ornament, androidx.compose.ui.graphics.ImageBitmap?>()
+
+    private val named = HashMap<String, androidx.compose.ui.graphics.ImageBitmap?>()
+
+    /** A picture of resources/shelf by its [name] (a garland, a wood), or null when there is none. */
+    fun named(name: String): androidx.compose.ui.graphics.ImageBitmap? = synchronized(named) {
+        named.getOrPut(name) {
+            ShelfArt::class.java.getResourceAsStream("/shelf/$name.png")
+                ?.use { android.graphics.BitmapFactory.decodeStream(it) }?.asImageBitmap()
+        }
+    }
 
     fun of(o: Ornament): androidx.compose.ui.graphics.ImageBitmap? = synchronized(cache) {
         cache.getOrPut(o) {
@@ -95,14 +117,18 @@ object ShelfArt {
 
 /**
  * What stands among the books: each thing ([key], an [Ornament] name or "T:<trinket>") right after the book
- * [after] (0: before them all), so it moves with that book. Kept a line each: "<id>|<after>|<key>".
+ * [after] (0: before them all), so it moves with that book. The original three fields are followed by optional transforms.
  */
 object Decor {
     const val FIND = "T:"
-    /** The empty place shown at a plank's end while decorating. */
-    const val SLOT = "SLOT"
-
-    data class Placed(val id: Long, val after: Long, val key: String)
+    // x < 0 is an old-style bookend. Otherwise x and y are fractions of the available
+    // space in thousandths, measured from the left edge and the board respectively.
+    data class Placed(
+        val id: Long, val after: Long, val key: String,
+        val x: Int = -1, val y: Int = 0, val scale: Int = 100, val angle: Int = 0, val mirror: Boolean = false,
+    ) {
+        val free get() = x >= 0
+    }
 
     /**
      * What stands on the shelf. Each thing stands in one place only: if the same one was saved twice (the "+" once
@@ -110,8 +136,14 @@ object Decor {
      */
     fun parse(saved: String): List<Placed> = saved.split('\n').mapNotNull { l ->
         val p = l.split('|')
-        if (p.size != 3 || p[2].isEmpty()) null else Placed(p[0].toLongOrNull() ?: return@mapNotNull null, p[1].toLongOrNull() ?: 0L, p[2])
-    }.distinctBy { it.key }
+        fun field(i: Int, default: Int, range: IntRange) =
+            p.getOrNull(i)?.toIntOrNull()?.coerceIn(range) ?: default
+        if ((p.size != 3 && p.size != 8) || p[2].isEmpty()) null else Placed(
+            p[0].toLongOrNull() ?: return@mapNotNull null, p[1].toLongOrNull() ?: 0L, p[2],
+            field(3, -1, -1..1000), field(4, 0, 0..1000), field(5, 100, 40..180),
+            field(6, 0, -180..180), p.getOrNull(7) == "1",
+        )
+    }.distinctBy { it.key }.distinctBy { it.id }
 
     /**
      * [saved] with [key] put in the place of [target] ("" takes whatever stands there away). A thing that already
@@ -122,13 +154,12 @@ object Decor {
         return encode(if (key.isEmpty()) rest else rest + target.copy(key = key))
     }
 
-    fun encode(l: List<Placed>) = l.joinToString("\n") { "${it.id}|${it.after}|${it.key}" }
-
-    /** How much of a plank it takes, in dp, the gap before it included. */
-    fun room(key: String): Int = if (key.isEmpty()) 0 else width(key) + Spines.GROUP_GAP
+    fun encode(l: List<Placed>) = l.joinToString("\n") { "${it.id}|${it.after}|${it.key}|${it.x}|${it.y}|${it.scale}|${it.angle}|${if (it.mirror) 1 else 0}" }
 
     fun width(key: String): Int = when {
         key.startsWith(FIND) -> 40
+        key.startsWith("shelf:") -> 64
+        Ornament.entries.any { it.ordinal >= Ornament.VIXEN.ordinal && it.name == key } -> 60
         key == Ornament.CANDLES.name || key == Ornament.PLANT.name || key == Ornament.TEAPOT.name || key == Ornament.DRAGON.name || key == Ornament.TERRARIUM.name -> 52
         else -> 44
     }
@@ -143,19 +174,74 @@ fun Board(look: PlankLook) {
         Wood.EBONY -> Color(0xFF2E2724)
         Wood.BIRCH -> Color(0xFFDCC195)
         Wood.WHITE -> Color(0xFFEDE8DE)
+        Wood.CHERRY -> Color(0xFF8E4A32)
+        Wood.DRIFTWOOD -> Color(0xFFA9A398)
+        Wood.CARVED -> Color(0xFF4A3426)
     }
-    val hangs = look.trim == Trim.LIGHTS || look.trim == Trim.IVY
-    Canvas(Modifier.fillMaxWidth().height(17.dp)) { board(wood, look.trim) }
-    if (hangs) Spacer(Modifier.height(10.dp))
+    val garland = remember(look.trim) { look.trim.art?.let { ShelfArt.named("garland_$it") } }
+    val trim = if (garland != null) Trim.NONE else look.trim
+    val hangs = trim == Trim.LIGHTS || trim == Trim.IVY
+    // A picture of the user's own over the drawn wood.
+    val texture = shelfImage(look.texture) ?: remember(look.texture, look.wood) {
+        if (look.texture.isEmpty()) ShelfArt.named("wood_" + look.wood.art) else null
+    }
+    if (garland == null) {
+        Canvas(Modifier.fillMaxWidth().height(17.dp)) { board(wood, trim, texture) }
+        if (hangs) Spacer(Modifier.height(10.dp))
+        return
+    }
+    // The garland hangs from under the front edge, as long as the picture is, up to GARLAND_MOST.
+    Canvas(Modifier.fillMaxWidth().layout { measurable, constraints ->
+        // Asked for its height with no width given (a FlowRow measuring), it answers as for a plank of 300dp.
+        val w = if (constraints.hasBoundedWidth) constraints.maxWidth else 300.dp.roundToPx()
+        val h = (17.dp.toPx() + garlandHeight(garland, w.toFloat(), this) - 3.dp.toPx()).roundToInt()
+        val p = measurable.measure(Constraints.fixed(w, h))
+        layout(w, h) { p.place(0, 0) }
+    }) {
+        board(wood, Trim.NONE, texture)
+        val gh = garlandHeight(garland, size.width, this)
+        clipRect { garland(garland, top = 11.dp.toPx() - 3.dp.toPx(), height = gh) }
+    }
 }
 
-private fun DrawScope.board(wood: Color, trim: Trim) {
+/** How long a garland hangs: drawn at [GARLAND_SPAN] of its picture's width across the plank, at most [GARLAND_MOST]. */
+private fun garlandHeight(img: androidx.compose.ui.graphics.ImageBitmap, width: Float, density: androidx.compose.ui.unit.Density): Float =
+    minOf(width * GARLAND_SPAN * img.height / img.width, with(density) { GARLAND_MOST.dp.toPx() })
+
+private const val GARLAND_SPAN = 0.8f
+private const val GARLAND_MOST = 34
+
+/** The garland along the whole plank: copies side by side, every other one mirrored, so their ends always meet. */
+private fun DrawScope.garland(img: androidx.compose.ui.graphics.ImageBitmap, top: Float, height: Float) {
+    val w = img.width * height / img.height
+    // Centred, so a plank shows the middle of the picture rather than its cut end.
+    var x = (size.width - w) / 2
+    var k = 0
+    while (x > 0) { x -= w; k++ }
+    while (x < size.width) {
+        scale(if (k % 2 == 1) -1f else 1f, 1f, Offset(x + w / 2, top + height / 2)) {
+            drawImage(img, dstOffset = androidx.compose.ui.unit.IntOffset(x.roundToInt(), top.roundToInt()),
+                dstSize = androidx.compose.ui.unit.IntSize(w.roundToInt() + 1, height.roundToInt()))
+        }
+        x += w
+        k++
+    }
+}
+
+private fun DrawScope.board(wood: Color, trim: Trim, texture: androidx.compose.ui.graphics.ImageBitmap?) {
     val w = size.width
     val top = 3.dp.toPx()
     val front = 8.dp.toPx()
     val y1 = top + front
     drawRect(lerp(wood, Color.White, 0.25f), size = Size(w, top))
     drawRect(Brush.verticalGradient(listOf(wood, lerp(wood, Color.Black, 0.3f)), startY = top, endY = y1), Offset(0f, top), Size(w, front))
+    texture?.let {
+        val slice = (it.width * y1 / w).toInt().coerceIn(1, it.height)
+        drawImage(it, srcOffset = androidx.compose.ui.unit.IntOffset(0, (it.height - slice) / 2),
+            srcSize = androidx.compose.ui.unit.IntSize(it.width, slice),
+            dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), y1.toInt()), alpha = 0.94f)
+        drawRect(Color.White.copy(alpha = 0.25f), size = Size(w, top))
+    }
     // The grain: a few long darker streaks, the same on every plank.
     val rnd = java.util.Random(11)
     repeat(4) {
@@ -220,7 +306,7 @@ private fun DrawScope.board(wood: Color, trim: Trim) {
                 x += (18 + rnd.nextInt(26)).dp.toPx()
             }
         }
-        Trim.LACE -> {
+        else -> if (trim == Trim.LACE) {
             // A lace edge: little scallops, each with a hole.
             val r = 4.dp.toPx()
             var x = r
@@ -239,6 +325,13 @@ private fun DrawScope.board(wood: Color, trim: Trim) {
 @Composable
 fun Ornament(key: String) {
     val w = Decor.width(key)
+    if (app.familiar.data.Covers.isShelfImage(key)) {
+        val bitmap = shelfImage(key)
+        Box(Modifier.size(w.dp)) {
+            if (bitmap != null) androidx.compose.foundation.Image(bitmap, null, Modifier.size(w.dp), alignment = Alignment.BottomCenter)
+        }
+        return
+    }
     if (key.startsWith(Decor.FIND)) {
         val t = Trinket.of(key.removePrefix(Decor.FIND)) ?: return
         TrinketArt(t, Modifier.size(w.dp))
@@ -253,7 +346,7 @@ fun Ornament(key: String) {
             val dw = (art.width * k).toInt(); val dh = (art.height * k).toInt()
             drawImage(
                 art, dstOffset = androidx.compose.ui.unit.IntOffset(((size.width - dw) / 2).toInt(), (size.height - dh).toInt()),
-                dstSize = androidx.compose.ui.unit.IntSize(dw, dh), filterQuality = androidx.compose.ui.graphics.FilterQuality.None,
+                dstSize = androidx.compose.ui.unit.IntSize(dw, dh), filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium,
             )
         }
         return
@@ -266,8 +359,6 @@ private fun DrawScope.ornament(o: Ornament) {
     val h = size.height
     val d = 1.dp.toPx()
     when (o) {
-        // Only ever drawn pictures.
-        Ornament.TEAPOT, Ornament.POTIONS, Ornament.OWL, Ornament.DRAGON, Ornament.LAMP, Ornament.CACTUS, Ornament.SKULL, Ornament.TERRARIUM -> {}
         Ornament.PLANT -> {
             // A terracotta pot with a leafy plant.
             val potTop = h * 0.62f
@@ -358,77 +449,17 @@ private fun DrawScope.ornament(o: Ornament) {
             drawCircle(Color(0xFF746D61), w * 0.17f, Offset(c.x + w * 0.09f, c.y - w * 0.04f))
             listOf(0.62f, 0.72f).forEach { f -> drawCircle(Color(0xFFF2D58A), 1.2f * d, Offset(w * (0.3f + f * 0.4f), h * f)) }
         }
-    }
-}
-
-/** The planks' wood and trim, and the thing [target] among the books: picking puts it there, "nothing" takes it away. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable
-fun ShelfLookSheet(wood: String, trim: String, decor: String, target: Decor.Placed, finds: Set<Trinket>, onDismiss: () -> Unit) {
-    val container = LocalContext.current.container
-    val look = PlankLook.of(wood, trim)
-    val placed = Decor.parse(decor)
-    val here = placed.firstOrNull { it.id == target.id }?.key.orEmpty()
-    // What already stands somewhere else on the shelf: picking it moves it here.
-    val elsewhere = placed.filter { it.id != target.id }.map { it.key }.toSet()
-    fun put(key: String) = container.scope.launch {
-        container.settings.update { s -> s.copy(shelfDecor = Decor.put(s.shelfDecor, target, key)) }
-    }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = U.c.bg) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).navigationBarsPadding().padding(bottom = 40.dp)) {
-            Text(stringResource(R.string.shelf_look), style = UType.Title)
-            // A plank as it would look, to see the wood and trim on.
-            Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp))) { Spacer(Modifier.height(6.dp)); Board(look) }
-            SectionTitle(stringResource(R.string.shelf_wood))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Wood.entries.forEach { wd ->
-                    Chip(stringResource(woodName(wd)), look.wood == wd, { container.scope.launch { container.settings.update { it.copy(shelfWood = wd.name) } } }, U.c.gold)
-                }
-            }
-            SectionTitle(stringResource(R.string.shelf_trim))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Trim.entries.forEach { t ->
-                    Chip(stringResource(trimName(t)), look.trim == t, { container.scope.launch { container.settings.update { it.copy(shelfTrim = t.name) } } }, U.c.gold)
-                }
-            }
-            // Every book on the planks at once, bigger or smaller (#58); one sized by hand keeps its own.
-            SectionTitle(stringResource(R.string.shelf_book_size))
-            SizeSlider(stringResource(R.string.shelf_book_size_all), Spines.scale, Spines.SCALE, "%") { v ->
-                container.scope.launch { container.settings.update { it.copy(shelfScale = v) } }
-            }
-            FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(false to R.string.shelf_height_own, true to R.string.shelf_height_even).forEach { (e, res) ->
-                    Chip(stringResource(res), Spines.even == e, { container.scope.launch { container.settings.update { it.copy(shelfEven = e) } } }, U.c.gold)
-                }
-            }
-            SectionTitle(stringResource(R.string.shelf_decor_here))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                // For a thing that stands here, taking it away; for a new place, leaving it empty.
-                Tile(stringResource(if (here.isEmpty()) R.string.decor_none else R.string.decor_remove), here.isEmpty(), { put("") }) {}
-                Ornament.entries.filter { it.ready }.forEach { o ->
-                    Tile(stringResource(ornamentName(o)), here == o.name, { put(o.name) }, moves = o.name in elsewhere) { Ornament(o.name) }
-                }
-            }
-            if (finds.isNotEmpty()) {
-                SectionTitle(stringResource(R.string.shelf_decor_finds))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    finds.sortedBy { it.ordinal }.forEach { t ->
-                        val key = Decor.FIND + t.name
-                        Tile(null, here == key, { put(key) }, moves = key in elsewhere) { TrinketArt(t, Modifier.size(40.dp)) }
-                    }
-                }
-            }
-        }
+        else -> Unit // The remaining ornaments are supplied as images.
     }
 }
 
 /** One thing to put on the plank, ringed while it's the one there; [moves]: it stands elsewhere and would move here. */
 @Composable
-private fun Tile(name: String?, on: Boolean, onClick: () -> Unit, moves: Boolean = false, art: @Composable () -> Unit) {
+internal fun Tile(name: String?, on: Boolean, onClick: () -> Unit, moves: Boolean = false, art: @Composable () -> Unit) {
     Column(
         Modifier.width(76.dp).clip(RoundedCornerShape(10.dp))
             .border(2.dp, if (on) U.c.accent else U.c.line, RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick).padding(6.dp),
+            .clickable(onClick = onClick).padding(horizontal = 2.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Every tile the same size, whatever stands in it and however long its name.
@@ -449,17 +480,37 @@ private fun Tile(name: String?, on: Boolean, onClick: () -> Unit, moves: Boolean
     }
 }
 
-private fun woodName(w: Wood) = when (w) {
+internal fun woodName(w: Wood) = when (w) {
     Wood.OAK -> R.string.wood_oak; Wood.WALNUT -> R.string.wood_walnut; Wood.EBONY -> R.string.wood_ebony
     Wood.BIRCH -> R.string.wood_birch; Wood.WHITE -> R.string.wood_white
+    Wood.CHERRY -> R.string.wood_cherry; Wood.DRIFTWOOD -> R.string.wood_driftwood; Wood.CARVED -> R.string.wood_carved
 }
 
-private fun trimName(t: Trim) = when (t) {
+internal fun trimName(t: Trim) = when (t) {
     Trim.NONE -> R.string.trim_none; Trim.BRASS -> R.string.trim_brass; Trim.LIGHTS -> R.string.trim_lights
     Trim.IVY -> R.string.trim_ivy; Trim.LACE -> R.string.trim_lace
+    Trim.BUNTING -> R.string.trim_bunting; Trim.AUTUMN -> R.string.trim_autumn; Trim.WINTER -> R.string.trim_winter
+    Trim.LAVENDER -> R.string.trim_lavender; Trim.STARS -> R.string.trim_stars; Trim.LANTERNS -> R.string.trim_lanterns
+    Trim.MOSS -> R.string.trim_moss; Trim.CRANES -> R.string.trim_cranes
 }
 
-private fun ornamentName(o: Ornament) = when (o) {
+internal fun ornamentName(o: Ornament) = when (o) {
+    Ornament.VIXEN -> R.string.decor_vixen
+    Ornament.TEACAT -> R.string.decor_teacat
+    Ornament.READER -> R.string.decor_reader
+    Ornament.WIZARD -> R.string.decor_wizard
+    Ornament.COTTAGE -> R.string.decor_cottage
+    Ornament.ARMILLARY -> R.string.decor_armillary
+    Ornament.GRAMOPHONE -> R.string.decor_gramophone
+    Ornament.PHONE -> R.string.decor_phone
+    Ornament.CRESCENT -> R.string.decor_crescent
+    Ornament.SHIP -> R.string.decor_ship
+    Ornament.TYPEWRITER -> R.string.decor_typewriter
+    Ornament.SNOWBALL -> R.string.decor_snowball
+    Ornament.ORCHID -> R.string.decor_orchid
+    Ornament.BUST -> R.string.decor_bust
+    Ornament.COPPER -> R.string.decor_copper
+    Ornament.RUBIES -> R.string.decor_rubies
     Ornament.PLANT -> R.string.decor_plant; Ornament.CANDLES -> R.string.decor_candles; Ornament.CRYSTAL -> R.string.decor_crystal
     Ornament.HOURGLASS -> R.string.decor_hourglass; Ornament.GLOBE -> R.string.decor_globe; Ornament.BOOKEND -> R.string.decor_bookend
     Ornament.TEAPOT -> R.string.decor_teapot; Ornament.POTIONS -> R.string.decor_potions; Ornament.OWL -> R.string.decor_owl

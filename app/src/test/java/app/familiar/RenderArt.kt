@@ -162,6 +162,27 @@ class RenderArt {
         File(out, "drawn.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    /** Every drawn familiar asleep at every stage, in fine pixels: art/drawn_asleep.png (#145). */
+    @Test
+    fun drawnAsleep() {
+        val k = 1
+        val cell = Sprites.SIZE * app.familiar.ui.pix.DETAIL * k
+        val rows = Species.entries.map { sp -> Stage.entries.drop(1).flatMap { listOf(Sprites.frame(look(sp, it), 0), Sprites.frame(look(sp, it).copy(sleeping = true), 0)) } }
+        val bmp = Bitmap.createBitmap(rows[0].size * cell, rows.size * cell, Bitmap.Config.ARGB_8888)
+        bmp.eraseColor(0xFF2A2030.toInt())
+        rows.forEachIndexed { r, row ->
+            row.forEachIndexed { c, px ->
+                for (y in 0 until px.fh) for (x in 0 until px.fw) {
+                    val p = px.fine[y * px.fw + x]
+                    val a = (p ushr 24) and 0xFF
+                    if (a == 0) continue
+                    bmp.setPixel(c * cell + x * k, r * cell + y * k, blend(0xFF2A2030.toInt(), p, a / 255f))
+                }
+            }
+        }
+        File(out, "drawn_asleep.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     /** The classic look (the setting «Classic»): every familiar through its stages, grown forms and seasonal hats. */
     @Test
     fun classic() {

@@ -4,6 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -70,57 +73,79 @@ fun FeatsScreen(data: FamiliarData, go: Go, focus: String = "") {
     val l = locale()
     val earned = data.earned
     var open by remember { mutableStateOf(Feats.all.firstOrNull { it.id == focus }) }
-    // The grid's items: the header, then each group's title and its medals.
+    var near by remember { mutableStateOf(false) }
+    val close = remember(data) {
+        Feats.all.filter { a ->
+            !a.feat.hidden && a.id !in earned && (data.feats[a.feat] ?: 0) >= (a.target + 1) / 2
+        }.sortedByDescending { (data.feats[it.feat] ?: 0).toFloat() / it.target }
+    }
+    // The grid's items: the header, then each group's title and its medals, three to a row.
     val grid = rememberLazyGridState(initialFirstVisibleItemIndex = remember(focus) {
         var i = 1
         for (g in FeatGroup.entries) {
             val list = Feats.of(g)
+            if (list.isEmpty()) continue
             val at = list.indexOfFirst { it.id == focus }
-            if (at >= 0) return@remember i + 1 + at - at % 4
-            i += 1 + list.size
+            if (at >= 0) return@remember i + 1 + at / 3
+            i += 1 + (list.size + 2) / 3
         }
         0
     })
     Column(Modifier.fillMaxSize().background(U.screen).statusBarsPadding()) {
         TopBar(stringResource(R.string.feats), { go.back() })
         LazyVerticalGrid(
-            GridCells.Fixed(4),
+            GridCells.Fixed(3),
             state = grid,
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item(span = { GridItemSpan(4) }) {
+            item(span = { GridItemSpan(3) }) {
                 Column {
                     Text(stringResource(R.string.feats_text), style = UType.Sub)
                     Spacer(Modifier.height(10.dp))
                     Text(stringResource(R.string.casket_count, Feats.all.count { it.id in earned }, Feats.all.size), style = UType.Strong.copy(color = U.c.gold))
                     Spacer(Modifier.height(6.dp))
                     Bar(Feats.all.count { it.id in earned } / Feats.all.size.toFloat(), color = U.c.gold, track = U.c.goldSoft)
+                    app.familiar.ui.components.Chip(stringResource(R.string.almost_earned) + " · " + close.size, near, { near = !near })
+                    if (near && close.isEmpty()) Text(stringResource(R.string.almost_none), style = UType.Muted)
                 }
             }
             FeatGroup.entries.forEach { g ->
-                val list = Feats.of(g)
-                item(span = { GridItemSpan(4) }, key = "group:" + g.name) {
+                val list = if (near) close.filter { it.feat.group == g } else Feats.of(g)
+                if (list.isEmpty()) return@forEach
+                item(span = { GridItemSpan(3) }, key = "group:" + g.name) {
                     Column(Modifier.padding(top = 14.dp)) {
                         Text(featGroupName(g), style = UType.Title)
-                        Text(stringResource(R.string.casket_count, list.count { it.id in earned }, list.size), style = UType.Small.copy(color = U.c.accent))
+                        if (!near) Text(stringResource(R.string.casket_count, list.count { it.id in earned }, list.size), style = UType.Small.copy(color = U.c.accent))
                     }
                 }
-                items(list, key = { it.id }) { a ->
-                    val has = a.id in earned
-                    val secret = a.feat.hidden && !has
-                    Column(
-                        Modifier.clip(U.RMd).background(if (has) U.c.surface else U.c.surface2).clickable { open = a }.padding(horizontal = 4.dp, vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        BadgeArt(a, has, Modifier.fillMaxWidth().aspectRatio(1f).padding(horizontal = 4.dp))
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            if (secret) "???" else FeatNames.name(l, a),
-                            style = UType.Small.copy(color = if (has) U.c.ink else U.c.muted, textAlign = TextAlign.Center),
-                            maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis,
-                        )
+                // A row at a time, so the medals beside each other are cards of one height
+                // whether or not a name takes two lines or a medal still shows how far it has to go.
+                items(list.chunked(3), key = { "row:" + it.first().id }, span = { GridItemSpan(3) }) { row ->
+                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { a ->
+                            val has = a.id in earned
+                            val secret = a.feat.hidden && !has
+                            Column(
+                                Modifier.weight(1f).fillMaxHeight().clip(U.RMd).background(if (has) U.c.surface else U.c.surface2)
+                                    .clickable { open = a }.padding(horizontal = 4.dp, vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                BadgeArt(a, has, Modifier.fillMaxWidth().aspectRatio(1f).padding(horizontal = 4.dp))
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    if (secret) "???" else FeatNames.name(l, a),
+                                    style = UType.Small.copy(color = if (has) U.c.ink else U.c.muted, textAlign = TextAlign.Center),
+                                    maxLines = 3, minLines = 2, overflow = TextOverflow.Ellipsis,
+                                )
+                                if (!has && !secret && a.target > 1) {
+                                    val value = data.feats[a.feat] ?: 0
+                                    Text("$value / ${a.target}", style = UType.Small.copy(color = U.c.accent))
+                                }
+                            }
+                        }
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }

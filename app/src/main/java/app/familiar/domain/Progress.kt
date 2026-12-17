@@ -70,7 +70,7 @@ class Stats(
 
     val finished: List<Book> = books.filter { it.shelfOf == Shelf.DONE }.sortedBy { it.finished ?: it.added }
     val genresFinished: Set<Genre> = finished.map { Genre.of(it.genre) }.toSet()
-    val tails: Int = genresFinished.count { it != Genre.OTHER }.coerceIn(1, 9)
+    val tails: Int = genresFinished.size.coerceIn(1, 9)
     val nights: Int = readings.count { it.counts && isNight(it.start, zone) }
     val mornings: Int = readings.count { it.counts && isMorning(it.start, zone) }
     val listens: Int = readings.count { it.counts && it.listened }

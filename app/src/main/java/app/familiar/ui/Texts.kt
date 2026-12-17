@@ -228,6 +228,10 @@ fun speciesHow(sp: Species): String = when (sp) {
 @Composable
 fun itemName(i: app.familiar.domain.Item): String = stringResource(
     when (i) {
+        app.familiar.domain.Item.WINDOW_CASTLE -> R.string.it_window_castle
+        app.familiar.domain.Item.WINDOW_BEACON -> R.string.it_window_beacon
+        app.familiar.domain.Item.WINDOW_GROVE -> R.string.it_window_grove
+        app.familiar.domain.Item.WINDOW_ALPINE -> R.string.it_window_alpine
         app.familiar.domain.Item.WINDOW_MOON -> R.string.it_window_moon
         app.familiar.domain.Item.WINDOW_STAINED -> R.string.it_window_stained
         app.familiar.domain.Item.BOOKSHELF -> R.string.it_bookshelf

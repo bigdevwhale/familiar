@@ -126,9 +126,9 @@ fun FeastScreen(data: FamiliarData, go: Go) {
                 // Straight to a card of the book just read, while the moment is fresh.
                 SoftButton(
                     stringResource(R.string.share), { go.back(); go.share(app.familiar.ui.share.Cards.Kind.BOOK, r.reading.bookId) },
-                    Modifier.weight(1f).height(54.dp), icon = Icons.Rounded.Share,
+                    Modifier.weight(1.25f).height(54.dp),
                 )
-                PrimaryButton(stringResource(R.string.done), { go.back() }, Modifier.weight(1.4f))
+                PrimaryButton(stringResource(R.string.done), { go.back() }, Modifier.weight(1f))
             }
         }
     }

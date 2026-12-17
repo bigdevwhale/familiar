@@ -177,7 +177,7 @@ private fun TreePage(data: FamiliarData, go: Go) {
                 drawRect(fireflyCore.copy(alpha = fly.light), Offset(x, y), Size(k, k))
             }
         }
-        Text(stringResource(R.string.tree_hint), style = UType.Small.copy(color = U.c.muted), modifier = Modifier.padding(top = 6.dp))
+        if (finished.isNotEmpty()) Text(stringResource(R.string.tree_hint), style = UType.Small.copy(color = U.c.muted), modifier = Modifier.padding(top = 6.dp))
         YearGoal(data)
 
         SectionTitle(stringResource(R.string.saga))

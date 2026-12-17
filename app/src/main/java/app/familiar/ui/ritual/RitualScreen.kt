@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -82,7 +81,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Reading by candlelight: a timer, a page counter and the familiar dozing beside you. */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun RitualScreen(id: Long, data: FamiliarData, go: Go, dim: (Boolean) -> Unit, listen: Boolean = false) {
     val container = LocalContext.current.container
@@ -92,11 +91,12 @@ fun RitualScreen(id: Long, data: FamiliarData, go: Go, dim: (Boolean) -> Unit, l
     // it must not keep every other book from being lit.
     val ritual = s.ritual?.takeIf { data.book(it.bookId) != null }
     val book = data.book(ritual?.bookId ?: id)
-    var finishing by remember { mutableStateOf(false) }
     var discarding by remember { mutableStateOf(false) }
     var quoting by remember { mutableStateOf(false) }
     var autoPaused by remember { mutableStateOf(false) }
     var noting by remember { mutableStateOf(false) }
+    // The book's notes, open beside the candle (#134): who is who, when a story has many people.
+    var reading by remember { mutableStateOf(false) }
     // Kept through a turn of the phone, like the sheet it opens.
     var tuning by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
@@ -118,6 +118,7 @@ fun RitualScreen(id: Long, data: FamiliarData, go: Go, dim: (Boolean) -> Unit, l
     }
     if (ritual == null) return
 
+    val finishing = ritual.stoppedAt > 0
     val down = rememberFaceDown()
     // No fireplace over an audiobook: the voice matters more.
     // Listening: an audiobook, or a book switched to its audio version for this sitting.
@@ -160,11 +161,11 @@ fun RitualScreen(id: Long, data: FamiliarData, go: Go, dim: (Boolean) -> Unit, l
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).navigationBarsPadding().padding(bottom = 24.dp)) {
                 Text(stringResource(if (listening) R.string.listen_done_title else R.string.ritual_done_title), style = UType.Title)
                 Text(stringResource(if (listening) R.string.listen_done_minutes else R.string.ritual_done_minutes, (elapsed / 60_000).toInt()), style = UType.Sub)
-                SittingForm(book, ritual.fromPage, if (book.audio) heard else ritual.page, data.species == Species.SLIME, stringResource(R.string.feed), timed = true, listen = ritual.listen && !book.audio) { input ->
+                SittingForm(book, ritual.fromPage, if (book.audio) heard else ritual.page, data.species == Species.SLIME, stringResource(R.string.feed), timed = true, listen = ritual.listen && !book.audio, hasTimedMinute = elapsed >= 60_000L) { input ->
                     if (closing) return@SittingForm
                     closing = true
                     container.scope.launch {
-                        val end = ritual.endAt(System.currentTimeMillis())
+                        val end = ritual.stoppedAt
                         // Pauses aren't reading: the sitting starts that much later (#70).
                         val r = Library.sit(
                             container.db.dao(), book, ritual.fromPage, input.toPage, ritual.start + ritual.pausedTotal(end), end, timed = true,
@@ -180,7 +181,7 @@ fun RitualScreen(id: Long, data: FamiliarData, go: Go, dim: (Boolean) -> Unit, l
                         }
                     }
                 }
-                SoftButton(stringResource(if (listening) R.string.listen_continue else R.string.ritual_continue), { finishing = false }, Modifier.fillMaxWidth().padding(top = 8.dp), color = U.c.muted, soft = U.c.surface2)
+                SoftButton(stringResource(if (listening) R.string.listen_continue else R.string.ritual_continue), { val t = System.currentTimeMillis(); update { it.continueReading(t) } }, Modifier.fillMaxWidth().padding(top = 8.dp), color = U.c.muted, soft = U.c.surface2)
             }
             return@Column
         }
@@ -193,7 +194,7 @@ fun RitualScreen(id: Long, data: FamiliarData, go: Go, dim: (Boolean) -> Unit, l
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 Box(Modifier.fillMaxWidth().heightIn(max = 340.dp).fillMaxHeight()) {
                     if (listening) Gramophone(Modifier.align(Alignment.Center).fillMaxWidth(0.7f).fillMaxHeight(), playing = !slept)
-                    else Candle(left, Modifier.align(Alignment.Center).fillMaxWidth(0.42f).fillMaxHeight())
+                    else Candle(left, !ritual.paused, Modifier.align(Alignment.Center).fillMaxWidth(0.42f).fillMaxHeight())
                     // It dozes with the phone face down, and falls asleep with you when the sleep timer stops the record.
                     val dozing = down || (listening && slept)
                     data.look(sleeping = dozing)?.let { look ->
@@ -256,7 +257,7 @@ fun RitualScreen(id: Long, data: FamiliarData, go: Go, dim: (Boolean) -> Unit, l
                         update { r -> r.copy(page = (r.page + 1).coerceAtMost(book.cap)) }
                         if (s.pageSound) Sound.page()
                         if (s.haptics) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    }, Modifier.weight(1f), icon = Icons.AutoMirrored.Rounded.ArrowForward)
+                    }, Modifier.weight(1f))
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -271,8 +272,32 @@ fun RitualScreen(id: Long, data: FamiliarData, go: Go, dim: (Boolean) -> Unit, l
                 noting = note; quoting = true
             }
             SoftButton("", { write(false) }, Modifier.width(56.dp), color = U.c.gold, soft = U.c.goldSoft, icon = Icons.Rounded.FormatQuote)
-            SoftButton("", { write(true) }, Modifier.width(56.dp), color = U.c.accent, soft = U.c.accentSoft, icon = Icons.Rounded.EditNote)
-            PrimaryButton(stringResource(if (listening) R.string.audio_finish else R.string.ritual_finish), { finishing = true }, Modifier.weight(1f), color = U.c.ember)
+            val notes = data.stats.notes.filter { it.bookId == book.id }
+            SoftButton("", { if (notes.isEmpty()) write(true) else reading = true }, Modifier.width(56.dp), color = U.c.accent, soft = U.c.accentSoft, icon = Icons.Rounded.EditNote)
+            PrimaryButton(stringResource(if (listening) R.string.audio_finish else R.string.ritual_finish), { val t = System.currentTimeMillis(); update { it.stop(t) } }, Modifier.weight(1f), color = U.c.ember)
+        }
+    }
+    if (reading) {
+        val notes = data.stats.notes.filter { it.bookId == book.id }.sortedWith(compareBy({ it.page == 0 }, { it.page }, { it.at }))
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = { reading = false }, containerColor = U.c.bg,
+            sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).navigationBarsPadding().padding(bottom = 24.dp)) {
+                Text(stringResource(R.string.notes), style = UType.Title)
+                Spacer(Modifier.height(10.dp))
+                notes.forEach { q ->
+                    app.familiar.ui.components.UCard(Modifier.padding(bottom = 8.dp)) {
+                        Text(q.text, style = UType.Body)
+                        if (q.page > 0) Text(if (book.audio) app.familiar.ui.hm(q.page) else stringResource(R.string.page_n, q.page), style = UType.Small.copy(color = U.c.muted), modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+                SoftButton(stringResource(R.string.note_add), {
+                    reading = false
+                    if (!ritual.paused) { autoPaused = true; val t = System.currentTimeMillis(); update { it.pause(t) } }
+                    noting = true; quoting = true
+                }, Modifier.fillMaxWidth().padding(top = 4.dp), color = U.c.accent, soft = U.c.accentSoft, icon = Icons.Rounded.EditNote)
+            }
         }
     }
     if (tuning) RitualSettingsSheet(book.audio, ritual, s, data.pet?.name ?: "", { change -> update(change) }, { tuning = false })
@@ -333,9 +358,9 @@ private fun SleepTimer(ritual: Ritual, now: Long, slept: Boolean, set: (Long) ->
 }
 
 @Composable
-private fun Candle(left: Float, modifier: Modifier) {
+private fun Candle(left: Float, burning: Boolean, modifier: Modifier) {
     val q = (left.coerceIn(0f, 1f) * 20).toInt() / 20f
-    val lit = left > 0f
+    val lit = burning && left > 0f
     val frames = remember(q, lit) { List(4) { Scenes.candle(q, it, lit).bitmap() } }
     val t by rememberTime()
     Canvas(modifier) { pixels(frames[(t * 6).toInt() % frames.size], bottom = true) }

@@ -61,53 +61,63 @@ fun CasketScreen(data: FamiliarData, go: Go) {
     val seen = data.settings.dreams
     Column(Modifier.fillMaxSize().background(U.screen).statusBarsPadding()) {
         TopBar(stringResource(R.string.casket), { go.back() })
+        var dreams by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+        app.familiar.ui.components.Segmented(
+            listOf(false, true), dreams,
+            { if (it) stringResource(R.string.casket_dreams, seen.size) else stringResource(R.string.casket_finds, data.owned.size) },
+            { dreams = it }, Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+        )
         LazyVerticalGrid(
-            GridCells.Fixed(5),
+            state = androidx.compose.runtime.key(dreams) { androidx.compose.foundation.lazy.grid.rememberLazyGridState() },
+            columns = GridCells.Fixed(5),
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item(span = { GridItemSpan(5) }) {
-                Column {
-                    Text(stringResource(R.string.casket_text), style = UType.Sub)
-                    Spacer(Modifier.height(10.dp))
-                    Text(stringResource(R.string.casket_count, data.owned.size, Trinket.entries.size), style = UType.Strong.copy(color = U.c.gold))
-                    Spacer(Modifier.height(6.dp))
-                    Bar(data.owned.size / Trinket.entries.size.toFloat(), color = U.c.gold, track = U.c.goldSoft)
-                    Spacer(Modifier.height(4.dp))
+            if (!dreams) {
+                item(span = { GridItemSpan(5) }) {
+                    Column {
+                        Text(stringResource(R.string.casket_text), style = UType.Sub)
+                        Spacer(Modifier.height(10.dp))
+                        Text(stringResource(R.string.casket_count, data.owned.size, Trinket.entries.size), style = UType.Strong.copy(color = U.c.gold))
+                        Spacer(Modifier.height(6.dp))
+                        Bar(data.owned.size / Trinket.entries.size.toFloat(), color = U.c.gold, track = U.c.goldSoft)
+                        Spacer(Modifier.height(4.dp))
+                    }
                 }
-            }
-            items(Trinket.entries, key = { it.name }) { t ->
-                val n = counts[t.name] ?: 0
-                Box(
-                    Modifier.aspectRatio(1f).clip(U.RMd).background(if (n > 0) U.c.surface else U.c.surface2).clickable { open = t },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    TrinketArt(t, Modifier.fillMaxSize().padding(8.dp), dim = n == 0)
-                    if (n > 1) Text(stringResource(R.string.find_times, n), style = UType.Small.copy(color = U.c.gold), modifier = Modifier.align(Alignment.BottomEnd).padding(3.dp))
-                    if (t.season != null && n == 0) Text("✦", style = UType.Small.copy(color = U.c.gold), modifier = Modifier.align(Alignment.TopEnd).padding(3.dp))
+                items(Trinket.entries, key = { it.name }) { t ->
+                    val n = counts[t.name] ?: 0
+                    Box(
+                        Modifier.aspectRatio(1f).clip(U.RMd).background(if (n > 0) U.c.surface else U.c.surface2).clickable { open = t },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        TrinketArt(t, Modifier.fillMaxSize().padding(8.dp), dim = n == 0)
+                        if (n > 1) Text(stringResource(R.string.find_times, n), style = UType.Small.copy(color = U.c.gold), modifier = Modifier.align(Alignment.BottomEnd).padding(3.dp))
+                        if (t.season != null && n == 0) Text("✦", style = UType.Small.copy(color = U.c.gold), modifier = Modifier.align(Alignment.TopEnd).padding(3.dp))
+                    }
                 }
-            }
-            item(span = { GridItemSpan(5) }) {
-                Column(Modifier.padding(top = 18.dp)) {
-                    Text(stringResource(R.string.dreams), style = UType.Title)
-                    Text(stringResource(R.string.dreams_text), style = UType.Sub)
-                    Spacer(Modifier.height(4.dp))
-                    Text(stringResource(R.string.casket_count, seen.size, Genre.entries.size), style = UType.Small.copy(color = U.c.accent))
+            } else {
+                item(span = { GridItemSpan(5) }) {
+                    Column(Modifier.padding(top = 18.dp)) {
+                        Text(stringResource(R.string.dreams), style = UType.Title)
+                        Text(stringResource(R.string.dreams_text), style = UType.Sub)
+                        Spacer(Modifier.height(4.dp))
+                        Text(stringResource(R.string.casket_count, seen.size, Genre.entries.size), style = UType.Small.copy(color = U.c.accent))
+                    }
                 }
-            }
-            items(Genre.entries, key = { "dream:" + it.name }, span = { GridItemSpan(5) }) { g ->
-                val has = g.name in seen
-                UCard(onClick = if (has) ({ dream = g }) else null, padding = PaddingValues(10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.width(96.dp).height(66.dp)) {
-                            if (has) DreamArt(g, Modifier.fillMaxSize(), fps = 0f)
-                            else Text("?", style = UType.Title.copy(color = U.c.faint), modifier = Modifier.align(Alignment.Center))
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(genreName(g), style = UType.Strong)
-                            Text(if (has) dreamText(g, data.pet?.name ?: "").substringBefore(',').take(70) + "…" else stringResource(R.string.dream_unknown), style = UType.Muted, maxLines = 2)
+                items(Genre.entries, key = { "dream:" + it.name }, span = { GridItemSpan(5) }) { g ->
+                    val has = g.name in seen
+                    UCard(onClick = if (has) ({ dream = g }) else null, padding = PaddingValues(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.width(96.dp).height(66.dp)) {
+                                if (has) DreamArt(g, Modifier.fillMaxSize(), fps = 0f)
+                                else Text("?", style = UType.Title.copy(color = U.c.faint), modifier = Modifier.align(Alignment.Center))
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(genreName(g), style = UType.Strong)
+                                Text(if (has) dreamText(g, data.pet?.name ?: "").substringBefore(',').take(70) + "…" else stringResource(R.string.dream_unknown), style = UType.Muted, maxLines = 2)
+                            }
                         }
                     }
                 }

@@ -79,7 +79,7 @@ enum class Feat(val group: FeatGroup, vararg val steps: Int) {
     SEASONAL(FeatGroup.DEN, 1, 5),
     TREASURE(FeatGroup.DEN, 25, 100),
     DREAMS(FeatGroup.DEN, 1, 6, 11),
-    FURNITURE(FeatGroup.DEN, 1, 8, 16, 28),
+    FURNITURE(FeatGroup.DEN, 1, 8, 16, 28, Item.entries.size),
     QUESTS(FeatGroup.DEN, 1, 10, 30),
     ITEMS(FeatGroup.DEN, 1, 10);
 
@@ -182,7 +182,7 @@ object Feats {
                 Feat.RATED -> s.books.count { it.rating != null }
                 Feat.FIVE_STARS -> s.books.count { it.rating == 10 }
                 Feat.QUOTES -> s.quotes.size
-                Feat.NOTES -> s.books.count { it.note.isNotBlank() }
+                Feat.NOTES -> (s.books.filter { it.note.isNotBlank() }.map { it.id } + s.notes.map { it.bookId }).distinct().size // the book's own notes count too (#141)
                 Feat.WANT -> s.books.count { it.shelfOf == Shelf.WANT }
                 Feat.ABANDONED -> s.books.count { it.shelfOf == Shelf.ABANDONED }
                 Feat.FORMATS -> listOf(s.finished.any { it.audio }, s.finished.any { it.ebook && !it.audio }, s.finished.any { !it.ebook && !it.audio }).count { it }

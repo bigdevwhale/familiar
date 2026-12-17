@@ -6,6 +6,39 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.25.0] - 2026-12-17
+
+### Added
+- **Shelf studio:** figurines, your own pictures, rows, backgrounds, wood and trims; each tab can have its own look.
+- **11 new backgrounds, 3 woods, 8 trims;** long rows swipe sideways.
+- **Characters** in a book, **favourite quotes**, **window views** in the den.
+
+### Changed
+- Covers in a row are one size; «Familiar picks» is a button by the filters.
+
+<details>
+<summary>More</summary>
+
+- **The shelf studio:** the flower above the shelf opens it. Figurines from a catalogue or your own pictures, stood anywhere on a row or between books; rows started from any book, or the books spread over as many rows as you like; wood, trim and background for the whole shelf or for one row; your own styles to save and put back.
+- **A look for each tab:** «Reading», «Want», «Cycles» or a shelf of your own can have its own wood, trim and background, or share one look.
+- **Backgrounds, wood, trims:** eleven painted backgrounds that run on down the shelf (the seasons, night, sea, rain, damask among them); cherry, driftwood and carved wood; bunting, autumn leaves, pine, dried flowers, stars, lanterns, moss and cranes.
+- **Swipe sideways:** a row can be as long as you make it; going back to screen-wide asks before splitting long rows.
+- **Characters:** a book's «Characters» tab keeps its cast, with a picture, a part in the story (or your own) and how they stand to each other.
+- **Favourite quotes:** mark one, filter by them, or have a line at random.
+- **Window views:** four windows for the den, each with dawn, day, dusk and night that follow the clock.
+- **The shelf as a card:** share the shelf, its rows and background, as a picture.
+- A row of covers is only as tall as its longest caption. Prettier windows for medals, new familiars and other news. The shelf's tabs wrap onto two lines; «Want to read» is «Want» there.
+- A sitting can be deleted from a book's chronicle, and its mana goes back. A cycle's name stands on its shelf's board.
+- The kitsune's tails follow the genres you finish, nine at most. Characters, bonds and favourites travel with the backup. Database version 15.
+</details>
+
+<!-- tg
+Мастерская полки: фигурки, свои картинки, ряды, фоны, дерево и гирлянды, у каждой вкладки свой вид
+11 новых фонов, 3 породы дерева и 8 гирлянд, длинный ряд листается вбок
+В книге – «Персонажи», у цитат – избранное, в логове – окна со сменой времени суток
+Обложки в ряду одного размера, «Фамильяр выберет» – кнопка у фильтров
+-->
+
 ## [1.24.2] - 2026-12-13
 
 ### Fixed

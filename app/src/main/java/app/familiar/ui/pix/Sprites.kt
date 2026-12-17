@@ -491,7 +491,7 @@ object Sprites {
 
     private fun kitsune(pen: Pen, ctx: Ctx): Face {
         val px = pen.px
-        val tails = ctx.look.tails.ifEmpty { listOf(R.fox[4]) }
+        val tails = ctx.look.tails.take(9).ifEmpty { listOf(R.fox[4]) }
         val n = tails.size
         tails.forEachIndexed { i, color ->
             val ang = if (n == 1) 52f else -88f + 176f * i / (n - 1)

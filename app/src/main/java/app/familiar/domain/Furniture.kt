@@ -39,10 +39,32 @@ enum class Item(val place: Place, val price: Int) {
     YARN(Place.TOY, 150),
     PLUSH(Place.TOY, 250),
     ROOM_TOWER(Place.ROOM, 1200),
-    ROOM_BURROW(Place.ROOM, 1200);
+    ROOM_BURROW(Place.ROOM, 1200),
+
+    WINDOW_CASTLE(Place.WINDOW, 750),
+    WINDOW_BEACON(Place.WINDOW, 550),
+    WINDOW_GROVE(Place.WINDOW, 450),
+    WINDOW_ALPINE(Place.WINDOW, 650);
+
+    val landscape get() = place == Place.WINDOW && this != WINDOW_MOON && this != WINDOW_STAINED
 
     companion object {
         fun of(name: String): Item? = entries.firstOrNull { it.name == name }
+    }
+}
+
+/** Local wall-clock hours. The room lights follow the same night boundary as the view. */
+enum class Daylight {
+    DAWN, DAY, DUSK, NIGHT;
+
+    companion object {
+        fun at(hour: Int) = when (hour) {
+            in 6..8 -> DAWN
+            in 9..16 -> DAY
+            in 17..19 -> DUSK
+            else -> NIGHT
+        }
+        fun now() = at(java.time.LocalTime.now().hour)
     }
 }
 
@@ -69,7 +91,16 @@ object Den {
     /** Sparks: every mana a familiar ever ate leaves one; furniture costs them, growth doesn't. */
     fun sparks(pets: List<app.familiar.data.Pet>, spent: Int): Int = (pets.sumOf { it.mana } - spent).coerceAtLeast(0)
 
-    /** Placing [item] takes its place from whatever stood there. */
+    /** Check the balance and ownership in the same settings transaction, even on a double tap. */
+    fun buy(s: app.familiar.data.Settings, pets: List<app.familiar.data.Pet>, item: Item): app.familiar.data.Settings =
+        if (item.name in s.owned || sparks(pets, s.spent) < item.price) s
+        else s.copy(spent = s.spent + item.price, owned = s.owned + item.name, placed = place(s.placed, item))
+
+    /**
+     * Placing [item]: a window or a den takes the place of the one there; anything else just joins what stands, since every
+     * piece can be moved by hand now (#96), and an armchair no longer sends the fireplace away (#142).
+     */
     fun place(placed: Set<String>, item: Item): Set<String> =
-        placed.filter { Item.of(it)?.place != item.place }.toSet() + item.name
+        if (item.place == Place.WINDOW || item.place == Place.ROOM) placed.filter { Item.of(it)?.place != item.place }.toSet() + item.name
+        else placed + item.name
 }

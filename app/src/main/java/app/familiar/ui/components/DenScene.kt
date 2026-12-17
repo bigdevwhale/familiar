@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import app.familiar.domain.Daylight
 import app.familiar.domain.Item
 import app.familiar.domain.Season
 import app.familiar.ui.pix.Look
@@ -29,7 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private data class RoomKey(val placed: Set<Item>, val books: List<Int>, val night: Boolean, val season: Season, val sky: app.familiar.domain.Sky, val moves: app.familiar.ui.pix.Moves)
+private data class RoomKey(val placed: Set<Item>, val books: List<Int>, val night: Boolean, val daylight: Daylight, val season: Season, val sky: app.familiar.domain.Sky, val moves: app.familiar.ui.pix.Moves)
 
 private object RoomCache {
     private var key: RoomKey? = null
@@ -51,6 +52,7 @@ fun DenScene(
     books: List<Int>,
     night: Boolean,
     modifier: Modifier = Modifier,
+    daylight: Daylight = Daylight.now(),
     season: Season = Season.NONE,
     guest: Look? = null,
     companion: Look? = null,
@@ -61,10 +63,10 @@ fun DenScene(
     onTap: () -> Unit = {},
     onStroke: () -> Unit = {},
 ) {
-    val key = RoomKey(placed, books, night, season, sky, moves)
+    val key = RoomKey(placed, books, night, daylight, season, sky, moves)
     val room by produceState(RoomCache.get(key), key) {
         value = RoomCache.get(key) ?: withContext(Dispatchers.Default) {
-            List(Room.FRAMES) { Room.scene(placed, books, night, it, season, sky, toys = false, moves = moves).bitmap() }
+            List(Room.FRAMES) { Room.scene(placed, books, night, it, season, sky, toys = false, moves = moves, daylight = daylight).bitmap() }
         }.also { RoomCache.put(key, it) }
     }
     // The playthings, laid in front of the familiars so no tail hides them.

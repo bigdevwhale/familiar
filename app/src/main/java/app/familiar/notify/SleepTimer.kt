@@ -33,7 +33,7 @@ object SleepTimer {
     fun schedule(context: Context, r: Ritual?) {
         val am = context.getSystemService(AlarmManager::class.java)
         val p = pi(context)
-        if (r == null || r.sleepAt <= System.currentTimeMillis()) {
+        if (r == null || r.stoppedAt > 0 || r.sleepAt <= System.currentTimeMillis()) {
             am.cancel(p)
             return
         }
@@ -44,7 +44,7 @@ object SleepTimer {
     /** Pauses what is playing if the ritual's timer is due; true if it was. Harmless to call twice. */
     suspend fun stopIfDue(context: Context): Boolean {
         val r = context.container.settings.now().ritual ?: return false
-        if (r.sleepAt <= 0 || System.currentTimeMillis() < r.sleepAt - 1_000) return false
+        if (r.stoppedAt > 0 || r.sleepAt <= 0 || System.currentTimeMillis() < r.sleepAt - 1_000) return false
         pause(context)
         return true
     }

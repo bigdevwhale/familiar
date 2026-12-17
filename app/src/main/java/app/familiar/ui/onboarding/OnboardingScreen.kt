@@ -60,7 +60,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun OnboardingScreen(onDone: () -> Unit) {
+fun OnboardingScreen() {
     val container = LocalContext.current.container
     var step by remember { mutableIntStateOf(0) }
     var species by remember { mutableStateOf(Species.KITSUNE) }
@@ -73,7 +73,9 @@ fun OnboardingScreen(onDone: () -> Unit) {
     var genre by remember { mutableStateOf(Genre.FANTASY) }
     var cover by remember { mutableStateOf("") }
     var remind by remember { mutableStateOf(true) }
-    BackHandler(step > 0) { step-- }
+    var saving by remember { mutableStateOf(false) }
+    var details by remember { mutableStateOf(false) }
+    BackHandler(step > 0) { if (!saving) step-- }
     Column(Modifier.fillMaxSize().background(U.screen).statusBarsPadding().imePadding()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp)) {
             Spacer(Modifier.height(18.dp))
@@ -112,7 +114,6 @@ fun OnboardingScreen(onDone: () -> Unit) {
                             }
                         }
                     }
-                    Text(stringResource(R.string.ob_others), style = UType.Small.copy(color = U.c.muted))
                 }
                 2 -> {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -121,6 +122,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
                     Text(stringResource(R.string.ob_names), style = UType.Title, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                     SectionTitle(stringResource(R.string.ob_pet_name))
                     UTextField(petName, { petName = it.take(24) }, placeholder = speciesNames[species] ?: "")
+                    Text(stringResource(R.string.ob_default_name, speciesName(species)), style = UType.Muted)
                     SectionTitle(stringResource(R.string.ob_your_name))
                     UTextField(name, { name = it.take(30) }, placeholder = stringResource(R.string.ob_name_hint))
                 }
@@ -134,25 +136,33 @@ fun OnboardingScreen(onDone: () -> Unit) {
                         f.pages?.let { pages = it.toString() }
                         cover = f.cover
                     }
-                    SectionTitle(stringResource(R.string.f_cover))
-                    app.familiar.ui.books.CoverPicker(title, genre, cover) { cover = it }
                     SectionTitle(stringResource(R.string.f_title))
                     UTextField(title, { title = it.take(120) }, placeholder = stringResource(R.string.f_title_hint))
                     SectionTitle(stringResource(R.string.f_author))
                     UTextField(author, { author = it.take(80) }, placeholder = stringResource(R.string.f_author_hint))
                     SectionTitle(stringResource(R.string.f_pages))
                     UTextField(pages, { pages = it.filter(Char::isDigit).take(5) }, number = true, placeholder = stringResource(R.string.f_pages_optional))
-                    SectionTitle(stringResource(R.string.f_genre))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Genre.entries.forEach { g -> Chip(genreName(g), genre == g, { genre = g }, genreColor(g)) }
+                    if (pages.isNotEmpty() && pages.toIntOrNull() !in 1..20000) {
+                        Text(stringResource(R.string.bad_total), style = UType.Muted.copy(color = U.c.danger))
+                    }
+                    Chip(stringResource(R.string.ob_extra), details, { details = !details })
+                    if (details) {
+                        SectionTitle(stringResource(R.string.f_cover))
+                        app.familiar.ui.books.CoverPicker(title, genre, cover) { cover = it }
+                        SectionTitle(stringResource(R.string.f_genre))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Genre.entries.forEach { g -> Chip(genreName(g), genre == g, { genre = g }, genreColor(g)) }
+                        }
                     }
                     Spacer(Modifier.height(10.dp))
-                    SwitchRow(stringResource(R.string.ob_remind), stringResource(R.string.ob_remind_sub), remind, { remind = it })
                 }
             }
             Spacer(Modifier.height(20.dp))
         }
         val bookOk = title.isNotBlank()
+        if (step == 3) Box(Modifier.padding(horizontal = 22.dp)) {
+            SwitchRow(stringResource(R.string.ob_remind), null, remind, { remind = it })
+        }
         PrimaryButton(
             stringResource(
                 when {
@@ -163,7 +173,8 @@ fun OnboardingScreen(onDone: () -> Unit) {
             ),
             {
                 if (step < 3) step++
-                else {
+                else if (!saving) {
+                    saving = true
                     val pet = petName.trim().ifEmpty { speciesNames[species] ?: species.name }
                     container.scope.launch {
                         val dao = container.db.dao()
@@ -175,10 +186,11 @@ fun OnboardingScreen(onDone: () -> Unit) {
                         }
                         container.changed()
                     }
-                    onDone()
+                    // Root observes onboarded after storage completes and owns the only transition.
                 }
             },
             Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 12.dp).navigationBarsPadding(),
+            enabled = !saving && (step < 3 || !bookOk || pages.isBlank() || pages.toIntOrNull() in 1..20000),
         )
     }
 }

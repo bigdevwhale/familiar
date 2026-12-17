@@ -80,6 +80,19 @@ object Cards {
 
     data class Request(val kind: Kind, val format: Format, val style: Style, val bookId: Long = 0, val month: YearMonth? = null, val quoteId: Long = 0)
 
+    /** The studio supplies transparent rows when a single illustration spans the card. */
+    data class ShelfBackdrop(val bitmap: Bitmap, val full: Boolean, val focusX: Float)
+
+    fun drawShelf(
+        context: Context, shelf: Bitmap, books: Int, format: Format, style: Style,
+        backdrop: ShelfBackdrop? = null,
+    ): Bitmap {
+        val bmp = Bitmap.createBitmap(format.w, format.h, Bitmap.Config.ARGB_8888)
+        val p = Painter(context, Canvas(bmp), format, style)
+        p.shelf(shelf, books, backdrop)
+        return bmp
+    }
+
     suspend fun draw(context: Context, data: FamiliarData, r: Request): Bitmap {
         val bmp = Bitmap.createBitmap(r.format.w, r.format.h, Bitmap.Config.ARGB_8888)
         val p = Painter(context, Canvas(bmp), r.format, r.style)
@@ -122,7 +135,7 @@ private class Painter(val context: Context, val cv: Canvas, val f: Cards.Format,
 
     // ---- The ground ----
 
-    fun background(seed: Int) {
+    fun background(seed: Int, backdrop: Cards.ShelfBackdrop? = null, titleBottom: Float = 0f) {
         cv.drawRect(0f, 0f, W.toFloat(), H.toFloat(), Paint().apply { shader = LinearGradient(0f, 0f, 0f, H.toFloat(), st.top, st.bottom, Shader.TileMode.CLAMP) })
         // Mana motes and stars, square like the pixels of the familiar.
         val rnd = Random(seed * 7919 + H)
@@ -143,9 +156,35 @@ private class Painter(val context: Context, val cv: Canvas, val f: Cards.Format,
                 cv.drawRect(x, y - 12, x + k, y, dot); cv.drawRect(x, y + k, x + k, y + k + 12, dot)
             }
         }
+        if (backdrop != null) shelfBackground(backdrop, titleBottom)
         // A thin gilt frame, as on the cover of an old book.
         val frame = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3f; color = ColorUtils.setAlphaComponent(st.gold, 90) }
         cv.drawRoundRect(RectF(30f, 30f, W - 30f, H - 30f), 44f, 44f, frame)
+    }
+
+    private fun shelfBackground(art: Cards.ShelfBackdrop, titleBottom: Float) {
+        val bitmap = art.bitmap
+        val w = W.toFloat()
+        val h = if (art.full) H.toFloat() else bottom.toFloat()
+        val scale = maxOf(w / bitmap.width, h / bitmap.height)
+        val left = (w - bitmap.width * scale) * art.focusX
+        val y = (h - bitmap.height * scale) / 2f
+        cv.save()
+        cv.clipRect(0f, 0f, w, h)
+        cv.drawBitmap(bitmap, null, RectF(left, y, left + bitmap.width * scale, h - y),
+            Paint(Paint.FILTER_BITMAP_FLAG))
+        // Let the illustration show through the books, fading to the chosen paper under the title.
+        val header = ColorUtils.setAlphaComponent(st.top, 225)
+        val clear = ColorUtils.setAlphaComponent(st.top, 20)
+        val base = if (art.full) ColorUtils.setAlphaComponent(st.bottom, 110)
+            else ColorUtils.blendARGB(st.top, st.bottom, h / H)
+        // A single short row places the heading much lower than a tall stack does.
+        val fade = (titleBottom / h).coerceIn(0f, 0.65f)
+        cv.drawRect(0f, 0f, w, h, Paint().apply {
+            shader = LinearGradient(0f, 0f, 0f, h, intArrayOf(header, header, clear, clear, base),
+                floatArrayOf(0f, fade, fade + 0.15f, 0.87f, 1f), Shader.TileMode.CLAMP)
+        })
+        cv.restore()
     }
 
     fun glow(cx: Float, cy: Float, r: Float) {
@@ -154,13 +193,28 @@ private class Painter(val context: Context, val cv: Canvas, val f: Cards.Format,
 
     // ---- Laying out ----
 
+    private val top = if (story) 170 else 84
+    private val footerH = if (story) 224 else 196
+    private val footerTop = H - (if (story) 130 else 64) - footerH
+    private val bottom = footerTop - 36
+    private val minGap = 26
+
+    fun shelf(image: Bitmap, books: Int, backdrop: Cards.ShelfBackdrop?) {
+        val count = eyebrow(plural(R.plurals.books, books, books))
+        val heading = title(str(R.string.card_shelf_title), 84f)
+        val available = bottom - top - count.h - heading.h - 2 * minGap
+        val scale = minOf(CW.toFloat() / image.width, available.toFloat() / image.height)
+        val left = (W - image.width * scale) / 2f
+        val rows = Block((image.height * scale).toInt().coerceAtLeast(1)) { y ->
+            cv.drawBitmap(image, null, RectF(left, y, W - left, y + image.height * scale), Paint(Paint.FILTER_BITMAP_FLAG))
+        }
+        compose(listOf(count, heading, rows)) { start, gap ->
+            background(5, backdrop, start + count.h + gap + heading.h)
+        }
+    }
+
     /** Spreads the blocks between the top and the footer, dropping the most spare ones that don't fit. */
-    fun compose(blocks: List<Block>) {
-        val top = if (story) 170 else 84
-        val footerH = if (story) 224 else 196
-        val footerTop = H - (if (story) 130 else 64) - footerH
-        val bottom = footerTop - 36
-        val minGap = 26
+    fun compose(blocks: List<Block>, beforeDraw: ((Float, Int) -> Unit)? = null) {
         var list = blocks
         while (list.sumOf { it.h } + minGap * (list.size - 1) > bottom - top && list.any { it.spare > 0 }) {
             val drop = list.filter { it.spare > 0 }.maxBy { it.spare }
@@ -170,6 +224,7 @@ private class Painter(val context: Context, val cv: Canvas, val f: Cards.Format,
         val gap = (free / (list.size + 1)).coerceIn(minGap, if (story) 90 else 56)
         val used = list.sumOf { it.h } + gap * (list.size - 1)
         var y = top + ((bottom - top - used) / 2).coerceAtLeast(0).toFloat()
+        beforeDraw?.invoke(y, gap)
         list.forEach { b -> b.draw(y); y += b.h + gap }
         footer(footerTop.toFloat(), footerH)
     }

@@ -189,9 +189,40 @@ data class Quote(
     @ColumnInfo(defaultValue = "0") val note: Boolean = false,
     /** A picture the reader put with it, a hero or a map ([Covers.LOCAL] address, #100); empty for none. */
     @ColumnInfo(defaultValue = "") val picture: String = "",
+    /** A favourite line, starred to find it again (#144). */
+    @ColumnInfo(defaultValue = "0") val fav: Boolean = false,
 )
 
-class Snapshot(val books: List<Book>, val readings: List<Reading>, val pets: List<Pet>, val finds: List<Find> = emptyList(), val quotes: List<Quote> = emptyList())
+/** Someone in a book (#146): who they are, in the reader's words, and a picture of them if the reader has one. */
+@Entity(tableName = "characters")
+data class Person(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val bookId: Long,
+    val name: String,
+    val about: String = "",
+    /** [Covers.LOCAL] address, like a note's picture; empty for none. */
+    val picture: String = "",
+    val at: Long,
+    /** Their part in the story ([app.familiar.ui.books.Role] name): the hero, an ally, the villain; empty when not said. */
+    val role: String = "",
+)
+
+/** How two people of a book stand to each other (#146): «brother», «enemy», «loves»; read from [fromId] to [toId]. */
+@Entity(tableName = "bonds")
+data class Bond(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val bookId: Long,
+    val fromId: Long,
+    val toId: Long,
+    val label: String = "",
+    /** What kind of bond ([app.familiar.ui.books.Tie] name): friends, love, family, enemies; [label] is the reader's own word for it. */
+    val kind: String = "",
+)
+
+class Snapshot(
+    val books: List<Book>, val readings: List<Reading>, val pets: List<Pet>, val finds: List<Find> = emptyList(), val quotes: List<Quote> = emptyList(),
+    val characters: List<Person> = emptyList(), val bonds: List<Bond> = emptyList(),
+)
 
 @Dao
 abstract class FamiliarDao {
@@ -260,22 +291,64 @@ abstract class FamiliarDao {
     @Query("DELETE FROM quotes WHERE bookId = :bookId")
     abstract suspend fun deleteQuotesOf(bookId: Long)
 
-    /** Removes a book with its sittings and the lines copied out of it. */
+    @Query("SELECT * FROM characters ORDER BY at")
+    abstract fun observeCharacters(): Flow<List<Person>>
+
+    @Query("SELECT * FROM characters ORDER BY at")
+    abstract suspend fun characters(): List<Person>
+
+    @Insert abstract suspend fun insertCharacter(c: Person): Long
+    @Update abstract suspend fun updateCharacter(c: Person)
+    @Delete protected abstract suspend fun deleteCharacterRow(c: Person)
+
+    @Query("DELETE FROM bonds WHERE fromId = :id OR toId = :id")
+    protected abstract suspend fun deleteBondsWith(id: Long)
+
+    /** Someone leaves the book, and every bond they had with it. */
+    @Transaction
+    open suspend fun deleteCharacter(c: Person) {
+        deleteBondsWith(c.id)
+        deleteCharacterRow(c)
+    }
+
+    @Query("SELECT * FROM bonds")
+    abstract fun observeBonds(): Flow<List<Bond>>
+
+    @Query("SELECT * FROM bonds")
+    abstract suspend fun bonds(): List<Bond>
+
+    @Insert abstract suspend fun insertBond(b: Bond): Long
+    @Update abstract suspend fun updateBond(b: Bond)
+    @Delete abstract suspend fun deleteBond(b: Bond)
+
+    @Query("DELETE FROM characters WHERE bookId = :bookId")
+    protected abstract suspend fun deleteCharactersOf(bookId: Long)
+
+    @Query("DELETE FROM bonds WHERE bookId = :bookId")
+    protected abstract suspend fun deleteBondsOf(bookId: Long)
+
+    /** Removes a book with its sittings, the lines copied out of it and its people. */
     @Transaction
     open suspend fun removeBook(b: Book) {
         deleteReadingsOf(b.id)
         deleteQuotesOf(b.id)
+        deleteCharactersOf(b.id)
+        deleteBondsOf(b.id)
         deleteBook(b)
     }
 
     @Transaction
-    open suspend fun snapshot() = Snapshot(books(), readings(), pets(), finds(), quotes())
+    open suspend fun snapshot() = Snapshot(books(), readings(), pets(), finds(), quotes(), characters(), bonds())
 
     @Query("DELETE FROM books") protected abstract suspend fun clearBooks()
     @Query("DELETE FROM readings") protected abstract suspend fun clearReadings()
     @Query("DELETE FROM pets") protected abstract suspend fun clearPets()
     @Query("DELETE FROM finds") protected abstract suspend fun clearFinds()
     @Query("DELETE FROM quotes") protected abstract suspend fun clearQuotes()
+    @Query("DELETE FROM characters") protected abstract suspend fun clearCharacters()
+    @Query("DELETE FROM bonds") protected abstract suspend fun clearBonds()
+    @Insert protected abstract suspend fun insertCharacters(l: List<Person>)
+    @Insert protected abstract suspend fun insertBonds(l: List<Bond>)
     @Insert protected abstract suspend fun insertQuotes(l: List<Quote>)
     @Insert protected abstract suspend fun insertFinds(l: List<Find>)
     @Insert protected abstract suspend fun insertBooks(l: List<Book>)
@@ -288,17 +361,17 @@ abstract class FamiliarDao {
 
     @Transaction
     open suspend fun replaceAll(s: Snapshot) {
-        clearBooks(); clearReadings(); clearPets(); clearFinds(); clearQuotes()
-        insertBooks(s.books); insertReadings(s.readings); insertPets(s.pets); insertFinds(s.finds); insertQuotes(s.quotes)
+        clearBooks(); clearReadings(); clearPets(); clearFinds(); clearQuotes(); clearCharacters(); clearBonds()
+        insertBooks(s.books); insertReadings(s.readings); insertPets(s.pets); insertFinds(s.finds); insertQuotes(s.quotes); insertCharacters(s.characters); insertBonds(s.bonds)
     }
 }
 
 // Every schema change gets a new version and a migration that keeps what's there (1.1.0 lost data without one).
 @Database(
-    entities = [Book::class, Reading::class, Pet::class, Find::class, Quote::class],
-    version = 14,
+    entities = [Book::class, Reading::class, Pet::class, Find::class, Quote::class, Person::class, Bond::class],
+    version = 15,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8), AutoMigration(from = 8, to = 9), AutoMigration(from = 9, to = 10)],
+    autoMigrations = [AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8), AutoMigration(from = 8, to = 9), AutoMigration(from = 9, to = 10), AutoMigration(from = 14, to = 15)],
 )
 abstract class FamiliarDatabase : RoomDatabase() {
     abstract fun dao(): FamiliarDao
@@ -307,7 +380,7 @@ abstract class FamiliarDatabase : RoomDatabase() {
         fun create(context: Context, name: String = "familiar.db"): FamiliarDatabase =
             Room.databaseBuilder(context.applicationContext, FamiliarDatabase::class.java, name)
                 // Only a database older than the migrations (1.0.0) starts fresh (and onboarding again, see FamiliarApp).
-                .addMigrations(M10_11, M11_12, M12_13, M13_14)
+                .addMigrations(M10_11, M11_12, M12_13, M13_14, M14_15)
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
     }
@@ -341,5 +414,14 @@ internal val M13_14 = object : androidx.room.migration.Migration(13, 14) {
     override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `books` ADD COLUMN `about` TEXT NOT NULL DEFAULT ''")
         db.execSQL("ALTER TABLE `quotes` ADD COLUMN `picture` TEXT NOT NULL DEFAULT ''")
+    }
+}
+
+/** A book's characters and the bonds between them, and a favourite quote. Without it an update would wipe the library. */
+internal val M14_15 = object : androidx.room.migration.Migration(14, 15) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `quotes` ADD COLUMN `fav` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `characters` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `bookId` INTEGER NOT NULL, `name` TEXT NOT NULL, `about` TEXT NOT NULL, `picture` TEXT NOT NULL, `at` INTEGER NOT NULL, `role` TEXT NOT NULL)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `bonds` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `bookId` INTEGER NOT NULL, `fromId` INTEGER NOT NULL, `toId` INTEGER NOT NULL, `label` TEXT NOT NULL, `kind` TEXT NOT NULL)")
     }
 }

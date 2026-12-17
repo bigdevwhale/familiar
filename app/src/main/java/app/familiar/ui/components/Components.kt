@@ -95,8 +95,9 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, color: Color = U.c.accent, icon: ImageVector? = null) {
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, color: Color = U.c.accent, icon: ImageVector? = null, compact: Boolean = false) {
     Button(
+        contentPadding = if (compact) PaddingValues(horizontal = 10.dp) else ButtonDefaults.ContentPadding,
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.height(54.dp),
@@ -112,7 +113,7 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
             Icon(icon, null, Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, style = UType.Button)
+        Text(text, style = UType.Button, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
@@ -354,30 +355,6 @@ fun TimeDialog(minutes: Int, onDismiss: () -> Unit, onPicked: (Int) -> Unit) {
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = U.c.muted) } },
         text = { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimePicker(state) } },
     )
-}
-
-/** A moment worth marking: a hatching, a new stage, a familiar found, a guild reward. */
-@Composable
-fun CelebrateDialog(color: Color, eyebrow: String, title: String, text: String, button: String = stringResource(R.string.nice), onDismiss: () -> Unit, art: @Composable () -> Unit) {
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        Box(Modifier.fillMaxWidth()) {
-            Column(
-                Modifier.fillMaxWidth().clip(U.RLg).background(U.c.bg).padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(Modifier.size(170.dp), contentAlignment = Alignment.Center) { art() }
-                Spacer(Modifier.height(10.dp))
-                Text(eyebrow.uppercase(), style = UType.Eyebrow.copy(color = color))
-                Spacer(Modifier.height(6.dp))
-                Text(title, style = UType.Title.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center))
-                Spacer(Modifier.height(8.dp))
-                Text(text, style = UType.Sub.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center))
-                Spacer(Modifier.height(20.dp))
-                PrimaryButton(button, onDismiss, Modifier.fillMaxWidth(), color = color)
-            }
-            Sparks(Modifier.matchParentSize())
-        }
-    }
 }
 
 /**

@@ -86,7 +86,7 @@ object FeatNames {
         Feat.SEASONAL to Text("Seasonal finds: {n}", "A find of the season", "All year round"),
         Feat.TREASURE to Text("Finds brought back in all: {n}", "Magpie's nest", "Dragon's hoard"),
         Feat.DREAMS to Text("Dreams in the album: {n}", "Sweet dream", "Dreamer", "Album of dreams"),
-        Feat.FURNITURE to Text("Pieces bought for the den: {n}", "The first chair", "Cosy", "Fully furnished", "Collector's den"),
+        Feat.FURNITURE to Text("Pieces bought for the den: {n}", "The first chair", "Cosy", "Fully furnished", "Collector's den", "Windows to the world"),
         Feat.QUESTS to Text("Guild errands done: {n}", "Errand runner", "Guild member", "Guild master"),
         Feat.ITEMS to Text("Things the slime swallowed: {n}", "Swallowed whole", "Jelly museum"),
     )
@@ -157,7 +157,7 @@ object FeatNames {
         Feat.SEASONAL to Text("Сезонных находок: {n}", "Находка сезона", "Круглый год"),
         Feat.TREASURE to Text("Всего принесено находок: {n}", "Сорочье гнездо", "Драконий клад"),
         Feat.DREAMS to Text("Снов в альбоме: {n}", "Сладкий сон", "Мечтатель", "Альбом снов"),
-        Feat.FURNITURE to Text("Куплено вещей для логова: {n}", "Первое кресло", "Уютно", "Обставлено", "Логово коллекционера"),
+        Feat.FURNITURE to Text("Куплено вещей для логова: {n}", "Первое кресло", "Уютно", "Обставлено", "Логово коллекционера", "Окна в мир"),
         Feat.QUESTS to Text("Выполнено поручений гильдии: {n}", "На побегушках", "Член гильдии", "Мастер гильдии"),
         Feat.ITEMS to Text("Вещей, проглоченных слаймом: {n}", "Проглочено целиком", "Желейный музей"),
     )

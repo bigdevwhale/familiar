@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -81,5 +82,6 @@ fun Heatmap(days: Map<LocalDate, Int>, year: Int, goal: Int, today: LocalDate, m
             Spacer(Modifier.width(3.dp))
             Text(stringResource(R.string.heat_more), style = UType.Small)
         }
+        Text(stringResource(R.string.heat_key, g), style = UType.Small, modifier = Modifier.padding(top = 4.dp))
     }
 }

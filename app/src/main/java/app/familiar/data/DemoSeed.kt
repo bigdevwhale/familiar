@@ -42,7 +42,8 @@ object DemoSeed {
         if (dao.pets().isNotEmpty()) return
         val ru = app.familiar.BuildConfig.DEMO_LANG.ifEmpty { Locale.getDefault().language } == "ru"
         val zone = ZoneId.systemDefault()
-        val today = LocalDate.now(zone)
+        // With `-Pdemoidle` the whole history ends that many days ago: nothing read since.
+        val today = LocalDate.now(zone).minusDays(app.familiar.BuildConfig.DEMO_IDLE.toLong())
         val rnd = Random(7)
         val start = today.minusDays(74)
         fun at(d: LocalDate, h: Int, m: Int) = d.atTime(h, m).atZone(zone).toInstant().toEpochMilli()
@@ -153,6 +154,21 @@ object DemoSeed {
         ).forEachIndexed { i, (t, q, page) ->
             val book = byTitle[if (ru) t.second else t.first] ?: return@forEachIndexed
             dao.insertQuote(Quote(bookId = book.id, text = if (ru) q.second else q.first, page = page, at = at(today.minusDays(30L - i * 6), 21, 10)))
+        }
+        // The cast of the book being read, with their bonds (#146).
+        byTitle[if (ru) "Имя ветра" else "The Name of the Wind"]?.let { wind ->
+            fun who(en: String, rus: String, about: Pair<String, String>, role: String, d: Int) =
+                Person(bookId = wind.id, name = if (ru) rus else en, about = if (ru) about.second else about.first, role = role, at = at(today.minusDays(d.toLong()), 21, 0))
+            val ids = listOf(
+                who("Kvothe", "Квоут", "Red hair, a lute, too clever for his own good. Tells his story at the Waystone inn." to "Рыжий, с лютней, слишком умён себе во вред. Рассказывает свою историю в трактире «Путеводный камень».", "HERO", 6),
+                who("Denna", "Денна", "Comes and goes like the wind. Never the same name twice." to "Приходит и уходит, как ветер. Ни разу не назвалась одним именем дважды.", "MYSTERY", 5),
+                who("Simmon", "Симмон", "A friend at the University, writes bad poems." to "Друг по Университету, пишет плохие стихи.", "ALLY", 5),
+                who("Ambrose", "Амброз", "A rich noble's son and Kvothe's sworn foe." to "Сын богатого вельможи и заклятый враг Квоута.", "VILLAIN", 4),
+                who("Elodin", "Элодин", "The Master Namer. Mad, or pretends to be." to "Магистр имён. Безумен – или притворяется.", "SIDE", 3),
+            ).map { dao.insertCharacter(it) }
+            listOf(Triple(0, 1, "LOVE"), Triple(0, 2, "FRIEND"), Triple(3, 0, "ENEMY"), Triple(4, 0, "MENTOR")).forEach { (a, b, k) ->
+                dao.insertBond(Bond(bookId = wind.id, fromId = ids[a], toId = ids[b], kind = k, label = if (k == "MENTOR") (if (ru) "учитель" else "teacher") else ""))
+            }
         }
         // Ratings on the finished ones.
         dao.books().filter { it.shelfOf == Shelf.DONE }.forEachIndexed { i, b -> dao.updateBook(b.copy(rating = listOf(10, 7, 10, 10, 8, 10, 8)[i % 7])) }

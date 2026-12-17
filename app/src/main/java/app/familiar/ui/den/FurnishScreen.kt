@@ -1,6 +1,13 @@
 package app.familiar.ui.den
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import app.familiar.domain.Daylight
+import app.familiar.ui.components.Chip
+import app.familiar.ui.components.rememberNow
 import androidx.compose.material.icons.rounded.OpenWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -49,16 +56,20 @@ import app.familiar.ui.theme.UType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalTime
+import java.time.Instant
+import java.time.ZoneId
 
 /** The den's furniture, bought with sparks. Buying never takes anything from the familiar's growth. */
 @Composable
 fun FurnishScreen(data: FamiliarData, go: Go) {
-    val container = LocalContext.current.container
+    val context = LocalContext.current
+    val container = context.container
     val s = data.settings
     val sparks = Den.sparks(data.pets, s.spent)
     val books = data.stats.finished.map { Genre.of(it.genre).argb.toInt() }.takeLast(24)
-    val hour = LocalTime.now().hour
+    val hour = Instant.ofEpochMilli(rememberNow(30_000)).atZone(ZoneId.systemDefault()).hour
+    var preview by rememberSaveable { mutableStateOf<Daylight?>(null) }
+    val phase = preview ?: Daylight.at(hour)
     val night = hour < 6 || hour >= 20
     Column(Modifier.fillMaxSize().background(U.screen).statusBarsPadding()) {
         TopBar(stringResource(R.string.furnish), { go.back() })
@@ -76,6 +87,7 @@ fun FurnishScreen(data: FamiliarData, go: Go) {
                     if (s.placed.any { Item.of(it)?.place != app.familiar.domain.Place.ROOM } || data.season != app.familiar.domain.Season.NONE) {
                         Spacer(Modifier.height(10.dp))
                         SoftButton(stringResource(R.string.arrange), { go.arrange() }, Modifier.fillMaxWidth(), icon = androidx.compose.material.icons.Icons.Rounded.OpenWith)
+                        Text(stringResource(R.string.arrange_hint), style = UType.Muted, modifier = Modifier.padding(top = 6.dp))
                     }
                     Spacer(Modifier.height(10.dp))
                     UCard {
@@ -105,11 +117,24 @@ fun FurnishScreen(data: FamiliarData, go: Go) {
                     Spacer(Modifier.height(4.dp))
                 }
             }
-            items(Room.shop, key = { it.name }) { item ->
+            item(span = { GridItemSpan(2) }) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.window_views), style = UType.Title)
+                    Text(stringResource(R.string.window_hint), style = UType.Muted)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val labels = listOf(R.string.window_dawn, R.string.window_day, R.string.window_dusk, R.string.window_night)
+                        Daylight.entries.forEach { light ->
+                            Chip(stringResource(labels[light.ordinal]), phase == light, { preview = if (preview == light) null else light })
+                        }
+                    }
+                    if (preview != null) Chip(stringResource(R.string.window_live), false, { preview = null })
+                }
+            }
+            items(Room.shop.sortedBy { !it.landscape }, key = { it.name }) { item ->
                 val owned = item.name in s.owned
                 val standing = item.name in s.placed
                 UCard(padding = PaddingValues(10.dp)) {
-                    Preview(item, books, night, Modifier.fillMaxWidth().aspectRatio(1.2f).clip(U.RMd).background(Color(0xFF2A2030)))
+                    Preview(item, books, night, phase, Modifier.fillMaxWidth().aspectRatio(1.2f).clip(U.RMd).background(Color(0xFF2A2030)))
                     Spacer(Modifier.height(8.dp))
                     Text(itemName(item), style = UType.Strong, maxLines = 2, minLines = 2)
                     Text(
@@ -130,13 +155,10 @@ fun FurnishScreen(data: FamiliarData, go: Go) {
                         }, Modifier.fillMaxWidth())
                         else -> SoftButton(
                             stringResource(R.string.item_buy), {
-                                container.scope.launch {
-                                    container.settings.update {
-                                        // Checked again inside the write so a double tap can't spend twice.
-                                        if (item.name in it.owned || Den.sparks(data.pets, it.spent) < item.price) it
-                                        else it.copy(spent = it.spent + item.price, owned = it.owned + item.name, placed = Den.place(it.placed, item))
-                                    }
-                                }
+                                if (sparks >= item.price) container.scope.launch {
+                                    container.settings.update { Den.buy(it, data.pets, item) }
+                                } else android.widget.Toast.makeText(context,
+                                    context.getString(R.string.window_short, item.price - sparks), android.widget.Toast.LENGTH_SHORT).show()
                             },
                             Modifier.fillMaxWidth(),
                             color = if (sparks >= item.price) U.c.gold else U.c.faint,
@@ -153,7 +175,14 @@ fun FurnishScreen(data: FamiliarData, go: Go) {
 }
 
 @Composable
-private fun Preview(item: Item, books: List<Int>, night: Boolean, modifier: Modifier) {
+private fun Preview(item: Item, books: List<Int>, night: Boolean, phase: Daylight, modifier: Modifier) {
+    if (item.landscape) {
+        val image by produceState<ImageBitmap?>(null, item, phase) {
+            value = withContext(Dispatchers.Default) { Room.preview(item, books, phase == Daylight.NIGHT, 0, phase).bitmap() }
+        }
+        Canvas(modifier) { image?.let { pixels(it) } }
+        return
+    }
     val frames by produceState(null as List<ImageBitmap>?, item, night) {
         value = withContext(Dispatchers.Default) { List(Room.FRAMES) { Room.preview(item, books, night, it).bitmap() } }
     }

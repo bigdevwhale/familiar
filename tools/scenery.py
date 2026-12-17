@@ -317,29 +317,10 @@ def badges():
         print(os.path.basename(path), names)
 
 
-# Ornaments for the shelf of spines (art/shelf/<name>.png), each shrunk into this many pixels at most (the app
-# shows a pixel as two dp), standing on the bottom row; resources/shelf/<name>.png and its finer @2x.
-SHELF_W, SHELF_H = 26, 48
-
-
-def shelf():
-    out = os.path.join(RES, "shelf")
-    os.makedirs(out, exist_ok=True)
-    src = os.path.join(ART, "shelf")
-    if not os.path.isdir(src):
-        return
-    for f in sorted(os.listdir(src)):
-        part = cutout(os.path.join(src, f))
-        k = min(SHELF_W / part.shape[1], SHELF_H / part.shape[0])
-        w, h = max(1, round(part.shape[1] * k)), max(1, round(part.shape[0] * k))
-        for d, suffix in ((1, ""), (DETAIL, f"@{DETAIL}x")):
-            Image.fromarray(ink(crisp(part, w * d, h * d)), "RGBA").save(os.path.join(out, f[:-4] + suffix + ".png"))
-
-
+# Shelf illustrations and landscape windows are packed separately by tools/StudioAssets.java.
 if __name__ == "__main__":
     room()
     tree()
     finds()
     dreams()
     badges()
-    shelf()

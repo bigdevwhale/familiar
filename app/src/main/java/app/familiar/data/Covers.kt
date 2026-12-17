@@ -164,6 +164,33 @@ object Covers {
     /** Covers picked from the gallery are stored as files and referred to like this. */
     const val LOCAL = "file://"
 
+    // A stable private key survives a backup on a different phone. Keep alpha for cutouts.
+    private val shelfKey = Regex("shelf:[0-9a-f]{64}")
+    fun isShelfImage(key: String) = shelfKey.matches(key)
+
+    suspend fun importShelfImage(context: Context, uri: android.net.Uri): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            val resolver = context.contentResolver
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            resolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, bounds) }
+            val side = maxOf(bounds.outWidth, bounds.outHeight)
+            require(side > 0)
+            var sample = 1
+            while (side / sample > 1280) sample *= 2
+            val image = resolver.openInputStream(uri)!!.use {
+                BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+            } ?: return@runCatching null
+            val bytes = java.io.ByteArrayOutputStream().use {
+                check(image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+                it.toByteArray()
+            }
+            val key = "shelf:" + MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+            val f = file(context, key)
+            if (!f.exists()) f.writeBytes(bytes)
+            key
+        }.getOrNull()
+    }
+
     /** Copies a picture the user picked into the app, scaled down to a cover; returns its address. */
     suspend fun importPicked(context: Context, uri: android.net.Uri): String? = withContext(Dispatchers.IO) {
         runCatching {
@@ -204,14 +231,21 @@ object Covers {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>?) = size > 40
     }
 
-    fun cached(url: String): ImageBitmap? = synchronized(memory) { memory[url] }
+    // Pictures a shelf card is about to capture: the 40 in memory may be fewer than one card shows.
+    private val pinned = HashMap<String, ImageBitmap>()
+
+    fun cached(url: String): ImageBitmap? = synchronized(memory) { memory[url] ?: pinned[url] }
+
+    /** Keeps [pictures] in memory until [unpin], however many others load meanwhile. */
+    fun pin(pictures: Map<String, ImageBitmap>) = synchronized(memory) { pinned.putAll(pictures) }
+    fun unpin(urls: Collection<String>) = synchronized(memory) { urls.forEach(pinned::remove) }
 
     /** The cover from the phone, downloading it once if needed; null if there's none. */
-    suspend fun load(context: Context, url: String): ImageBitmap? = withContext(Dispatchers.IO) {
+    suspend fun load(context: Context, url: String, localOnly: Boolean = false): ImageBitmap? = withContext(Dispatchers.IO) {
         if (url.isBlank()) return@withContext null
         cached(url)?.let { return@withContext it }
         val f = if (url.startsWith(LOCAL)) File(url.removePrefix(LOCAL)) else file(context, url)
-        if (url.startsWith(LOCAL) && !f.exists()) return@withContext null
+        if ((localOnly || url.startsWith(LOCAL) || isShelfImage(url)) && !f.exists()) return@withContext null
         if (!f.exists()) {
             val bytes = get(url) ?: return@withContext null
             // Open Library answers with a 1-pixel GIF when it has no picture.

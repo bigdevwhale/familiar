@@ -54,7 +54,8 @@ import app.familiar.ui.theme.UType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalTime
+import java.time.Instant
+import java.time.ZoneId
 
 /** A piece as the arranging screen holds it: its picture, the box its pixels fill where it was drawn, and those pixels. */
 private class Held(val key: String, val image: ImageBitmap, val left: Int, val top: Int, val right: Int, val bottom: Int, val solid: (Int, Int) -> Boolean)
@@ -67,7 +68,8 @@ private class Held(val key: String, val image: ImageBitmap, val left: Int, val t
 fun ArrangeScreen(data: FamiliarData, go: Go) {
     val container = LocalContext.current.container
     val placed = data.settings.placed.mapNotNull { Item.of(it) }.toSet()
-    val hour = LocalTime.now().hour
+    val hour = Instant.ofEpochMilli(app.familiar.ui.components.rememberNow(30_000)).atZone(ZoneId.systemDefault()).hour
+    val daylight = app.familiar.domain.Daylight.at(hour)
     val night = hour < 6 || hour >= 20
     val season = data.season
     val saved = data.moves
@@ -75,9 +77,9 @@ fun ArrangeScreen(data: FamiliarData, go: Go) {
     var moves by remember { mutableStateOf(saved) }
     var picked by remember { mutableStateOf<String?>(null) }
     val bare by produceState(null as ImageBitmap?, placed, night) { value = withContext(Dispatchers.Default) { Room.bare(placed, night).bitmap() } }
-    val pieces by produceState(emptyList<Held>(), placed, night, season) {
+    val pieces by produceState(emptyList<Held>(), placed, night, season, daylight) {
         value = withContext(Dispatchers.Default) {
-            Room.pieces(placed, season, night).mapNotNull { p ->
+            Room.pieces(placed, season, night, daylight).mapNotNull { p ->
                 val l = Room.picture(p.path) ?: return@mapNotNull null
                 Held(p.key, l.px.bitmap(), l.left, l.top, l.right, l.bottom) { x, y -> l.px.has(x, y) }
             }
@@ -149,17 +151,25 @@ fun ArrangeScreen(data: FamiliarData, go: Go) {
                 }
             }
             Spacer(Modifier.height(10.dp))
-            if (pieces.isEmpty()) Text(stringResource(R.string.arrange_empty), style = UType.Muted)
+            val selected = picked
+            when {
+                pieces.isEmpty() -> Text(stringResource(R.string.arrange_empty), style = UType.Muted)
+                selected == null -> Text(stringResource(R.string.arrange_pick), style = UType.Muted)
+                else -> {
+                    val item = Item.of(selected)
+                    Text(if (item == null) stringResource(R.string.season_decor) else app.familiar.ui.itemName(item), style = UType.Strong)
+                    Text(stringResource(R.string.arrange_move), style = UType.Muted)
+                }
+            }
         }
-        Row(Modifier.navigationBarsPadding().padding(horizontal = 18.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (moves.by.isNotEmpty()) Row(Modifier.navigationBarsPadding().padding(horizontal = 18.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val one = picked?.takeIf { moves[it] != null }
-            SoftButton(
-                stringResource(R.string.arrange_back), { one?.let { save(moves.with(it, null)) } }, Modifier.weight(1f),
-                color = if (one != null) U.c.accent else U.c.faint, soft = if (one != null) U.c.accentSoft else U.c.surface2,
+            if (one != null) SoftButton(
+                stringResource(R.string.arrange_back), { save(moves.with(one, null)) }, Modifier.weight(1f),
             )
             SoftButton(
-                stringResource(R.string.arrange_reset), { if (moves.by.isNotEmpty()) save(Moves.NONE) }, Modifier.weight(1f),
-                color = if (moves.by.isNotEmpty()) U.c.gold else U.c.faint, soft = if (moves.by.isNotEmpty()) U.c.goldSoft else U.c.surface2, icon = Icons.Rounded.Replay,
+                stringResource(R.string.arrange_reset), { save(Moves.NONE) }, Modifier.weight(1f),
+                color = U.c.gold, soft = U.c.goldSoft, icon = Icons.Rounded.Replay,
             )
         }
     }

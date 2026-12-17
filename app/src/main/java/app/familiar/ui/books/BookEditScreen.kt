@@ -87,31 +87,36 @@ fun BookEditScreen(id: Long, data: FamiliarData, go: Go, newSeries: String = "",
     var allCycles by remember { mutableStateOf(false) }
     // The length is optional: 0 means not known yet.
     val total = pages.toIntOrNull()?.takeIf { it in 1..20000 } ?: 0
-    val ok = title.isNotBlank() && (pages.isBlank() || pages.toIntOrNull()?.let { it in 1..20000 } == true)
+    val beyondEnd = total > 0 && (page.toIntOrNull() ?: 0) > total
     // How far through, for readers and players that only show a percent: it sets the page.
     var percent by remember { mutableStateOf("") }
+    val invalidPercent = (percent.toIntOrNull() ?: 0) > 100
+    val ok = !invalidPercent && !beyondEnd && title.isNotBlank() && (pages.isBlank() || total > 0)
     @Composable
     fun PercentField(modifier: Modifier) = UTextField(percent, {
-        percent = it.filter(Char::isDigit).take(3).let { p -> if ((p.toIntOrNull() ?: 0) > 100) "100" else p }
-        percent.toIntOrNull()?.let { p -> page = Book.atPercent(total, p).toString() }
+        percent = it.filter(Char::isDigit).take(3)
+        percent.toIntOrNull()?.takeIf { it <= 100 }?.let { p -> page = Book.atPercent(total, p).toString() }
     }, modifier, number = true, placeholder = Book.percentOf(total, page.toIntOrNull() ?: 0).toString(), suffix = "%")
+    @Composable
+    fun CatalogSearch() {
+        SectionTitle(stringResource(R.string.search_title))
+        BookSearch { f ->
+            title = f.title
+            author = f.author
+            f.pages?.let { pages = it.toString(); percent = "" }
+            cover = f.cover
+            if (about.isBlank()) about = f.about
+        }
+    }
     Column(Modifier.fillMaxSize().background(U.screen).statusBarsPadding().imePadding()) {
         TopBar(stringResource(if (old == null) R.string.book_add else R.string.book_edit), { go.back() })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-            SectionTitle(stringResource(R.string.search_title))
-            BookSearch { f ->
-                title = f.title
-                author = f.author
-                f.pages?.let { pages = it.toString() }
-                cover = f.cover
-                if (about.isBlank()) about = f.about
-            }
-            SectionTitle(stringResource(R.string.f_cover))
-            CoverPicker(title, genre, cover, app.familiar.domain.OwnGenre.key(sub, genre).let { k -> data.genres.firstOrNull { it.key == k }?.argb }) { cover = it }
+            if (old == null) CatalogSearch()
             SectionTitle(stringResource(R.string.f_title))
             UTextField(title, { title = it.take(120) }, placeholder = stringResource(R.string.f_title_hint))
             SectionTitle(stringResource(R.string.f_author))
             UTextField(author, { author = it.take(80) }, placeholder = stringResource(R.string.f_author_hint))
+            if (old != null) BookSection(R.string.book_catalog) { CatalogSearch() }
             // The same book on the shelves already (#111): the same title, and the same author when both are given.
             val twin = remember(title, author, data.books) {
                 fun norm(t: String) = t.lowercase().replace('ё', 'е').filter { it.isLetterOrDigit() }
@@ -131,19 +136,10 @@ fun BookEditScreen(id: Long, data: FamiliarData, go: Go, newSeries: String = "",
                 Chip(stringResource(R.string.f_audio), audio, { audio = true; ebook = false })
             }
             if (audio) Text(stringResource(R.string.f_audio_sub), style = UType.Small.copy(color = U.c.muted), modifier = Modifier.padding(top = 6.dp))
-            // A comic or a book of poems goes by fast; the familiar shouldn't doubt it (#83).
-            else {
-                Spacer(Modifier.height(4.dp))
-                Chip(stringResource(R.string.f_quick), quick, { quick = !quick })
-                if (quick) Text(stringResource(R.string.f_quick_note), style = UType.Small.copy(color = U.c.muted))
-            }
-            // A book in a language being learned: the myna's favourite (#39).
-            Spacer(Modifier.height(4.dp))
-            Chip(stringResource(R.string.f_foreign), foreign, { foreign = !foreign })
             if (audio) {
                 // An audiobook's length as the shop or the player shows it: hours and minutes.
                 SectionTitle(stringResource(R.string.f_minutes))
-                HoursMinutesField(pages.toIntOrNull(), { pages = it?.toString() ?: "" })
+                HoursMinutesField(pages.toIntOrNull(), { pages = it?.toString() ?: ""; percent = "" })
                 SectionTitle(stringResource(R.string.f_minute_now))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     HoursMinutesField(page.toIntOrNull(), { page = it?.toString() ?: ""; percent = "" }, Modifier.weight(2f))
@@ -152,7 +148,7 @@ fun BookEditScreen(id: Long, data: FamiliarData, go: Go, newSeries: String = "",
             } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f)) {
                     SectionTitle(stringResource(R.string.f_pages))
-                    UTextField(pages, { pages = it.filter(Char::isDigit).take(5) }, number = true, placeholder = stringResource(R.string.f_pages_optional))
+                    UTextField(pages, { pages = it.filter(Char::isDigit).take(5); percent = "" }, number = true, placeholder = stringResource(R.string.f_pages_optional))
                 }
                 Column(Modifier.weight(1f)) {
                     SectionTitle(stringResource(R.string.f_page_now))
@@ -163,37 +159,12 @@ fun BookEditScreen(id: Long, data: FamiliarData, go: Go, newSeries: String = "",
                 }
             }
             if (total == 0) Text(stringResource(R.string.f_percent_note), style = UType.Small.copy(color = U.c.muted), modifier = Modifier.padding(top = 6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(2f)) {
-                    SectionTitle(stringResource(R.string.f_series))
-                    UTextField(series, { series = it.take(80) }, placeholder = stringResource(R.string.f_series_hint))
-                }
-                Column(Modifier.weight(1f)) {
-                    SectionTitle(stringResource(R.string.f_volume))
-                    UTextField(volume, { volume = it.filter(Char::isDigit).take(3) }, number = true, placeholder = "1")
-                }
-            }
-            if (old == null && series.isNotBlank()) {
-                SectionTitle(stringResource(R.string.f_cycle_total))
-                UTextField(cycleOf, { cycleOf = it.filter(Char::isDigit).take(2) }, number = true, placeholder = stringResource(R.string.f_cycle_total_hint))
-                if ((cycleOf.toIntOrNull() ?: 0) > 1) Text(stringResource(R.string.f_cycle_total_note), style = UType.Small.copy(color = U.c.muted), modifier = Modifier.padding(top = 6.dp))
-            }
-            // The cycles on the shelves, the latest first: the ones that match what's typed, or all of them on request.
-            val known = remember(data.books) { app.familiar.domain.Series.all(data.books).map { it.name } }
-            val typed = series.trim()
-            val fits = if (typed.isEmpty()) known else known.filter { it.contains(typed, true) && !it.equals(typed, true) }
-            if (fits.isNotEmpty()) FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                (if (allCycles) fits else fits.take(CYCLES_SHOWN)).forEach { n -> Chip(n.take(28), false, { series = n; allCycles = false }) }
-                if (!allCycles && fits.size > CYCLES_SHOWN) Chip(stringResource(R.string.f_series_all, fits.size), false, { allCycles = true }, U.c.gold)
-            }
-            // What it's about (#100): the catalogue's words, or the reader's own.
-            SectionTitle(stringResource(R.string.f_about))
-            UTextField(about, { about = it.take(app.familiar.data.Covers.ABOUT_MAX) }, placeholder = stringResource(R.string.f_about_hint), minLines = 3)
-            SectionTitle(stringResource(R.string.f_genre))
-            GenrePicker(genre, sub, data.genres, data.books) { g, s -> genre = g; sub = s }
-            Text(stringResource(R.string.f_genre_note), style = UType.Small.copy(color = U.c.muted), modifier = Modifier.padding(top = 6.dp))
-            SectionTitle(stringResource(R.string.f_shelves))
-            ShelfChips(data.shelves, tags) { tags = it }
+            if (pages.isNotEmpty() && total == 0) Text(stringResource(R.string.bad_total), style = UType.Muted.copy(color = U.c.danger))
+            if (invalidPercent) Text(stringResource(R.string.percent_range), style = UType.Muted.copy(color = U.c.danger))
+            if (beyondEnd) Text(
+                if (audio) stringResource(R.string.time_range, app.familiar.ui.hm(0), app.familiar.ui.hm(total))
+                else stringResource(R.string.page_limits, 0, total), style = UType.Muted.copy(color = U.c.danger),
+            )
             if (old == null) {
                 SectionTitle(stringResource(R.string.f_shelf))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -214,6 +185,56 @@ fun BookEditScreen(id: Long, data: FamiliarData, go: Go, newSeries: String = "",
                     Text(stringResource(R.string.your_rating), style = UType.Muted)
                     app.familiar.ui.components.StarPicker(rating) { rating = it }
                 }
+            }
+            BookSection(R.string.book_details) {
+                SectionTitle(stringResource(R.string.f_cover))
+                CoverPicker(title, genre, cover, app.familiar.domain.OwnGenre.key(sub, genre).let { k -> data.genres.firstOrNull { it.key == k }?.argb }) { cover = it }
+                // What it's about (#100): the catalogue's words, or the reader's own.
+                SectionTitle(stringResource(R.string.f_about))
+                UTextField(about, { about = it.take(app.familiar.data.Covers.ABOUT_MAX) }, placeholder = stringResource(R.string.f_about_hint), minLines = 3)
+            }
+            BookSection(R.string.book_series_more, newSeries.isNotBlank()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(2f)) {
+                        SectionTitle(stringResource(R.string.f_series))
+                        UTextField(series, { series = it.take(80) }, placeholder = stringResource(R.string.f_series_hint))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        SectionTitle(stringResource(R.string.f_volume))
+                        UTextField(volume, { volume = it.filter(Char::isDigit).take(3) }, number = true, placeholder = "1")
+                    }
+                }
+                if (old == null && series.isNotBlank()) {
+                    SectionTitle(stringResource(R.string.f_cycle_total))
+                    UTextField(cycleOf, { cycleOf = it.filter(Char::isDigit).take(2) }, number = true, placeholder = stringResource(R.string.f_cycle_total_hint))
+                    if ((cycleOf.toIntOrNull() ?: 0) > 1) Text(stringResource(R.string.f_cycle_total_note), style = UType.Small.copy(color = U.c.muted), modifier = Modifier.padding(top = 6.dp))
+                }
+                // The cycles on the shelves, the latest first: the ones that match what's typed, or all of them on request.
+                val known = remember(data.books) { app.familiar.domain.Series.all(data.books).map { it.name } }
+                val typed = series.trim()
+                val fits = if (typed.isEmpty()) known else known.filter { it.contains(typed, true) && !it.equals(typed, true) }
+                if (fits.isNotEmpty()) FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    (if (allCycles) fits else fits.take(CYCLES_SHOWN)).forEach { n -> Chip(n.take(28), false, { series = n; allCycles = false }) }
+                    if (!allCycles && fits.size > CYCLES_SHOWN) Chip(stringResource(R.string.f_series_all, fits.size), false, { allCycles = true }, U.c.gold)
+                }
+            }
+            BookSection(R.string.book_group) {
+                SectionTitle(stringResource(R.string.f_genre))
+                GenrePicker(genre, sub, data.genres, data.books) { g, s -> genre = g; sub = s }
+                Text(stringResource(R.string.f_genre_note), style = UType.Small.copy(color = U.c.muted), modifier = Modifier.padding(top = 6.dp))
+                SectionTitle(stringResource(R.string.f_shelves))
+                ShelfChips(data.shelves, tags) { tags = it }
+            }
+            BookSection(R.string.reading_options) {
+                // A comic or a book of poems goes by fast; the familiar shouldn't doubt it (#83).
+                if (!audio) {
+                    Spacer(Modifier.height(4.dp))
+                    Chip(stringResource(R.string.f_quick), quick, { quick = !quick })
+                    if (quick) Text(stringResource(R.string.f_quick_note), style = UType.Small.copy(color = U.c.muted))
+                }
+                // A book in a language being learned: the myna's favourite (#39).
+                Spacer(Modifier.height(4.dp))
+                Chip(stringResource(R.string.f_foreign), foreign, { foreign = !foreign })
             }
             Spacer(Modifier.height(20.dp))
         }
@@ -254,3 +275,18 @@ fun BookEditScreen(id: Long, data: FamiliarData, go: Go, newSeries: String = "",
 
 /** How many of the cycles show as chips before "All cycles". */
 private const val CYCLES_SHOWN = 6
+
+
+@Composable
+private fun BookSection(label: Int, initiallyOpen: Boolean = false, content: @Composable () -> Unit) {
+    var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initiallyOpen) }
+    Row(
+        Modifier.fillMaxWidth().padding(top = 10.dp).background(U.c.surface2, U.RSm)
+            .clickable { open = !open }.padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(label), style = UType.Button, modifier = Modifier.weight(1f))
+        Text(if (open) "−" else "+", style = UType.Strong.copy(color = U.c.accent))
+    }
+    if (open) content()
+}

@@ -109,6 +109,9 @@ class FamiliarData(
     val quotes: List<app.familiar.data.Quote> = emptyList(),
     /** The reader's own notes, newest first as stored. */
     val notes: List<app.familiar.data.Quote> = emptyList(),
+    /** The people of the books and how they stand to each other (#146). */
+    val characters: List<app.familiar.data.Person> = emptyList(),
+    val bonds: List<app.familiar.data.Bond> = emptyList(),
 ) {
     /** Where the den's pieces were moved to (#96). */
     val moves: app.familiar.ui.pix.Moves get() = app.familiar.ui.pix.Moves.parse(settings.denMoves)
@@ -172,7 +175,8 @@ class Go(private val nav: NavHostController) {
     fun settings() = nav.navigate("settings")
     fun casket() = nav.navigate("casket")
     /** The familiar draws a book from Want to read, or from the reader's own shelf [own] (#98). */
-    fun lottery(own: String = "") = nav.navigate("lottery?shelf=" + android.net.Uri.encode(own))
+    /** [only]: the books a filtered shelf shows, to draw from just those (#139). */
+    fun lottery(own: String = "", only: List<Long> = emptyList()) = nav.navigate("lottery?shelf=" + android.net.Uri.encode(own) + "&only=" + only.joinToString(","))
     fun visit() = nav.navigate("visit")
     /** The book of medals; with [focus], scrolled to that medal and its card open (#90). */
     fun feats(focus: String = "") = nav.navigate("feats?open=" + android.net.Uri.encode(focus))
@@ -200,12 +204,14 @@ fun FamiliarRoot(settings: Settings, dim: (Boolean) -> Unit) {
     val pets by dao.observePets().collectAsStateWithLifecycle(initialValue = null)
     val finds by dao.observeFinds().collectAsStateWithLifecycle(initialValue = null)
     val quotes by dao.observeQuotes().collectAsStateWithLifecycle(initialValue = null)
+    val characters by dao.observeCharacters().collectAsStateWithLifecycle(initialValue = emptyList())
+    val bonds by dao.observeBonds().collectAsStateWithLifecycle(initialValue = emptyList())
     // Nothing is drawn from the database until all of it has arrived, so an empty den never flashes by.
     val loaded = books != null && readings != null && pets != null && finds != null && quotes != null
     val minute = rememberNow(60_000)
-    val data = remember(books, readings, pets, finds, quotes, settings, minute) {
+    val data = remember(books, readings, pets, finds, quotes, characters, bonds, settings, minute) {
         // Notes ride with the quotes in one table; everything that counts quotes sees the quotes alone (#67).
-        FamiliarData(books.orEmpty(), readings.orEmpty(), pets.orEmpty(), settings, System.currentTimeMillis(), finds.orEmpty(), quotes.orEmpty().filter { !it.note }, quotes.orEmpty().filter { it.note })
+        FamiliarData(books.orEmpty(), readings.orEmpty(), pets.orEmpty(), settings, System.currentTimeMillis(), finds.orEmpty(), quotes.orEmpty().filter { !it.note }, quotes.orEmpty().filter { it.note }, characters, bonds)
     }
     // What was already earned when achievements arrived (a shelf of years, an import) is written down quietly, once.
     LaunchedEffect(loaded, settings.onboarded, settings.featsInit) {
@@ -229,16 +235,16 @@ fun FamiliarRoot(settings: Settings, dim: (Boolean) -> Unit) {
 
     // The candle's bell: an alarm in case the phone sleeps, and the app's own timer while it's awake.
     val ritual = settings.ritual
-    LaunchedEffect(ritual?.start, ritual?.rang, ritual?.pausedAt, ritual?.pausedMs, settings.candleMin, settings.candleBell) {
+    LaunchedEffect(ritual?.start, ritual?.stoppedAt, ritual?.rang, ritual?.pausedAt, ritual?.pausedMs, settings.candleMin, settings.candleBell) {
         app.familiar.notify.CandleBell.schedule(context, ritual, settings.candleMin, settings.candleBell)
         if (ritual == null || ritual.rang || ritual.paused || !settings.candleBell) return@LaunchedEffect
         kotlinx.coroutines.delay((app.familiar.notify.CandleBell.due(ritual, settings.candleMin) - System.currentTimeMillis()).coerceAtLeast(0))
         app.familiar.notify.CandleBell.ringIfDue(context)
     }
     // The sleep timer of a listening ritual, the same way.
-    LaunchedEffect(ritual?.sleepAt) {
+    LaunchedEffect(ritual?.sleepAt, ritual?.stoppedAt) {
         app.familiar.notify.SleepTimer.schedule(context, ritual)
-        val at = ritual?.sleepAt ?: 0L
+        val at = ritual?.takeIf { it.stoppedAt == 0L }?.sleepAt ?: 0L
         if (at <= System.currentTimeMillis()) return@LaunchedEffect
         kotlinx.coroutines.delay(at - System.currentTimeMillis())
         app.familiar.notify.SleepTimer.stopIfDue(context)
@@ -263,7 +269,7 @@ fun FamiliarRoot(settings: Settings, dim: (Boolean) -> Unit) {
         container.scope.launch { container.changed() }
     }
     LaunchedEffect(settings.onboarded) {
-        if (settings.onboarded && Build.VERSION.SDK_INT >= 33 && !Alarms.canNotify(context) && !BuildConfig.DEMO) {
+        if (settings.onboarded && settings.remindAt >= 0 && Build.VERSION.SDK_INT >= 33 && !Alarms.canNotify(context) && !BuildConfig.DEMO) {
             askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
@@ -279,7 +285,7 @@ fun FamiliarRoot(settings: Settings, dim: (Boolean) -> Unit) {
         popExitTransition = { fadeOut(tween(180)) },
     ) {
         composable("welcome") {
-            OnboardingScreen { nav.navigate("main") { popUpTo("welcome") { inclusive = true } } }
+            OnboardingScreen()
         }
         composable("main") { if (loaded) MainTabs(tab, { tab = it }, go, data) else Box(Modifier.fillMaxSize().background(U.screen)) }
         composable("ritual/{id}?listen={listen}", arguments = listOf(navArgument("id") { type = NavType.LongType }, navArgument("listen") { type = NavType.BoolType; defaultValue = false })) { e ->
@@ -305,8 +311,8 @@ fun FamiliarRoot(settings: Settings, dim: (Boolean) -> Unit) {
         }
         composable("settings") { SettingsScreen(data, onBack = { go.back() }) }
         composable("casket") { app.familiar.ui.den.CasketScreen(data, go) }
-        composable("lottery?shelf={shelf}", arguments = listOf(navArgument("shelf") { type = NavType.StringType; defaultValue = "" })) { e ->
-            app.familiar.ui.books.LotteryScreen(data, go, e.arguments?.getString("shelf").orEmpty())
+        composable("lottery?shelf={shelf}&only={only}", arguments = listOf(navArgument("shelf") { type = NavType.StringType; defaultValue = "" }, navArgument("only") { type = NavType.StringType; defaultValue = "" })) { e ->
+            app.familiar.ui.books.LotteryScreen(data, go, e.arguments?.getString("shelf").orEmpty(), e.arguments?.getString("only").orEmpty().split(',').mapNotNull { it.toLongOrNull() }.toSet())
         }
         composable("visit") { app.familiar.ui.den.VisitScreen(data, go) }
         composable("feats?open={open}", arguments = listOf(navArgument("open") { type = NavType.StringType; defaultValue = "" })) { e ->

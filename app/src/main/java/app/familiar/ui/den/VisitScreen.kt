@@ -93,10 +93,14 @@ fun VisitScreen(data: FamiliarData, go: Go) {
     val container = context.container
     val pet = data.pet ?: return
     val sp = data.species ?: return
-    // Finished books to recommend, the best rated first.
-    val recs = remember(data.books) { data.stats.finished.sortedWith(compareByDescending<app.familiar.data.Book> { it.rating ?: 0 }.thenByDescending { it.finished ?: 0 }).take(8) }
-    var rec by rememberSaveable { mutableStateOf(recs.firstOrNull()?.id ?: 0L) }
-    val book = recs.firstOrNull { it.id == rec }
+    // Finished books to recommend, the best rated first: eight at first, all of them a tap away (#140).
+    val all = remember(data.books) { data.stats.finished.sortedWith(compareByDescending<app.familiar.data.Book> { it.rating ?: 0 }.thenByDescending { it.finished ?: 0 }) }
+    var more by rememberSaveable { mutableStateOf(false) }
+    // The choice is kept, so the card recommends the same book next time too (#140).
+    val rec = data.settings.visitBook.let { id -> if (id < 0) all.firstOrNull()?.id ?: 0L else id }
+    fun choose(id: Long) { container.scope.launch { container.settings.update { it.copy(visitBook = id) } } }
+    val book = all.firstOrNull { it.id == rec }
+    val recs = if (more || all.size <= 10) all else (all.take(8) + listOfNotNull(book)).distinct()
     val card = remember(pet, book, data.settings.name) {
         Visit(
             sp, pet.name, pet.mana, false, Form.of(pet.form), Trait.of(pet.trait, pet.joined), data.settings.name,
@@ -131,42 +135,51 @@ fun VisitScreen(data: FamiliarData, go: Go) {
     Column(Modifier.fillMaxSize().background(U.screen).statusBarsPadding()) {
         TopBar(stringResource(R.string.visit), { go.back() })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).navigationBarsPadding().padding(bottom = 24.dp)) {
-            Text(stringResource(R.string.visit_text), style = UType.Sub)
-            Spacer(Modifier.height(12.dp))
-            UCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    FamiliarArt(data.look()!!, Modifier.size(84.dp), fps = 4f)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(pet.name, style = UType.Title)
-                        if (book != null) Text(stringResource(R.string.guest_recommends, book.title), style = UType.Muted, maxLines = 2)
+            var receive by rememberSaveable { mutableStateOf(false) }
+            app.familiar.ui.components.Segmented(
+                listOf(false, true), receive, { stringResource(if (it) R.string.visit_guest else R.string.visit_mine) },
+                { receive = it }, Modifier.padding(vertical = 10.dp),
+            )
+            if (receive) {
+                Text(stringResource(R.string.visit_accept_text), style = UType.Sub, modifier = Modifier.padding(bottom = 16.dp))
+                PrimaryButton(stringResource(R.string.visit_scan), {
+                    scan.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false).setOrientationLocked(false).setPrompt(""))
+                }, Modifier.fillMaxWidth(), color = U.c.gold, icon = Icons.Rounded.QrCodeScanner)
+                Spacer(Modifier.height(8.dp))
+                SoftButton(stringResource(R.string.visit_pick), { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Image)
+            } else {
+                Text(stringResource(R.string.visit_text), style = UType.Sub)
+                Spacer(Modifier.height(12.dp))
+                UCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        FamiliarArt(data.look()!!, Modifier.size(84.dp), fps = 4f)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(pet.name, style = UType.Title)
+                            if (book != null) Text(stringResource(R.string.guest_recommends, book.title), style = UType.Muted, maxLines = 2)
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(U.RMd).background(Color.White).padding(12.dp)) {
+                        Image(qr.asImageBitmap(), null, Modifier.fillMaxSize(), filterQuality = FilterQuality.None)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    PrimaryButton(stringResource(R.string.visit_share), {
+                        container.scope.launch {
+                            val f = withContext(Dispatchers.Default) { Postcard.save(context, VisitCard.draw(context, data, card, book), "visit.png") }
+                            withContext(Dispatchers.Main) { Postcard.send(context, f) }
+                        }
+                    }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Share)
+                }
+                if (recs.isNotEmpty()) {
+                    SectionTitle(stringResource(R.string.visit_recommend))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        recs.forEach { b -> Chip(b.title.take(28), rec == b.id, { choose(b.id) }) }
+                        if (recs.size < all.size) Chip(stringResource(R.string.visit_more, all.size - recs.size), false, { more = true }, U.c.accent)
+                        Chip(stringResource(R.string.visit_no_book), rec == 0L, { choose(0L) }, U.c.muted)
                     }
                 }
-                Spacer(Modifier.height(12.dp))
-                Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(U.RMd).background(Color.White).padding(12.dp)) {
-                    Image(qr.asImageBitmap(), null, Modifier.fillMaxSize(), filterQuality = FilterQuality.None)
-                }
-                Spacer(Modifier.height(12.dp))
-                PrimaryButton(stringResource(R.string.visit_share), {
-                    container.scope.launch {
-                        val f = withContext(Dispatchers.Default) { Postcard.save(context, VisitCard.draw(context, data, card, book), "visit.png") }
-                        withContext(Dispatchers.Main) { Postcard.send(context, f) }
-                    }
-                }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Share)
             }
-            if (recs.isNotEmpty()) {
-                SectionTitle(stringResource(R.string.visit_recommend))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    recs.forEach { b -> Chip(b.title.take(28), rec == b.id, { rec = b.id }) }
-                    Chip(stringResource(R.string.visit_no_book), rec == 0L, { rec = 0L }, U.c.muted)
-                }
-            }
-            SectionTitle(stringResource(R.string.visit_guest))
-            PrimaryButton(stringResource(R.string.visit_scan), {
-                scan.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false).setOrientationLocked(false).setPrompt(""))
-            }, Modifier.fillMaxWidth(), color = U.c.gold, icon = Icons.Rounded.QrCodeScanner)
-            Spacer(Modifier.height(8.dp))
-            SoftButton(stringResource(R.string.visit_pick), { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Image)
         }
     }
     welcomed?.let { (v, gift) ->

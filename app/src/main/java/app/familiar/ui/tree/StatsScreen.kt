@@ -45,13 +45,32 @@ import androidx.compose.runtime.setValue
 import app.familiar.domain.Finished
 import app.familiar.ui.books
 import app.familiar.ui.components.Chip
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import kotlinx.coroutines.launch
 
 /** The ledger itself, scrolling: the books finished, then pace, habits and months. */
 @Composable
 fun StatsContent(data: FamiliarData, modifier: Modifier = Modifier) {
     val n = remember(data) { Insights(data.stats) }
     run {
-        Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
+        val scroll = rememberScrollState()
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        val offsets = remember { IntArray(3) }
+        fun anchor(index: Int) = Modifier.onGloballyPositioned { offsets[index] = it.positionInParent().y.toInt() }
+        Column(modifier.verticalScroll(scroll).padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
+            if (data.readings.none { it.counts } && data.stats.finished.isEmpty()) {
+                Text(stringResource(R.string.stats_empty), style = UType.Sub)
+                SectionTitle(stringResource(R.string.stats_pace))
+                Text(stringResource(R.string.stats_pace_none, Insights.MIN_MINUTES), style = UType.Muted)
+                return@Column
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(R.string.stats_genres, R.string.stats_pace, R.string.stats_jump_when).forEachIndexed { index, label ->
+                    Chip(stringResource(label), false, { scope.launch { scroll.animateScrollTo(offsets[index]) } })
+                }
+            }
             UCard {
                 Row {
                     Stat(n.perDay.toString(), stringResource(R.string.stats_per_day), Modifier.weight(1f))
@@ -60,9 +79,9 @@ fun StatsContent(data: FamiliarData, modifier: Modifier = Modifier) {
                 }
             }
 
-            FinishedBooks(data)
+            FinishedBooks(data, anchor(0))
 
-            SectionTitle(stringResource(R.string.stats_pace))
+            SectionTitle(stringResource(R.string.stats_pace), anchor(1))
             UCard {
                 if (n.pace == null) Text(stringResource(R.string.stats_pace_none, Insights.MIN_MINUTES), style = UType.Muted)
                 else {
@@ -82,7 +101,7 @@ fun StatsContent(data: FamiliarData, modifier: Modifier = Modifier) {
                 }
             }
 
-            SectionTitle(stringResource(R.string.stats_when))
+            SectionTitle(stringResource(R.string.stats_when), anchor(2))
             UCard {
                 val most = n.dayParts.values.max().coerceAtLeast(1).toFloat()
                 n.bestPart?.let {
@@ -93,7 +112,8 @@ fun StatsContent(data: FamiliarData, modifier: Modifier = Modifier) {
                     Text(stringResource(R.string.stats_weekday, it.getDisplayName(TextStyle.FULL_STANDALONE, locale())), style = UType.Muted)
                 }
                 if (n.bestPart == null) Text(stringResource(R.string.stats_empty), style = UType.Muted)
-                DayPart.entries.forEach { p ->
+                else Text(stringResource(R.string.stats_sessions), style = UType.Muted, modifier = Modifier.padding(top = 10.dp))
+                if (n.bestPart != null) DayPart.entries.forEach { p ->
                     Spacer(Modifier.height(12.dp))
                     Row {
                         Text(stringResource(partName(p)), style = UType.Small, modifier = Modifier.weight(1f))
@@ -151,7 +171,7 @@ fun StatsContent(data: FamiliarData, modifier: Modifier = Modifier) {
 
 /** The finished books of this year or of all of them: how many, how long, stars, genres, authors. */
 @Composable
-private fun FinishedBooks(data: FamiliarData) {
+private fun FinishedBooks(data: FamiliarData, modifier: Modifier = Modifier) {
     val s = data.stats
     var all by rememberSaveable { mutableStateOf(false) }
     val f = remember(data, all) { Finished(s, if (all) null else s.today.year) }
@@ -159,6 +179,10 @@ private fun FinishedBooks(data: FamiliarData) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 10.dp)) {
         Chip(s.today.year.toString(), !all, { all = false })
         Chip(stringResource(R.string.tree_all), all, { all = true })
+    }
+    if (f.books.isEmpty()) {
+        Text(stringResource(R.string.stats_none_finished), style = UType.Muted, modifier = modifier)
+        return
     }
     UCard {
         Row {
@@ -173,7 +197,6 @@ private fun FinishedBooks(data: FamiliarData) {
             Stat(f.authorCount.toString(), stringResource(R.string.stats_authors_count), Modifier.weight(1f))
         }
     }
-    if (f.books.isEmpty()) return
 
     // Month by month this year, or year by year over all of them.
     val loc = locale()
@@ -204,7 +227,7 @@ private fun FinishedBooks(data: FamiliarData) {
         }
     }
 
-    SectionTitle(stringResource(R.string.stats_genres))
+    SectionTitle(stringResource(R.string.stats_genres), modifier)
     UCard {
         val genres = f.genres.take(8)
         val top = genres.first().second.toFloat()

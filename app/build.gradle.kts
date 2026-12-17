@@ -15,6 +15,8 @@ val demo = project.hasProperty("demo")
 val drawn = project.hasProperty("drawn")
 // `-Pdemolang=en|ru` with it: the language the demo is written in, whatever the phone speaks.
 val demoLang = (project.findProperty("demolang") as String?).orEmpty()
+// `-Pdemoidle=N` with it: the made-up reading stopped N days ago, so the familiar is turning to stone (for the reel).
+val demoIdle = (project.findProperty("demoidle") as String?)?.toIntOrNull() ?: 0
 
 val releaseKeystore = System.getenv("SIGNING_KEYSTORE_PATH")?.let(::file)?.takeIf { it.exists() }
 
@@ -31,6 +33,7 @@ android {
         buildConfigField("boolean", "DEMO", demo.toString())
         buildConfigField("boolean", "DRAWN_COVERS", drawn.toString())
         buildConfigField("String", "DEMO_LANG", "\"$demoLang\"")
+        buildConfigField("int", "DEMO_IDLE", demoIdle.toString())
         if (demo) applicationIdSuffix = ".demo"
     }
 

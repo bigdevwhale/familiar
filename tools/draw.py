@@ -227,6 +227,95 @@ SHELF = {
     "terrarium": "A glass dome terrarium on a wooden base, with moss, a tiny fern and a red mushroom inside. About as tall as wide.",
 }
 
+GARLAND = (
+    "ONE long garland that hangs from the front edge of a wooden bookshelf plank, seen straight from the front, "
+    "stretched across the WHOLE width of the picture from the very left edge to the very right edge, in a band across "
+    "the middle of the picture. Its top is one straight level line (where it is fixed under the plank) and everything "
+    "else hangs down from it. It is the same all along, a pattern that repeats evenly, so copies of it can be put side "
+    "by side. It is no taller than a fifth of the picture's width. Nothing above it, no plank, no wall. "
+)
+
+# The garlands are painted like the shelf figurines (art/studio): not pixel art.
+GARLAND_STYLE = (
+    "In the quiet painting style of the attached reference picture: a modest hand-made illustration, thin uneven "
+    "ink line, flat soft watercolour and gouache washes in a muted, harmonious palette, a little paper texture, "
+    "simple shapes with few details. Not glossy, not shiny, no gradients, no glow, no 3D rendering, no dramatic "
+    "highlights, nothing too perfect or symmetrical: it should look painted by a person, like a picture in an old "
+    "children's book. Not pixel art. The background is one flat pure magenta, #FF00FF, with nothing else on it: no "
+    "shadow, no glow, no text, no frame. Never use magenta or hot pink in the drawing itself. "
+)
+
+# Garlands along the front of the planks (ui/books/ShelfDecor.kt, Trim), drawn as strips the app repeats.
+GARLANDS = {
+    "lights": "A string of small round fairy light bulbs in warm gold, cream and soft peach, each bulb hanging right "
+              "on a THICK, clearly drawn dark green cord that sags in shallow even loops; the cord is bold and unbroken.",
+    "ivy": "Trailing ivy: a vine along the top with heart-shaped green leaves, and strands of different lengths "
+           "hanging down from it.",
+    "bunting": "Bunting: a string of small triangular cloth pennant flags pointing down, in muted cream, sage green, "
+               "dusty rose and mustard yellow, some with tiny polka dots.",
+    "autumn": "An autumn garland of maple and oak leaves in orange, red and gold, with a few acorns, hanging in "
+              "shallow loops.",
+    "winter": "A winter pine garland: green fir sprigs with red holly berries, small pinecones and tiny golden bells "
+              "hanging from it.",
+    "lavender": "Dried flowers: small bundles of lavender, wheat and little white wildflowers tied with twine, "
+                "hanging heads down from a twine cord.",
+    "stars": "Small golden paper stars and silver crescent moons, each hanging on its own BOLD, clearly drawn brown "
+             "string of a different length from a thick twine cord along the top; every string is plainly visible.",
+    "lanterns": "A string of tiny round paper lanterns in muted red, orange and cream, on a thin cord.",
+    "moss": "Soft green moss growing over the edge, with tiny red and brown mushrooms and little ferns hanging down "
+            "from it.",
+    "cranes": "Small paper origami cranes in pastel pink, mint, lilac and pale yellow, each hanging on its own BOLD, "
+              "clearly drawn brown string of a different length from a thick twine cord along the top; every string is plainly visible.",
+}
+
+WOOD = (
+    "A texture, not a scene: the flat front face of a bookshelf plank, seen straight on, filling the WHOLE picture "
+    "edge to edge with nothing else in it (no magenta, no background, no frame, no shadow, no objects, no text). "
+    "The grain runs left to right, the light is even all over, and it can be repeated side by side. "
+)
+
+WOOD_STYLE = ("In exactly the painting style of the attached reference picture: hand-painted gouache, clean illustrated "
+              "NON-pixel-art storybook style, tactile brush strokes, smooth grain lines, warm rich colours, soft golden "
+              "light. No pixels, no blocky edges. ")
+
+# Wood for the planks (ui/books/ShelfDecor.kt, Wood): the front face of a board.
+WOODS = {
+    "oak": "Warm golden-brown oak with a clear open grain.",
+    "walnut": "Rich dark chocolate-brown walnut with a wavy grain.",
+    "cherry": "Reddish cherry wood, warm and glossy, with a fine grain.",
+    "ebony": "Near-black ebony with faint dark brown streaks, smooth and polished.",
+    "birch": "Pale creamy birch, light and smooth, with a soft faint grain.",
+    "painted": "Wood painted cream white, the paint a little worn and chipped at places, warm wood showing through.",
+    "driftwood": "Weathered silver-grey driftwood, sun-bleached, with deep soft grain lines.",
+    "carved": "Dark wood with a carved vine of leaves running along it, inlaid with thin gold, like an old library.",
+}
+
+WALL = (
+    "A wallpaper for the wall behind a bookshelf, in exactly the painting style of the attached reference picture: soft "
+    "hand-painted gouache on textured paper, muted harmonious colours, gentle light, calm and low in contrast, so that "
+    "rows of book spines stand out well in front of it. It is an even ALL-OVER PATTERN that repeats seamlessly from top "
+    "to bottom: the bottom edge continues straight into the top edge, the colour of the ground is the same at the top "
+    "and at the bottom, and things are spread evenly over the whole picture. No horizon, no ground, no single large "
+    "object, no focal point, no moon, no sun. It fills the WHOLE square picture edge to edge with no frame, no border, "
+    "no text, no people, no animals, no books, no shelves. "
+)
+
+# Backgrounds behind the shelf (ui/books/ShelfCanvas.kt, shelfWallResource), cut by tools/garlands.py and made to
+# repeat down the shelf there.
+WALLS = {
+    "dusk": "Dusk: a soft lavender and rose evening sky full of small drifting peach-gold clouds and a few faint tiny stars.",
+    "fern": "Fern fronds and maidenhair leaves in soft greens spread evenly over a deep forest green ground, a few tiny fireflies.",
+    "honey": "A honey-ochre wallpaper with thin curling rust-brown vines, small leaves and little cream five-petal flowers.",
+    "spring": "Spring: thin branches of pale pink cherry blossom spread evenly over a soft blush and cream ground, a few falling petals.",
+    "summer": "Summer: small daisies, poppies, cornflowers and sprigs of grass scattered evenly over a warm pale cream-yellow ground.",
+    "autumn": "Autumn: maple and oak leaves in rust, amber and gold falling evenly over a warm terracotta ground.",
+    "winter": "Winter: soft snowflakes of different sizes and a few small frosted fir sprigs spread evenly over a dusty blue ground.",
+    "night": "Night: a deep indigo and violet sky with soft drifting clouds and many tiny stars spread evenly, a few faint constellations.",
+    "sea": "The sea: rows of soft stylised waves in teal and pale turquoise with little white crests, repeating evenly.",
+    "damask": "An old library's wallpaper: an elegant damask pattern in deep bottle green with faded gold, slightly worn.",
+    "rain": "Rain: thin slanting rain streaks and small round raindrops over a soft blue-grey ground with blurred warm light spots.",
+}
+
 BADGE = (
     "A wide sheet with SEVEN small emblems in a single row, left to right, all the same size, each a simple, bold "
     "object that reads at a glance when shrunk to a tiny icon, clearly separated by empty magenta. Only the objects "
@@ -307,6 +396,16 @@ def jobs():
     for name, what in SHELF.items():
         out.append(Job(name, "shelf", os.path.join(ART, "shelf", name + ".png"), os.path.join(ART, "room", "candles.png"),
                        STYLE + SHELF_PIECE + what))
+    for name, what in GARLANDS.items():
+        out.append(Job(name, "garlands", os.path.join(ART, "garlands", name + ".png"),
+                       os.path.join(ROOT, "app", "src", "main", "res", "drawable-nodpi", "shelf_honey.jpg"),
+                       GARLAND_STYLE + GARLAND + what))
+    for name, what in WALLS.items():
+        out.append(Job(name, "walls", os.path.join(ART, "walls", name + ".png"),
+                       os.path.join(ROOT, "app", "src", "main", "res", "drawable-nodpi", "shelf_honey.jpg"), WALL + what))
+    for name, what in WOODS.items():
+        out.append(Job(name, "woods", os.path.join(ART, "woods", name + ".png"), os.path.join(ART, "studio", "classics.png"),
+                       WOOD_STYLE + WOOD + what))
     sheets = [BADGES[i:i + PER_SHEET] for i in range(0, len(BADGES), PER_SHEET)]
     for n, sheet in enumerate(sheets, start=1):
         head = BADGE if len(sheet) == PER_SHEET else BADGE_LAST
@@ -355,7 +454,7 @@ def main():
     again, dry = "--again" in sys.argv, "--dry" in sys.argv
     all_jobs = jobs()
     if not args:
-        for group in ("familiars", "eggs", "room", "shelf", "badges"):
+        for group in ("familiars", "eggs", "room", "shelf", "badges", "garlands", "woods", "walls"):
             mine = [j for j in all_jobs if j.group == group]
             missing = [j.name for j in mine if not os.path.exists(j.target)]
             print(f"{group}: {len(mine) - len(missing)} of {len(mine)} drawn" + (", missing: " + ", ".join(missing) if missing else ""))

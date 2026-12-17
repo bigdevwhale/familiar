@@ -1,6 +1,11 @@
 package app.familiar.ui.books
 
 import androidx.compose.ui.zIndex
+import androidx.compose.material.icons.rounded.AllInclusive
+import androidx.compose.material.icons.rounded.TabletAndroid
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.foundation.border
+import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.foundation.combinedClickable
@@ -24,7 +29,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -153,25 +159,41 @@ fun ShelfTab(data: FamiliarData, go: Go) {
     val spineMode = tabView?.let { it == View.SPINES.name } ?: data.settings.shelfSpines
     val listMode = (tabView?.let { it == View.LIST.name } ?: data.settings.shelfList) && !spineMode
     // The planks, packed for the width there is: the screen less the grid's side padding and the plank's own.
-    val room = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp - 36 - 12
+    val shelfWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp - 36
+    val zoom = data.settings.shelfZoom
+    val room = Spines.room(shelfWidth, zoom)
     // A cycle's volumes stand together under its name, unless the shelf is narrowed to that one cycle.
-    // Decorating: each plank shows a place at its end to put something on.
-    var decorMode by rememberSaveable { mutableStateOf(false) }
-    // What stands at the end of each plank takes its room there.
+    var studio by rememberSaveable { mutableStateOf(false) }
+    var selected by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showRows by rememberSaveable { mutableStateOf(false) }
+    fun openStudio(id: Long? = null, rows: Boolean = false) { selected = id; showRows = rows; studio = true }
     val decor = remember(data.settings.shelfDecor) { Decor.parse(data.settings.shelfDecor) }
-    val look = PlankLook.of(data.settings.shelfWood, data.settings.shelfTrim)
-    val planks = remember(list, room, spineMode, cycle, decor, decorMode, data.settings.shelfScale, data.settings.shelfEven, data.settings.shelfBreaks) {
-        if (spineMode) Spines.planks(Spines.groups(list, cycles = cycle.isBlank(), decor = decor, breaks = data.settings.shelfBreaks.mapNotNull { it.toLongOrNull() }.toSet()), room) { if (decorMode) Decor.room(Decor.SLOT) else 0 }.filter { it.isNotEmpty() } else emptyList()
+    val planks = remember(list, room, spineMode, studio, cycle, decor, data.settings.shelfScale, data.settings.shelfEven, data.settings.shelfBreaks, data.settings.shelfWide, view, cycles) {
+        // On the cycles' tab the studio shows the cycles' books, each cycle together: only to dress them.
+        if (view == CYCLES) { if (studio) Spines.planks(Spines.groups(cycles.flatMap { it.books }, cycles = true), room) else emptyList() }
+        else if (spineMode || studio) Spines.planks(Spines.groups(list, cycles = cycle.isBlank(), decor = decor, breaks = data.settings.shelfBreaks.mapNotNull { it.toLongOrNull() }.toSet()),
+            if (data.settings.shelfWide) Int.MAX_VALUE / 2 else room) else emptyList()
     }
+    // This tab's look: its own, or the one the tabs share.
+    val tabSettings = remember(data.settings, view) { data.settings.forTab(view) }
+    val looks = remember(planks, tabSettings) {
+        shelfLooks(tabSettings, planks.map { it.first().key })
+    }
+    val wallpaper = spineMode && view != CYCLES && looks.any { it.wall.isNotEmpty() }
+    // Under a papered last row the wall goes on to the bottom of the screen (ShelfWallTail).
+    val wallTail = wallpaper && looks.lastOrNull()?.wall?.isNotEmpty() == true
+    var lastRowHeight by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     // The book held down on the shelf of spines, to change how it stands and looks; the plank held, to decorate it.
     var holding by remember { mutableStateOf<Long?>(null) }
-    var decorating by remember { mutableStateOf<Decor.Placed?>(null) }
+    val floating = remember(planks, decor, room, data.settings.shelfOptions) {
+        floatingByRow(planks, decor, room + 12, data.settings)
+    }
     val container = androidx.compose.ui.platform.LocalContext.current.container
     val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     val drag = remember { ShelfDrag() }
     drag.movable = view != CYCLES
     drag.onHold = { holding = it.id }
-    drag.onThingHold = { decorating = it }
+    drag.onThingHold = { openStudio(it.id) }
     // A thing put down by a book stands after it, or after the one before it.
     drag.onThingDrop = { o, by, after ->
         val shown = planks.flatten().flatMap { it.books }
@@ -233,21 +255,18 @@ fun ShelfTab(data: FamiliarData, go: Go) {
     val tabs = listOf(ALL, Shelf.READING.name, Shelf.WANT.name, Shelf.DONE.name) +
         listOfNotNull(Shelf.ABANDONED.name.takeIf { a -> view == a || data.books.any { it.shelfOf == Shelf.ABANDONED } }) +
         listOf(CYCLES) + data.shelves.map { OWN + it }
-    val tabRow = androidx.compose.foundation.lazy.rememberLazyListState()
     // Several books picked at once, to put on the reader's own shelves together (#74).
     val picked = remember { androidx.compose.runtime.mutableStateListOf<Long>() }
     var shelving by remember { mutableStateOf(false) }
     fun pick(id: Long) { if (id in picked) picked.remove(id) else picked.add(id) }
-    // The tab picked by a swipe comes into sight in the row of tabs.
-    LaunchedEffect(view) { tabs.indexOf(view).takeIf { it >= 0 }?.let { tabRow.animateScrollToItem(maxOf(0, it - 1)) } }
     val swipe = with(androidx.compose.ui.platform.LocalDensity.current) { 80.dp.toPx() }
     androidx.compose.runtime.CompositionLocalProvider(LocalShelfDrag provides drag) {
-    Carrying(drag, Modifier.fillMaxSize()) {
+    Carrying(drag, Modifier.fillMaxSize(), zoom) {
         LazyVerticalGrid(
             GridCells.Fixed(3),
             Modifier.fillMaxSize().statusBarsPadding()
-                // Sideways across the shelf: the next tab or the one before. A book being carried, the row of
-                // tabs and the chips scroll on their own and don't count.
+                // Sideways across the shelf, tabs and chips included: the next tab or the one before. A book being carried
+                // doesn't count.
                 .pointerInput(tabs, view) {
                     var moved = 0f
                     detectHorizontalDragGestures(onDragStart = { moved = 0f }, onDragEnd = {
@@ -262,67 +281,113 @@ fun ShelfTab(data: FamiliarData, go: Go) {
                 }
                 .onGloballyPositioned { c -> c.boundsInRoot().let { r -> gridSpan[0] = r.top; gridSpan[1] = r.height } },
             state = grid,
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = if (wallTail) 0.dp else 96.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(if (listMode) 10.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (wallpaper) 0.dp else if (listMode) 10.dp else 16.dp),
         ) {
             item(span = { GridItemSpan(3) }) {
                 Column {
                     Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.tab_shelf), style = UType.Display, modifier = Modifier.weight(1f))
+                        var shelfMenu by remember { mutableStateOf(false) }
+                        Box(Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.tab_shelf) + " ⌄", style = UType.Display,
+                                modifier = Modifier.clickable(onClickLabel = stringResource(R.string.all_shelves)) { shelfMenu = true },
+                            )
+                            DropdownMenu(shelfMenu, { shelfMenu = false }, containerColor = U.c.bg) {
+                                tabs.forEach { key ->
+                                    val (name, count) = when {
+                                        key == ALL -> stringResource(R.string.lib_all) to data.books.size
+                                        key == CYCLES -> stringResource(R.string.cycles) to app.familiar.domain.Series.all(data.books).size
+                                        key.startsWith(OWN) -> key.removePrefix(OWN).let { tag -> tag to data.books.count { tag in it.tagList } }
+                                        else -> Shelf.valueOf(key).let { sh ->
+                                            shelfName(sh) to data.books.count { it.shelfOf == sh || sh == Shelf.READING && it.shelfOf == Shelf.PAUSED }
+                                        }
+                                    }
+                                    DropdownMenuItem(
+                                        text = { Text("$name · $count", style = UType.Body, color = if (view == key) U.c.accent else U.c.ink) },
+                                        onClick = { shelfMenu = false; reset(); view = key },
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text("+ " + stringResource(R.string.shelf_new), style = UType.Button.copy(color = U.c.accent)) },
+                                    onClick = { shelfMenu = false; adding = true },
+                                )
+                            }
+                        }
                         IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                             Icon(if (searching) Icons.Rounded.Close else Icons.Rounded.Search, stringResource(R.string.lib_search), tint = if (searching) U.c.accent else U.c.muted)
                         }
-                        // Decorating the planks, only where there are planks.
-                        if (spineMode) IconButton(onClick = { decorMode = !decorMode }) {
-                            Icon(Icons.Rounded.LocalFlorist, stringResource(R.string.shelf_decorate), tint = if (decorMode) U.c.accent else U.c.muted)
+                        val canDecorate = if (view == CYCLES) cycles.isNotEmpty() else list.isNotEmpty()
+                        if (spineMode && canDecorate) IconButton(onClick = { openStudio() }) {
+                            Icon(Icons.Rounded.LocalFlorist, stringResource(R.string.studio_title), tint = U.c.accent)
                         }
-                        ViewMenu(if (spineMode) View.SPINES else if (listMode) View.LIST else View.COVERS) { v ->
-                            container.scope.launch { container.settings.update { it.copy(shelfViews = it.shelfViews + (view to v.name)) } }
+                        fun chooseView(v: View) {
+                            val tab = view
+                            container.scope.launch { container.settings.update { it.copy(shelfViews = it.shelfViews + (tab to v.name)) } }
                         }
+                        ViewMenu(if (spineMode) View.SPINES else if (listMode) View.LIST else View.COVERS,
+                            if (canDecorate) { { chooseView(View.SPINES); openStudio() } } else null, ::chooseView)
                     }
                     if (searching) UTextField(query, { query = it.take(60) }, Modifier.padding(top = 6.dp), placeholder = stringResource(R.string.lib_search_hint))
                     Spacer(Modifier.height(8.dp))
                     // Which shelf: tabs, underlined when open, so they never look like the filters below.
-                    LazyRow(state = tabRow, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                    // Wrapped, not scrolled: every shelf's name stays whole and in sight.
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                         fun count(sh: Shelf) = data.books.count { it.shelfOf == sh || sh == Shelf.READING && it.shelfOf == Shelf.PAUSED }
-                        item { ShelfTabLabel(stringResource(R.string.lib_all), view == ALL, count = data.books.size) { view = ALL } }
+                        ShelfTabLabel(stringResource(R.string.lib_all), view == ALL, count = data.books.size) { view = ALL }
                         // The abandoned shelf only once a book has been put down.
                         val shelves = listOf(Shelf.READING, Shelf.WANT, Shelf.DONE) + listOfNotNull(Shelf.ABANDONED.takeIf { a -> view == a.name || data.books.any { it.shelfOf == a } })
-                        items(shelves) { sh -> ShelfTabLabel(shelfName(sh), view == sh.name, count = count(sh)) { view = sh.name } }
-                        item { ShelfTabLabel(stringResource(R.string.cycles), view == CYCLES, count = cycles.size.takeIf { query.isBlank() }) { view = CYCLES } }
-                        items(data.shelves) { n -> ShelfTabLabel(n, own == n, U.c.gold, count = data.books.count { n in it.tagList }) { view = OWN + n } }
-                        item { ShelfTabLabel("+ " + stringResource(R.string.shelf_new), false, U.c.gold) { adding = true } }
+                        // "Want to read" in full would push "Read" onto a second line on a phone.
+                        shelves.forEach { sh -> ShelfTabLabel(if (sh == Shelf.WANT) stringResource(R.string.shelf_want_tab) else shelfName(sh), view == sh.name, count = count(sh)) { view = sh.name } }
+                        ShelfTabLabel(stringResource(R.string.cycles), view == CYCLES, count = cycles.size.takeIf { query.isBlank() }) { view = CYCLES }
+                        data.shelves.forEach { n -> ShelfTabLabel(n, own == n, U.c.gold, count = data.books.count { n in it.tagList }) { view = OWN + n } }
+                        ShelfTabLabel("+ " + stringResource(R.string.shelf_new), false, U.c.gold) { adding = true }
                     }
                     HorizontalDivider(color = U.c.line)
+                    val narrowed = browse.filters > 0 || query.isNotBlank()
+                    // The familiar picks from Want to read, or from a shelf of the reader's own (#98); on the shelves also while a book
+                    // is being read (#108, #105): a short one between the chapters of a long one.
+                    // With a filter on, the familiar draws from what is shown (#139). A button among the shelf's tools,
+                    // not a banner over the books.
+                    val pickable = if (narrowed) list.filter { it.shelfOf == Shelf.WANT || own != null && it.shelfOf == Shelf.PAUSED } else emptyList()
+                    val canPick = if (narrowed) pickable.size >= 2 && (shelf == Shelf.WANT || own != null)
+                        else shelf == Shelf.WANT && all.size >= 2 || own != null && Lottery.pool(data.books, own).size >= 2
                     if (view != CYCLES) {
                         Spacer(Modifier.height(10.dp))
                         // How the shelf is shown: plain buttons with icons, then the filters that are on, as chips to take off.
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                        LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        // Wrapped, not scrolled, so no button is cut off at the edge; the count closes the line.
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+                            itemVerticalAlignment = Alignment.CenterVertically,
+                        ) {
                             // The reader's own shelf: renaming and deleting it are one menu away, beside its order and filters.
-                            if (own != null) item { OwnShelfMenu(onRename = { renaming = own }, onDelete = { removing = own }) }
-                            item { SortChip(browse) { s -> container.scope.launch { container.settings.update { it.copy(shelfSort = s.saved) } } } }
-                            item {
-                                val n = browse.filters
-                                ToolButton(Icons.Rounded.Tune, stringResource(R.string.lib_filter) + if (n > 0) " · $n" else "", n > 0) { filtering = true }
+                            if (own != null) OwnShelfMenu(onRename = { renaming = own }, onDelete = { removing = own })
+                            if (spineMode && list.isNotEmpty()) {
+                                ToolButton(Icons.Rounded.ViewWeek, stringResource(R.string.studio_rows) + " · $zoom%", true) {
+                                    openStudio(rows = true)
+                                }
+                            }
+                            SortChip(browse) { s -> container.scope.launch { container.settings.update { it.copy(shelfSort = s.saved) } } }
+                            val n = browse.filters
+                            ToolButton(Icons.Rounded.Tune, stringResource(R.string.lib_filter) + if (n > 0) " · $n" else "", n > 0) { filtering = true }
+                            if (canPick) ToolButton(Icons.Rounded.Casino, stringResource(R.string.lottery_chip), true, U.c.gold) {
+                                go.lottery(own.orEmpty(), pickable.map { it.id })
                             }
                             // The genres filtered by, each one tap away from going.
-                            items(browse.genres.toList()) { k ->
+                            browse.genres.forEach { k ->
                                 val o = data.genres.firstOrNull { Browse.genreKey(it) == k }
                                 val g = Genre.entries.firstOrNull { Browse.genreKey(it) == k }
                                 Chip("✕ " + (o?.name ?: g?.let { genreName(it) } ?: k), true, { genreKeys = (browse.genres - k).joinToString("\n") }, o?.let { Color(it.argb) } ?: g?.let { genreColor(it) } ?: U.c.accent)
                             }
-                            if (cycle.isNotBlank()) item { Chip("✕ " + cycle.take(28), true, { cycle = "" }, U.c.gold) }
-                            if (browse.filters > 1 || browse.filters > 0 && query.isNotBlank()) item { TextButton(onClick = { reset() }) { Text(stringResource(R.string.lib_reset), color = U.c.accent, style = UType.Button) } }
-                        }
-                        Text(
-                            if (browse.filters > 0 || query.isNotBlank()) stringResource(R.string.lib_of, list.size, all.size) else books(list.size),
-                            style = UType.Small.copy(color = U.c.muted), maxLines = 1, modifier = Modifier.padding(start = 8.dp),
-                        )
+                            if (cycle.isNotBlank()) Chip("✕ " + cycle.take(28), true, { cycle = "" }, U.c.gold)
+                            if (browse.filters > 1 || browse.filters > 0 && query.isNotBlank()) TextButton(onClick = { reset() }) { Text(stringResource(R.string.lib_reset), color = U.c.accent, style = UType.Button) }
+                            Text(
+                                if (browse.filters > 0 || query.isNotBlank()) stringResource(R.string.lib_of, list.size, all.size) else books(list.size),
+                                style = UType.Small.copy(color = U.c.muted), maxLines = 1,
+                            )
                         }
                     }
-                    val narrowed = browse.filters > 0 || query.isNotBlank()
                     if (oneOwn != null) Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.genre_line, oneOwn.name), style = UType.Small.copy(color = Color(oneOwn.argb)), modifier = Modifier.weight(1f))
                         TextButton(onClick = { changingGenre = oneOwn }) { Text(stringResource(R.string.genre_change_short), color = U.c.accent, style = UType.Button) }
@@ -330,12 +395,6 @@ fun ShelfTab(data: FamiliarData, go: Go) {
                     }
                     if (view == CYCLES && cycles.isEmpty()) Text(stringResource(if (query.isBlank()) R.string.cycles_empty else R.string.lib_nothing), style = UType.Sub, modifier = Modifier.padding(top = 24.dp))
                     if (own != null && all.isEmpty()) Text(stringResource(R.string.shelf_own_empty), style = UType.Sub, modifier = Modifier.padding(top = 16.dp))
-                    // The familiar picks from Want to read, or from a shelf of the reader's own (#98); on the shelves also while a book
-                    // is being read (#108, #105): a short one between the chapters of a long one.
-                    if ((shelf == Shelf.WANT && all.size >= 2 || own != null && Lottery.pool(data.books, own).size >= 2) && !narrowed) app.familiar.ui.components.SoftButton(
-                        stringResource(R.string.lottery_short), { go.lottery(own.orEmpty()) },
-                        Modifier.fillMaxWidth().padding(top = 12.dp), color = U.c.gold, soft = U.c.goldSoft, icon = Icons.Rounded.Casino,
-                    )
                     if (all.isEmpty() && own == null && view != CYCLES) Text(
                         stringResource(when (shelf) { Shelf.READING -> R.string.empty_reading; Shelf.WANT -> R.string.empty_want; Shelf.DONE -> R.string.empty_done; Shelf.ABANDONED -> R.string.empty_abandoned; else -> R.string.empty_all }),
                         style = UType.Sub, modifier = Modifier.padding(top = 24.dp),
@@ -345,31 +404,73 @@ fun ShelfTab(data: FamiliarData, go: Go) {
                 }
             }
             if (view == CYCLES) items(cycles, key = { it.key }, span = { GridItemSpan(3) }) { c ->
-                if (spineMode) CycleShelf(c, room + 12, { go.series(c.name) }, { holding = it.id }) { go.book(it.id) } else CycleCard(c) { go.series(c.name) }
+                if (spineMode) CycleShelf(c, shelfWidth, zoom, { go.series(c.name) }, { holding = it.id },
+                    PlankLook.of(tabSettings.shelfWood, tabSettings.shelfTrim, tabSettings.shelfWall, tabSettings.shelfTexture).let { l ->
+                        PlankLook(l.wood, l.trim, l.wall, l.texture, alignment = tabSettings.shelfOptions["align"] ?: "auto")
+                    }) { go.book(it.id) }
+                else CycleCard(c) { go.series(c.name) }
             }
             else if (spineMode) {
-                if (decorMode) item(span = { GridItemSpan(3) }) {
+                // Until a book has been turned or laid down, a word on how.
+                if (list.isNotEmpty() && decor.isEmpty() && data.books.none { it.pose.isNotEmpty() || it.spine.isNotEmpty() || it.place != 0 }) item(span = { GridItemSpan(3) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.shelf_decorate_hint), style = UType.Small.copy(color = U.c.muted), modifier = Modifier.weight(1f))
-                        TextButton(onClick = { decorMode = false }) { Text(stringResource(R.string.done), color = U.c.accent, style = UType.Button) }
+                        Text(stringResource(R.string.pose_hint), style = UType.Muted, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { openStudio() }) { Text(stringResource(R.string.shelf_decorate), color = U.c.accent) }
                     }
                 }
-                // Until a book has been turned or laid down, a word on how.
-                else if (list.isNotEmpty() && decor.isEmpty() && data.books.none { it.pose.isNotEmpty() || it.spine.isNotEmpty() || it.place != 0 }) item(span = { GridItemSpan(3) }) {
-                    Text(stringResource(R.string.pose_hint), style = UType.Small.copy(color = U.c.muted, fontStyle = FontStyle.Italic))
+                itemsIndexed(planks, key = { _, row -> "plank:" + row.first().key }, span = { _, _ -> GridItemSpan(3) }) { i, row ->
+                    // The wall runs out to the screen's edges, past the list's side padding, with no white strips.
+                    val bleed = with(androidx.compose.ui.platform.LocalDensity.current) { 18.dp.roundToPx() }
+                    Column {
+                        if (wallpaper && (i == 0 || looks[i - 1].wall.isEmpty())) Spacer(Modifier.height(16.dp))
+                        ShelfZoom(zoom) {
+                            val key = row.first().key
+                            val objects = floating[key].orEmpty()
+                            Box(if (i == planks.lastIndex) Modifier.onSizeChanged { lastRowHeight = it.height } else Modifier) {
+                            Plank(
+                                row, { go.book(it.id) }, { holding = it.id },
+                                look = looks[i], onThing = { openStudio(it.id) },
+                                floating = objects,
+                                onMove = if (objects.isEmpty()) null else { moved ->
+                                    container.scope.launch {
+                                        container.settings.update { s ->
+                                            val old = Decor.parse(s.shelfDecor).firstOrNull { it.id == moved.id && it.free }
+                                            if (old == null) s else s.copy(shelfDecor = Decor.put(s.shelfDecor,
+                                                old.copy(x = moved.x, y = moved.y), old.key))
+                                        }
+                                    }
+                                },
+                                holdToMove = true,
+                                bleed = bleed,
+                            )
+                            }
+                        }
+                    }
                 }
-                items(planks, key = { row -> "plank:" + row.first().key }, span = { GridItemSpan(3) }) { row ->
-                    Plank(
-                        row, { go.book(it.id) }, { holding = it.id }, look = look, onThing = { decorating = it },
-                        onAdd = if (decorMode) { { decorating = Decor.Placed(System.currentTimeMillis(), row.lastOrNull()?.books?.lastOrNull()?.id ?: 0L, "") } } else null,
-                    )
+                if (wallTail) item(span = { GridItemSpan(3) }, key = "wall:tail") {
+                    // Down to the screen's bottom when the shelf is short; at least the room the + button needs.
+                    val density = androidx.compose.ui.platform.LocalDensity.current
+                    val least = with(density) { 96.dp.roundToPx() }
+                    val fill by remember {
+                        androidx.compose.runtime.derivedStateOf {
+                            val info = grid.layoutInfo
+                            val me = info.visibleItemsInfo.firstOrNull { it.key == "wall:tail" }
+                            if (me == null) least else maxOf(least, info.viewportEndOffset - me.offset.y)
+                        }
+                    }
+                    // Sized outside the zoom: inside it a dp is the shelf's own, larger or smaller.
+                    Box(Modifier.fillMaxWidth().height(with(density) { fill.toDp() }).bleed(with(density) { 18.dp.roundToPx() })) {
+                        ShelfZoom(zoom) { ShelfWallTail(looks.last(), lastRowHeight, Modifier.fillMaxSize()) }
+                    }
                 }
             }
             else if (listMode) items(list, key = { it.id }, span = { GridItemSpan(3) }) { b ->
                 BookRow(b, view == ALL, b.id in picked, onLong = { pick(b.id) }) { if (picked.isNotEmpty()) pick(b.id) else go.book(b.id) }
             }
             else items(list, key = { it.id }) { b ->
-                Column(Modifier.clip(RoundedCornerShape(8.dp)).combinedClickable(onLongClick = { pick(b.id) }) { if (picked.isNotEmpty()) pick(b.id) else go.book(b.id) }) {
+                // Room at the foot: the cell is clipped, and a letter's tail (Д, у, р) hangs below its line.
+                Column(Modifier.clip(RoundedCornerShape(8.dp)).combinedClickable(onLongClick = { pick(b.id) }) { if (picked.isNotEmpty()) pick(b.id) else go.book(b.id) }
+                    .padding(bottom = 6.dp)) {
                     Box {
                         if (b.id in picked) Box(
                             Modifier.align(Alignment.TopStart).padding(5.dp).size(24.dp).clip(CircleShape).background(U.c.accent).zIndex(1f),
@@ -383,19 +484,27 @@ fun ShelfTab(data: FamiliarData, go: Go) {
                         ) { Icon(Icons.Rounded.Headphones, stringResource(R.string.f_audio), tint = U.c.ink, modifier = Modifier.size(13.dp)) }
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text(b.title, style = UType.Small.copy(color = U.c.ink, fontWeight = FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (b.author.isNotBlank()) Text(b.author, style = UType.Small.copy(color = U.c.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (b.shelfOf == Shelf.ABANDONED && b.note.isNotBlank()) Text(b.note, style = UType.Small.copy(fontStyle = FontStyle.Italic), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (b.shelfOf == Shelf.READING || b.shelfOf == Shelf.PAUSED) {
-                        Spacer(Modifier.height(4.dp))
-                        val paused = b.shelfOf == Shelf.PAUSED
-                        if (b.pages > 0) Row(verticalAlignment = Alignment.CenterVertically) {
-                            Bar(b.fraction, Modifier.weight(1f).height(5.dp), color = if (paused) U.c.faint else U.c.accent, track = U.c.accentSoft)
-                            Text("${Book.percentOf(b.pages, b.page)}%", style = UType.Small.copy(color = U.c.muted), modifier = Modifier.padding(start = 6.dp))
-                        }
-                        if (paused) Text(shelfName(Shelf.PAUSED), style = UType.Small.copy(color = U.c.muted))
+                    // Under the cover only what the book has: the grid makes a row as tall as its tallest, so the covers
+                    // of a row stand level and alike, and a row of short titles stays short.
+                    val small = UType.Small
+                    Column {
+                        Text(b.title, style = small.copy(color = U.c.ink, fontWeight = FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (b.author.isNotBlank()) Text(b.author, style = small.copy(color = U.c.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    if (b.shelfOf == Shelf.DONE && b.rating != null) Text(app.familiar.ui.components.starsText(b.rating), style = UType.Small.copy(color = U.c.gold))
+                    if (b.shelfOf == Shelf.ABANDONED && b.note.isNotBlank()) Text(b.note, style = UType.Small.copy(fontStyle = FontStyle.Italic), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (b.shelfOf == Shelf.READING || b.shelfOf == Shelf.PAUSED || b.shelfOf == Shelf.DONE && b.rating != null) Column(
+                        Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.Center,
+                    ) {
+                        if (b.shelfOf == Shelf.READING || b.shelfOf == Shelf.PAUSED) {
+                            val paused = b.shelfOf == Shelf.PAUSED
+                            if (b.pages > 0) Row(verticalAlignment = Alignment.CenterVertically) {
+                                Bar(b.fraction, Modifier.weight(1f).height(5.dp), color = if (paused) U.c.faint else U.c.accent, track = U.c.accentSoft)
+                                Text("${Book.percentOf(b.pages, b.page)}%", style = UType.Small.copy(color = U.c.muted), modifier = Modifier.padding(start = 6.dp))
+                            }
+                            if (paused) Text(shelfName(Shelf.PAUSED), style = UType.Small.copy(color = U.c.muted))
+                        }
+                        if (b.shelfOf == Shelf.DONE && b.rating != null) Text(app.familiar.ui.components.starsText(b.rating), style = UType.Small.copy(color = U.c.gold))
+                    }
                 }
             }
         }
@@ -419,7 +528,16 @@ fun ShelfTab(data: FamiliarData, go: Go) {
     holding?.let { id -> data.books.firstOrNull { it.id == id }?.let { b -> BookLookSheet(b, data.books) { holding = null } } }
     if (fromLib) FromLibrarySheet(data, view.removePrefix(OWN), { fromLib = false }) { fromLib = false; go.editBook(on = view) }
     if (shelving) PickedShelvesSheet(data, picked.toList(), { shelving = false }) { picked.clear(); shelving = false }
-    decorating?.let { o -> ShelfLookSheet(data.settings.shelfWood, data.settings.shelfTrim, data.settings.shelfDecor, o, data.owned) { decorating = null } }
+    val tabName = when {
+        view == ALL -> stringResource(R.string.lib_all)
+        view == CYCLES -> stringResource(R.string.cycles)
+        view.startsWith(OWN) -> view.removePrefix(OWN)
+        view == Shelf.WANT.name -> stringResource(R.string.shelf_want_tab)
+        else -> runCatching { Shelf.valueOf(view) }.getOrNull()?.let { shelfName(it) } ?: view
+    }
+    if (studio && planks.isNotEmpty()) ShelfStudio(tabSettings, planks, floating, looks, room + 12, data.owned, selected, { selected = it }, showRows, view, tabName) {
+        studio = false
+    }
     if (filtering) FilterSheet(
         data, all, browse,
         onChange = { b -> genreKeys = b.genres.joinToString("\n"); format = b.format; stars = b.stars; cycle = b.series },
@@ -458,7 +576,7 @@ private enum class View { COVERS, LIST, SPINES }
 
 /** Covers, a list or spines on planks: the icon shows the one on, the menu offers all three. */
 @Composable
-private fun ViewMenu(current: View, onPick: (View) -> Unit) {
+private fun ViewMenu(current: View, studio: (() -> Unit)?, onPick: (View) -> Unit) {
     var open by remember { mutableStateOf(false) }
     fun icon(v: View) = when (v) { View.COVERS -> Icons.Rounded.GridView; View.LIST -> Icons.Rounded.ViewList; View.SPINES -> Icons.Rounded.ViewWeek }
     @Composable fun name(v: View) = stringResource(when (v) { View.COVERS -> R.string.lib_as_covers; View.LIST -> R.string.lib_as_list; View.SPINES -> R.string.lib_as_spines })
@@ -473,6 +591,11 @@ private fun ViewMenu(current: View, onPick: (View) -> Unit) {
                     onClick = { onPick(v); open = false },
                 )
             }
+            if (studio != null) DropdownMenuItem(
+                text = { Text(stringResource(R.string.studio_title), style = UType.Strong.copy(color = U.c.accent)) },
+                leadingIcon = { Icon(Icons.Rounded.LocalFlorist, null, tint = U.c.accent) },
+                onClick = { open = false; studio() },
+            )
         }
     }
 }
@@ -538,8 +661,8 @@ private fun ShelfTabLabel(text: String, selected: Boolean, color: Color = U.c.ac
 
 /** How the shelf is shown (order, filters): a small icon button, tinted while something is on. */
 @Composable
-private fun ToolButton(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, on: Boolean, onClick: () -> Unit) {
-    val tint = if (on) U.c.accent else U.c.muted
+private fun ToolButton(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, on: Boolean, color: Color? = null, onClick: () -> Unit) {
+    val tint = color ?: if (on) U.c.accent else U.c.muted
     Row(
         Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -616,20 +739,23 @@ private fun FilterSheet(data: FamiliarData, shown: List<Book>, browse: Browse, o
         // measures itself again as it's dragged, and jumps against the scroll inside.
         Column(Modifier.fillMaxHeight(SHEET_HEIGHT).padding(horizontal = 18.dp).navigationBarsPadding().padding(bottom = 12.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.lib_filter), style = UType.Title)
-            SectionTitle(stringResource(R.string.f_genre))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Genre.entries.filter { it in present || Browse.genreKey(it) in browse.genres }.forEach { g ->
-                    Chip(genreName(g), Browse.genreKey(g) in browse.genres, { toggle(Browse.genreKey(g)) }, genreColor(g))
-                }
+            // The title says at once how many books are left, so the reader sees what each tap does.
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(stringResource(R.string.lib_filter), style = UType.Title, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.lib_of, shown.count { b -> browse.matches(b, names) }, shown.size), style = UType.Small.copy(color = U.c.muted))
+            }
+            // Genres as spines on a shelf: a stripe of the genre's colour, its own genres right after (#139 review).
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SectionTitle(stringResource(R.string.f_genre), Modifier.weight(1f))
+                TextButton(onClick = { adding = true }) { Text("+ " + stringResource(R.string.genre_own), color = U.c.gold, style = UType.Small) }
+                if (data.genres.isNotEmpty()) TextButton(onClick = { managing = true }) { Text("✎", color = U.c.gold, style = UType.Small) }
             }
             val owns = data.genres.filter { it.key in ownPresent || Browse.genreKey(it) in browse.genres }
-            SectionTitle(stringResource(R.string.genres_own))
-            if (owns.isEmpty()) Text(stringResource(R.string.genres_own_empty), style = UType.Muted, modifier = Modifier.padding(bottom = 8.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                owns.forEach { o -> Chip(o.name, Browse.genreKey(o) in browse.genres, { toggle(Browse.genreKey(o)) }, Color(o.argb)) }
-                Chip("+ " + stringResource(R.string.genre_own), false, { adding = true }, U.c.gold)
-                if (data.genres.isNotEmpty()) Chip("✎ " + stringResource(R.string.genres_mine), false, { managing = true }, U.c.gold)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Genre.entries.filter { it in present || Browse.genreKey(it) in browse.genres }.forEach { g ->
+                    Spine(genreName(g), genreColor(g), Browse.genreKey(g) in browse.genres) { toggle(Browse.genreKey(g)) }
+                }
+                owns.forEach { o -> Spine(o.name, Color(o.argb), Browse.genreKey(o) in browse.genres, own = true) { toggle(Browse.genreKey(o)) } }
             }
             // The cycles on this shelf, one at a time: picking one shows its volumes in order.
             val cycles = remember(shown) { Series.all(shown).map { it.name }.sortedWith(java.text.Collator.getInstance(java.util.Locale.getDefault()).apply { strength = java.text.Collator.PRIMARY }) }
@@ -643,16 +769,18 @@ private fun FilterSheet(data: FamiliarData, shown: List<Book>, browse: Browse, o
                 }
             }
             SectionTitle(stringResource(R.string.lib_format))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(Format.ANY to R.string.lib_any, Format.PAPER to R.string.lib_paper, Format.EBOOK to R.string.lib_ebook, Format.AUDIO to R.string.lib_audio).forEach { (f, res) ->
-                    Chip(stringResource(res), browse.format == f, { onChange(browse.copy(format = f)) })
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    Triple(Format.ANY, R.string.lib_any, Icons.Rounded.AllInclusive),
+                    Triple(Format.PAPER, R.string.lib_paper, Icons.AutoMirrored.Rounded.MenuBook),
+                    Triple(Format.EBOOK, R.string.lib_ebook, Icons.Rounded.TabletAndroid),
+                    Triple(Format.AUDIO, R.string.lib_audio, Icons.Rounded.Headphones),
+                ).forEach { (f, res, icon) ->
+                    FormatTile(stringResource(res), icon, browse.format == f, Modifier.weight(1f)) { onChange(browse.copy(format = f)) }
                 }
             }
             SectionTitle(stringResource(R.string.your_rating))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip(stringResource(R.string.lib_any), browse.stars == 0, { onChange(browse.copy(stars = 0)) }, U.c.gold)
-                (3..5).forEach { n -> Chip("★".repeat(n) + if (n < 5) "+" else "", browse.stars == n, { onChange(browse.copy(stars = n)) }, U.c.gold) }
-            }
+            app.familiar.ui.components.Segmented(listOf(0, 3, 4, 5), browse.stars, { n -> if (n == 0) stringResource(R.string.lib_any) else "★".repeat(n) + if (n < 5) "+" else "" }, { n -> onChange(browse.copy(stars = n)) })
         }
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -666,6 +794,39 @@ private fun FilterSheet(data: FamiliarData, shown: List<Book>, browse: Browse, o
     }
     if (adding) GenreDialog(Genre.OTHER, taken = data.genres, onDismiss = { adding = false }) { g ->
         container.scope.launch { OwnGenres.add(container, g) }
+    }
+}
+
+/** A genre in the filter, drawn as a book's spine: a band of its colour down the left, filled in its colour once picked. */
+@Composable
+private fun Spine(name: String, color: Color, on: Boolean, own: Boolean = false, onClick: () -> Unit) {
+    Row(
+        Modifier.height(36.dp).clip(U.RSm)
+            .background(if (on) color.copy(alpha = 0.22f) else U.c.surface)
+            .border(1.dp, if (on) color.copy(alpha = 0.7f) else U.c.line, U.RSm)
+            .clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(7.dp).fillMaxHeight().background(color))
+        // An own genre wears a second, thin band: a subgenre tucked under its genre.
+        if (own) Box(Modifier.padding(start = 2.dp).width(2.dp).fillMaxHeight().background(color.copy(alpha = 0.6f)))
+        Text(name, style = UType.Small.copy(color = if (on) U.c.ink else U.c.muted, fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium),
+            maxLines = 1, modifier = Modifier.padding(start = 9.dp, end = 12.dp))
+    }
+}
+
+/** A format in the filter: its glyph over its name, one of four side by side. */
+@Composable
+private fun FormatTile(name: String, icon: androidx.compose.ui.graphics.vector.ImageVector, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier.clip(U.RSm).background(if (on) U.c.accentSoft else U.c.surface)
+            .border(1.dp, if (on) U.c.accent.copy(alpha = 0.6f) else U.c.line, U.RSm)
+            .clickable(onClick = onClick).padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        androidx.compose.material3.Icon(icon, null, tint = if (on) U.c.accent else U.c.muted, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.height(4.dp))
+        Text(name, style = UType.Small.copy(color = if (on) U.c.accent else U.c.muted, fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

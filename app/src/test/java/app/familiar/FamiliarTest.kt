@@ -172,7 +172,8 @@ class FamiliarTest {
     @Test
     fun tailsAreGenres() {
         val books = listOf(book(1, Genre.FANTASY, done = 3), book(2, Genre.HORROR, done = 2), book(3, Genre.OTHER, done = 1), book(4, Genre.HORROR, done = 1))
-        assertEquals(2, stats(emptyList(), books).tails)
+        // «Other» (and own genres standing alone) grow a grey tail too (#137)
+        assertEquals(3, stats(emptyList(), books).tails)
         assertEquals(1, stats(emptyList(), emptyList()).tails)
     }
 

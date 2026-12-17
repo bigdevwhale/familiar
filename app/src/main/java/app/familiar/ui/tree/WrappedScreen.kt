@@ -218,7 +218,7 @@ fun WrappedScreen(year: Int, data: FamiliarData, go: Go) {
         Row(Modifier.statusBarsPadding().padding(start = 18.dp, end = 6.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 pages.indices.forEach { i ->
-                    Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(if (i <= state.currentPage) U.c.gold else U.c.line))
+                    Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(if (i <= state.currentPage) U.c.gold else U.c.muted.copy(alpha = 0.55f)))
                 }
             }
             IconButton(onClick = { go.back() }) { Icon(Icons.Rounded.Close, stringResource(R.string.back), tint = U.c.muted) }

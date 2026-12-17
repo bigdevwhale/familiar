@@ -159,16 +159,13 @@ fun ShareScreen(start: Cards.Kind, bookId: Long, data: FamiliarData, go: Go) {
                 Cards.Kind.QUOTE -> if (data.quotes.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     val i = data.quotes.indexOfFirst { it.id == quote }.coerceAtLeast(0)
                     Chip("‹", false, { quote = data.quotes[(i - 1 + data.quotes.size) % data.quotes.size].id })
-                    Text("${i + 1} / ${data.quotes.size}", style = UType.Small)
+                    Text(stringResource(R.string.quote_number, i + 1, data.quotes.size), style = UType.Small)
                     Chip("›", false, { quote = data.quotes[(i + 1) % data.quotes.size].id })
                 }
                 else -> {}
             }
             Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Segmented(Cards.Format.entries, format, { stringResource(if (it == Cards.Format.STORY) R.string.share_story else R.string.share_post) }, { format = it }, Modifier.weight(1f))
-                Segmented(Cards.Style.entries, style, { stringResource(if (it == Cards.Style.NIGHT) R.string.share_night else R.string.share_parchment) }, { style = it }, Modifier.weight(1f))
-            }
+            CardOptions(format, style, { format = it }, { style = it })
         }
         Row(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp, vertical = 12.dp),
@@ -183,7 +180,7 @@ fun ShareScreen(start: Cards.Kind, bookId: Long, data: FamiliarData, go: Go) {
                         Toast.makeText(context, if (ok) R.string.share_saved else R.string.postcard_failed, Toast.LENGTH_SHORT).show()
                     }
                 },
-                Modifier.weight(1f).height(54.dp), icon = Icons.Rounded.Download,
+                Modifier.weight(1.1f).height(54.dp),
             )
             PrimaryButton(
                 stringResource(R.string.share), {
@@ -197,6 +194,16 @@ fun ShareScreen(start: Cards.Kind, bookId: Long, data: FamiliarData, go: Go) {
                 Modifier.weight(1.4f), enabled = image != null, icon = Icons.Rounded.Share,
             )
         }
+    }
+}
+
+@Composable
+internal fun CardOptions(
+    format: Cards.Format, style: Cards.Style, onFormat: (Cards.Format) -> Unit, onStyle: (Cards.Style) -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Segmented(Cards.Format.entries, format, { stringResource(if (it == Cards.Format.STORY) R.string.share_story else R.string.share_post) }, onFormat, Modifier.weight(1f))
+        Segmented(Cards.Style.entries, style, { stringResource(if (it == Cards.Style.NIGHT) R.string.share_night else R.string.share_parchment) }, onStyle, Modifier.weight(1f))
     }
 }
 

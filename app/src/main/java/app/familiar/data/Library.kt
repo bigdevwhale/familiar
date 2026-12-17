@@ -123,6 +123,18 @@ object Library {
     }
 
     /**
+     * Takes back a sitting logged by mistake (#136): its mana leaves the familiar that ate it, and if it was what moved the
+     * bookmark last, the bookmark goes back to where the sittings left now end.
+     */
+    suspend fun removeSitting(dao: FamiliarDao, r: Reading) {
+        dao.deleteReading(r)
+        dao.pets().firstOrNull { it.id == r.petId }?.let { dao.updatePet(it.copy(mana = (it.mana - r.mana).coerceAtLeast(0))) }
+        val book = dao.book(r.bookId) ?: return
+        if (book.shelfOf != Shelf.DONE && book.page == r.toPage)
+            dao.updateBook(book.copy(page = dao.readings().filter { it.bookId == book.id && it.toPage > it.fromPage }.maxOfOrNull { it.toPage } ?: r.fromPage.coerceAtMost(book.page)))
+    }
+
+    /**
      * Gives every grown familiar without a form the one its meals lean to, and lets one fed long on other books be
      * reborn in their form (#132).
      */

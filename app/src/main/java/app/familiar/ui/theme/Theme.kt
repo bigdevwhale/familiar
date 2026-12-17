@@ -56,7 +56,7 @@ val LightPalette = Palette(
     line = Color(0xFFE6D9C3),
     ink = Color(0xFF2B2233),
     muted = Color(0xFF6E6170),
-    faint = Color(0xFFA59683),
+    faint = Color(0xFF766956),
     accent = Color(0xFF6A4BB5),
     accentSoft = Color(0xFFE8DFF6),
     onAccent = Color(0xFFFFFFFF),
@@ -81,7 +81,7 @@ val DarkPalette = Palette(
     line = Color(0xFF332C40),
     ink = Color(0xFFF1E9DC),
     muted = Color(0xFFB4A8B8),
-    faint = Color(0xFF7D7186),
+    faint = Color(0xFFA094AB),
     accent = Color(0xFFAE93FF),
     accentSoft = Color(0xFF2F2650),
     onAccent = Color(0xFF170F2C),
@@ -131,7 +131,7 @@ object UType {
     val Display: TextStyle @Composable get() = TextStyle(fontFamily = Cormorant, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 38.sp, color = U.c.ink)
     val Title: TextStyle @Composable get() = TextStyle(fontFamily = Cormorant, fontWeight = FontWeight.Bold, fontSize = 27.sp, lineHeight = 31.sp, color = U.c.ink)
     val Sub: TextStyle @Composable get() = TextStyle(fontFamily = Nunito, fontSize = 14.5.sp, lineHeight = 21.sp, color = U.c.muted)
-    val Eyebrow: TextStyle @Composable get() = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 0.14.em, color = U.c.faint)
+    val Eyebrow: TextStyle @Composable get() = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 0.08.em, color = U.c.faint)
     val Strong: TextStyle @Composable get() = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = U.c.ink)
     val Body: TextStyle @Composable get() = TextStyle(fontFamily = Nunito, fontSize = 15.sp, lineHeight = 22.sp, color = U.c.ink)
     val Muted: TextStyle @Composable get() = TextStyle(fontFamily = Nunito, fontSize = 13.sp, lineHeight = 18.sp, color = U.c.muted)
