@@ -6,6 +6,19 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.25.3] - 2026-12-19
+
+### Fixed
+- Sorting books by rating no longer crashes the app when some books are missing a finish date.
+- Familiars blink more naturally, and their glasses stay visible when they close their eyes. (#152)
+- Removed extra paws from several drawings of the raccoon and Bayun the cat.
+
+<!-- tg
+Исправили вылет при сортировке по оценке, если у части книг не указана дата окончания чтения.
+Фамильяры моргают естественнее, а оправа очков остаётся на месте, когда они закрывают глаза.
+Убрали лишние лапы у енота и кота Баюна.
+-->
+
 ## [1.25.2] - 2026-12-17
 
 ### Changed

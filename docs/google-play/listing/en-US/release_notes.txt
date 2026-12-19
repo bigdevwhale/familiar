@@ -1,2 +1,3 @@
-• Shelf tabs in one line again, scrolling sideways; every shelf is in the menu under «Shelf».
-• Your own spine pictures are no longer stretched.
+• Sorting books by rating no longer crashes the app when some books are missing a finish date.
+• Familiars blink more naturally, and their glasses stay visible when they close their eyes.
+• Removed extra paws from several drawings of the raccoon and Bayun the cat.

@@ -53,7 +53,7 @@ data class Browse(
             Sort.TITLE -> Comparator { a, b -> words.compare(a.title, b.title) }
             // By surname, books without an author last.
             Sort.AUTHOR -> compareBy<Book> { it.author.isBlank() }.then(Comparator { a, b -> words.compare(surname(a.author), surname(b.author)) }).then(Comparator { a, b -> words.compare(a.title, b.title) })
-            Sort.RATING -> compareByDescending<Book> { it.rating ?: 0 }.thenByDescending { it.finished ?: 0 }
+            Sort.RATING -> byRating
             Sort.PROGRESS -> compareByDescending<Book> { if (it.shelfOf == Shelf.DONE) 1f else it.fraction }.thenByDescending { it.page }
             Sort.LENGTH -> compareByDescending { it.pages }
             Sort.MANUAL -> manual
@@ -87,6 +87,9 @@ data class Browse(
     val saved: String get() = sort.name + if (reverse) ":r" else ""
 
     companion object {
+        /** Highest rating first, then most recently finished. */
+        val byRating: Comparator<Book> = compareByDescending<Book> { it.rating ?: 0 }.thenByDescending { it.finished ?: 0L }
+
         /** The reader's own order: by place, books never moved first, the newest of them first. */
         val manual: Comparator<Book> = compareBy<Book> { it.place }.thenByDescending { it.added }
 

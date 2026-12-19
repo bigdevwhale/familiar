@@ -59,6 +59,7 @@ import app.familiar.domain.Trinket
 import app.familiar.domain.Visit
 import app.familiar.ui.FamiliarData
 import app.familiar.ui.Go
+import app.familiar.ui.books.Browse
 import app.familiar.ui.components.CelebrateDialog
 import app.familiar.ui.components.Chip
 import app.familiar.ui.components.FamiliarArt
@@ -94,7 +95,7 @@ fun VisitScreen(data: FamiliarData, go: Go) {
     val pet = data.pet ?: return
     val sp = data.species ?: return
     // Finished books to recommend, the best rated first: eight at first, all of them a tap away (#140).
-    val all = remember(data.books) { data.stats.finished.sortedWith(compareByDescending<app.familiar.data.Book> { it.rating ?: 0 }.thenByDescending { it.finished ?: 0 }) }
+    val all = remember(data.books) { data.stats.finished.sortedWith(Browse.byRating) }
     var more by rememberSaveable { mutableStateOf(false) }
     // The choice is kept, so the card recommends the same book next time too (#140).
     val rec = data.settings.visitBook.let { id -> if (id < 0) all.firstOrNull()?.id ?: 0L else id }

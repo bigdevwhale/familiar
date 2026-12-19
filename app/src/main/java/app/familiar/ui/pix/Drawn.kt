@@ -18,7 +18,10 @@ import kotlin.math.sin
  */
 internal object Drawn {
     /** [formed]: drawn in its grown form (#132), so it is shown as drawn, not tinted. */
-    class Sprite(val c: IntArray, val eyes: List<IntArray>, val lids: BooleanArray?, val fine: IntArray? = null, val formed: Boolean = false) {
+    class Sprite(
+        val c: IntArray, val eyes: List<IntArray>, val lids: BooleanArray?, val fine: IntArray?,
+        val formed: Boolean, val pairs: List<Lids>,
+    ) {
         /** Rows and columns the picture covers. */
         val top: Int; val bottom: Int; val left: Int; val right: Int
         init {
@@ -64,7 +67,8 @@ internal object Drawn {
                     val c = IntArray(n * n)
                     if (bmp.width == n && bmp.height == n) bmp.getPixels(c, 0, n, 0, 0, n, n)
                     bmp.recycle()
-                    // The eyes' exact pixels, painted over when they close.
+                    // Keep the eyes out of form recolouring. The fox also uses this mask to
+                    // protect its muzzle and glasses when blinking.
                     val lids = if (key.startsWith("kitsune_")) foxMask(faces[key].orEmpty())
                     else Drawn::class.java.getResourceAsStream("/familiars/${key}_eyes.png")?.use { android.graphics.BitmapFactory.decodeStream(it) }?.let { m ->
                         val e = IntArray(n * n)
@@ -77,7 +81,7 @@ internal object Drawn {
                     val fine = Drawn::class.java.getResourceAsStream("/familiars/$key@${DETAIL}x.png")?.use { android.graphics.BitmapFactory.decodeStream(it) }?.let { b ->
                         IntArray(f * f).also { a -> if (b.width == f && b.height == f) b.getPixels(a, 0, f, 0, 0, f, f); b.recycle() }
                     }
-                    Sprite(c, faces[key].orEmpty(), lids, fine, formed)
+                    Sprite(c, faces[key].orEmpty(), lids, fine, formed, eyelids[key].orEmpty())
                 }.onFailure { android.util.Log.w("Drawn", "can't load $key", it) }.getOrNull()?.also { cache[key] = it }
         }
     }
@@ -128,24 +132,14 @@ internal object Drawn {
             Species.MAGPIE -> shinies(px, s, ctx, dy)
             else -> {}
         }
-        // The lids of a pair match: the same width and height, at one level unless the face is tilted.
-        val lids = if (eyes.size == 2) {
-            val (a, b) = eyes
-            val w = max(a[2] - a[0], b[2] - b[0])
-            val h = max(a[3] - a[1], b[3] - b[1])
-            val ca = (a[1] + a[3]) / 2f; val cb = (b[1] + b[3]) / 2f
-            val level = if (abs(ca - cb) <= 2f) (ca + cb) / 2f else Float.NaN
-            listOf(a, b).map { e ->
-                val cx = (e[0] + e[2]) / 2f
-                val cy = if (level.isNaN()) (e[1] + e[3]) / 2f else level
-                val lx = (cx - w / 2f).roundToInt(); val ly = (cy - h / 2f).roundToInt()
-                intArrayOf(lx, ly, lx + w, ly + h)
+        if (ctx.eyes != EyeState.OPEN && ctx.eyes != EyeState.SCARED) {
+            val mask = if (look.species == Species.KITSUNE) s.lids else null
+            val glasses = look.form == Form.SAGE && s.formed
+            for (pair in s.pairs) {
+                lid(px, pair, pair.left, pair.leftY, ctx.eyes, mask, dy, glasses)
+                lid(px, pair, pair.right, pair.rightY, ctx.eyes, mask, dy, glasses)
             }
-        } else eyes
-        // The tanuki's eyes sit in dark patches: a closed eye is the patch, not the light ring round it.
-        val patch = look.species == Species.TANUKI || look.species == Species.SLOTH || look.species == Species.RACCOON
-        lids.forEachIndexed { i, e -> lid(px, e, ctx.eyes, if (lids.size < 2) 0 else if (i == 0) -1 else 1, s.lids, dy, eyes[i], patch, look.species == Species.OWLBEAR || look.species == Species.WYRM,
-            exact = look.species == Species.KITSUNE) }
+        }
 
         // The top of the head, above the eyes: hats and hearts go from there.
         var top = s.top + dy
@@ -159,134 +153,81 @@ internal object Drawn {
         return Face(pts, w, headX, headY, headR, drawn = true, formed = s.formed)
     }
 
-    /**
-     * Closes, squints or shuts an eye ([b] is x0, y0, x1, y1): the skin is painted back over it, shaded
-     * the way the face around it is, then the lid is drawn: a curve thick in the middle and thin at the
-     * ends, a soft crease beside it and lashes at the outer corner ([outer] -1 for the left eye, 1 for the right).
-     */
-    private fun lid(px: Px, b: IntArray, state: EyeState, outer: Int, mask: BooleanArray?, dy: Int, real: IntArray = b, patch: Boolean = false, glasses: Boolean = false, exact: Boolean = false) {
-        if (state == EyeState.OPEN || state == EyeState.SCARED) return
-        val (x0, y0, x1, y1) = b.toList()
-        val w = x1 - x0
-        val h = y1 - y0
-        val ex = (x0 + x1 - 1) / 2f
-        val ey = (y0 + y1 - 1) / 2f
-        val around = skin(px, b)
+    /** Eye centres and radii on the actual @2x picture. Keep the two eyes of a pair the same
+     * size, including on the lovebirds, whose two heads are tilted in opposite directions. */
+    internal data class Lids(
+        val left: Int, val leftY: Int, val right: Int, val rightY: Int,
+        val rx: Int, val ry: Int, val fur: Int,
+    )
 
-        // Only the eye's own pixels (marked by tools/familiars.py) are painted over, each filled from its
-        // painted neighbours from the edge inward, so the face's own shading carries across and nothing else changes.
-        val bottom = if (state == EyeState.SQUINT) ey.toInt() else max(y1, real[3]) + 1
-        val gx0 = minOf(x0, real[0]) - 2; val gy0 = minOf(y0, real[1]) - 2
-        val gw = max(x1, real[2]) + 2 - gx0; val gh = bottom - gy0 + 1
-        val hole = BooleanArray(gw * gh)
-        val n = Sprites.SIZE
-        for (y in gy0..bottom) for (x in gx0 until gx0 + gw) {
-            if (!px.has(x, y)) continue
-            val sy = y - dy
-            val eye = if (mask != null) x in 0 until n && sy in 0 until n && mask[sy * n + x]
-                else x in x0 until x1 && y in y0 until y1 && dist(px[x, y], around) > 48
-            if (eye) hole[(y - gy0) * gw + (x - gx0)] = true
-        }
-        // The eye's own ring (its dark outline, the edge of the iris) is often just outside what was marked: one pixel
-        // more of whatever isn't the face, within a pixel of the eye, goes with it (#145).
-        // Not for a hand-measured mask ([exact]: the fox's, Drawn.foxMask), which already holds the whole eye and nothing more.
-        if (mask != null && !patch && !glasses && !exact) {
-            val grow = ArrayList<Int>()
-            for (y in gy0 until gy0 + gh) for (x in gx0 until gx0 + gw) {
-                val i = (y - gy0) * gw + (x - gx0)
-                if (hole[i] || !px.has(x, y) || x !in real[0] - 1..real[2] || y !in real[1] - 1..real[3]) continue
-                val c = px[x, y]
-                if (dist(c, around) <= 70 || pink(c)) continue
-                var near = false
-                for (yy in y - 1..y + 1) for (xx in x - 1..x + 1) if (xx in gx0 until gx0 + gw && yy in gy0 until gy0 + gh && hole[(yy - gy0) * gw + (xx - gx0)]) near = true
-                if (near) grow += i
-            }
-            grow.forEach { hole[it] = true }
-        }
-        if (!exact) rim(px, hole, gx0, gy0, gw, gh, around)
-        // The skin is what touches the eye itself, on its upper half, where a lid comes down from: the
-        // kitsune's orange rather than the cream muzzle under its eyes, the tanuki's dark patch.
-        val skin = run {
-            val count = HashMap<Int, Int>()
-            val real = HashMap<Int, Int>()
-            for (y in gy0 until gy0 + gh) for (x in gx0 until gx0 + gw) {
-                if (!hole[(y - gy0) * gw + (x - gx0)]) continue
-                for (yy in y - 1..y + 1) for (xx in x - 1..x + 1) {
-                    val inGrid = xx in gx0 until gx0 + gw && yy in gy0 until gy0 + gh
-                    if (inGrid && hole[(yy - gy0) * gw + (xx - gx0)]) continue
-                    if (yy > ey && !patch) continue
-                    val c = px[xx, yy]
-                    if (c.al() == 0 || lum(c) < 0.13f || pink(c) || (glasses && gold(c))) continue
-                    if (patch && lum(c) > 0.42f) continue
-                    val q = rgb(c.r() / 16 * 16, c.g() / 16 * 16, c.b() / 16 * 16)
-                    count[q] = (count[q] ?: 0) + 1
-                    real[q] = c or (0xFF shl 24)
+    private val eyelids: Map<String, List<Lids>> by lazy {
+        Drawn::class.java.getResourceAsStream("/familiars/lids.txt")?.bufferedReader()?.useLines { lines ->
+            lines.filter { it.isNotBlank() && !it.startsWith("#") }.associate { line ->
+                val fields = line.split(' ')
+                fields.first() to fields.drop(1).chunked(7).map { v ->
+                    Lids(v[0].toInt(), v[1].toInt(), v[2].toInt(), v[3].toInt(),
+                        v[4].toInt(), v[5].toInt(), v[6].toInt(16) or (255 shl 24))
                 }
             }
-            count.maxByOrNull { it.value }?.key?.let { real[it] } ?: around
-        }
-        val dark = lum(skin) < 0.3f
-        // The lid is drawn in a deep shade of the familiar's own colour, the way its picture is lined,
-        // not in a plum black from elsewhere; on a dark face (the magpie, the tanuki's patch) in a light one, or it wouldn't show.
-        val hsv = FloatArray(3)
-        android.graphics.Color.RGBToHSV(skin.r(), skin.g(), skin.b(), hsv)
-        val ink = if (dark) mixc(skin, WHITE, 0.58f) else android.graphics.Color.HSVToColor(floatArrayOf(hsv[0], (hsv[1] * 1.2f + 0.25f).coerceAtMost(1f), 0.2f))
-        val skinL = lum(skin)
-        val skinS = (maxOf(skin.r(), skin.g(), skin.b()) - minOf(skin.r(), skin.g(), skin.b())) / 255f
-        fun known(x: Int, y: Int): Boolean {
-            val i = (y - gy0) * gw + (x - gx0)
-            if (x in gx0 until gx0 + gw && y in gy0 until gy0 + gh && hole[i]) return false
-            val c = px[x, y]
-            if (c.al() == 0 || pink(c) || (glasses && gold(c))) return false
-            if (dark) return lum(c) < skinL + 0.25f
-            // Only the face's own tones feed the fill: not a dark rim under the eye, not a grey lash.
-            if (lum(c) < skinL - 0.15f) return false
-            val cs = (maxOf(c.r(), c.g(), c.b()) - minOf(c.r(), c.g(), c.b())) / 255f
-            return !(cs < 0.1f && skinS > 0.3f)
-        }
-        var left = hole.count { it }
-        var pass = 0
-        while (left > 0 && pass < 24) {
-            pass++
-            val fill = ArrayList<Triple<Int, Int, Int>>()
-            for (y in gy0 until gy0 + gh) for (x in gx0 until gx0 + gw) {
-                if (!hole[(y - gy0) * gw + (x - gx0)]) continue
-                var r = 0; var g = 0; var bl = 0; var n = 0
-                for (yy in y - 1..y + 1) for (xx in x - 1..x + 1) {
-                    if ((xx == x && yy == y) || !known(xx, yy)) continue
-                    val c = px[xx, yy]; r += c.r(); g += c.g(); bl += c.b(); n++
-                }
-                if (n >= (if (pass < 6) 3 else 1)) fill += Triple(x, y, rgb(r / n, g / n, bl / n))
-            }
-            for ((x, y, c) in fill) { px.set(x, y, c); hole[(y - gy0) * gw + (x - gx0)] = false }
-            left -= fill.size
-        }
-        for (y in gy0 until gy0 + gh) for (x in gx0 until gx0 + gw) if (hole[(y - gy0) * gw + (x - gx0)]) px.set(x, y, skin)
+        }.orEmpty()
+    }
 
-        // The lid is a little shorter than the eye, centred on it: a line as wide as the whole eye reads as
-        // a bar across the face (the griffin's, the owlbear's behind its glasses).
-        val sw = if (w >= 6) (w * 0.8f).roundToInt().coerceAtLeast(4) else w
-        val lx = x0 + (w - sw) / 2
-        val big = sw >= 7
-        val mid = ey.roundToInt()
-        // The lid: y of the line at each column, and how thick it is there.
-        // One unbroken pixel line, the way an arc is drawn in pixel art: flat in the middle, its ends turned
-        // up (asleep) or down (stroked) by a single row, so it never breaks into separate dashes.
-        val ends = if (sw >= 9) 2 else 1
-        fun curve(i: Int): Int {
-            val edge = minOf(i, sw - 1 - i) < ends
-            return when (state) {
-                EyeState.CLOSED -> if (edge) mid else mid + 1
-                EyeState.HAPPY -> if (edge) mid + 1 else mid
-                else -> mid
-            }
+    /** Paint on the fine grid first. The old 80px mask expanded into cheeks, noses and spectacle
+     * rims (#152). Only the stroke bends when the expression changes. */
+    private fun lid(px: Px, pair: Lids, cx: Int, cy: Int, state: EyeState, mask: BooleanArray?, dy: Int, glasses: Boolean) {
+        val rx = pair.rx
+        val ry = pair.ry
+        val fur = pair.fur
+        val dark = lum(fur) < 0.34f
+        val ink = if (dark) mixc(fur, WHITE, 0.72f) else mixc(OUT, fur, 0.10f)
+        val half = (rx * 0.76f).roundToInt()
+        val tilt = when (state) {
+            EyeState.CLOSED -> 1
+            EyeState.HAPPY -> -1
+            else -> 0
         }
-        for (i in 0 until sw) {
-            val y = curve(i)
-            // Softer at the very ends, the way the picture's own lines fade.
-            val a = if (i == 0 || i == sw - 1) 190 else 255
-            px.set(lx + i, y, ink, a)
-            if (state == EyeState.SQUINT && big) px.set(lx + i, y + 1, ink, a)
+        // Round the boundary to the nearest fine pixel. Read a strip of fur at the two
+        // sides, so a pale muzzle or dark stripe continues under the closed lid.
+        val bottom = if (state == EyeState.SQUINT) 0 else ry
+        for (y in -ry..bottom) {
+            val fy = cy + dy * DETAIL + y
+            if (fy !in 0 until px.fh) continue
+            val v = y / (ry + 0.5f)
+            val extent = ((rx + 0.5f) * kotlin.math.sqrt(1f - v * v)).toInt()
+            var tone = fur
+            var count = 0
+            for (side in -1..1 step 2) for (d in 1..3) {
+                val fx = cx + side * (extent + d)
+                if (fx !in 0 until px.fw) continue
+                if (fx > cx && cx == pair.left && fx >= pair.right - rx) continue
+                if (fx < cx && cx == pair.right && fx <= pair.left + rx) continue
+                val sample = px.fine[fy * px.fw + fx]
+                if (sample.al() == 0 || pink(sample)) continue
+                val distance = abs(sample.r() - fur.r()) + abs(sample.g() - fur.g()) + abs(sample.b() - fur.b())
+                val muzzle = y > 0 && !dark && lum(sample) > 0.8f && sample.r() >= sample.g()
+                if (distance > 110 && !muzzle) continue
+                count++
+                tone = mixc(tone, sample, 1f / count)
+            }
+            for (x in -extent..extent) {
+                val fx = cx + x
+                if (fx !in 0 until px.fw) continue
+                val i = fy / DETAIL * px.w + fx / DETAIL
+                if (mask != null && !mask.getOrElse(i - dy * px.w) { false }) continue
+                val j = fy * px.fw + fx
+                val original = px.fine[j]
+                if (original.al() == 0) continue
+                // The gold rims on the scholar drawings overlap the outer edge of the eye.
+                // Keep those pixels, but let the lid cover the bright reflection in the pupil.
+                if (glasses && x * x.toFloat() / (rx * rx) + y * y.toFloat() / (ry * ry) >= 0.5f &&
+                    original.r() > 145 && original.g() > 65 && original.r() - original.b() > 40 &&
+                    original.g() - original.b() > 8) continue
+                val line = if (abs(x) >= half - 1) 0 else tilt
+                val stroke = abs(x) <= half && (y == line || (y == line - 1 && abs(x) != half))
+                val color = if (stroke) ink else tone
+                px.fine[j] = color
+                if (fx % DETAIL == 0 && fy % DETAIL == 0) px.c[i] = color
+            }
         }
     }
 
@@ -453,61 +394,7 @@ internal object Drawn {
         }
     }
 
-    /** Spectacle gold (the owlbear's and the bookworm's rims): never the skin a closed eye is filled with. */
-    private fun gold(c: Int) = c.r() > 140 && c.g() > 90 && c.b() < 110 && c.r() - c.b() > 70 && c.r() - c.g() < 90
-
     private fun pink(c: Int) = c.r() > 170 && c.r() - c.g() > 50 && c.b() >= c.g() - 12
-
-    /**
-     * The fine picture's eye spills a little past the coarse pixels marked as the eye: a ring of iris and glint in the
-     * pixels round it, which showed round a closed lid as a half-open eye (the sprout's, #145). Those fine pixels, in the
-     * eye's own colours and far from the face's, take the face's tone of the pixel they lie in.
-     */
-    private fun rim(px: Px, hole: BooleanArray, gx0: Int, gy0: Int, gw: Int, gh: Int, around: Int) {
-        val iris = HashSet<Int>()
-        for (y in gy0 until gy0 + gh) for (x in gx0 until gx0 + gw) {
-            if (!hole[(y - gy0) * gw + (x - gx0)] || x !in 0 until px.w || y !in 0 until px.h) continue
-            px.under(y * px.w + x) { j -> val c = px.fine[j]; if (c.al() > 0 && lum(c) > 0.2f && dist(c, around) > 90) iris += c or (0xFF shl 24) }
-        }
-        if (iris.isEmpty()) return
-        for (y in gy0 until gy0 + gh) for (x in gx0 until gx0 + gw) {
-            if (hole[(y - gy0) * gw + (x - gx0)] || x !in 0 until px.w || y !in 0 until px.h || !px.has(x, y)) continue
-            var near = false
-            for (yy in y - 1..y + 1) for (xx in x - 1..x + 1) if (xx in gx0 until gx0 + gw && yy in gy0 until gy0 + gh && hole[(yy - gy0) * gw + (xx - gx0)]) near = true
-            if (!near) continue
-            val own = px[x, y].let { if (dist(it, around) < 90 && lum(it) > 0.2f) it else around } or (0xFF shl 24)
-            px.under(y * px.w + x) { j ->
-                val c = px.fine[j]
-                if (c.al() > 0 && dist(c, around) > 90 && lum(c) > 0.2f && iris.any { dist(it, c) < 40 }) px.fine[j] = own
-            }
-        }
-    }
-
-    private fun dist(a: Int, b: Int) = abs(a.r() - b.r()) + abs(a.g() - b.g()) + abs(a.b() - b.b())
-
-    /** The colour of the skin around an eye: the commonest colour in a ring just outside it. */
-    private fun skin(px: Px, b: IntArray): Int {
-        val count = HashMap<Int, Int>()
-        var fallback = 0
-        for (y in b[1] - 2..b[3] + 1) for (x in b[0] - 2..b[2] + 1) {
-            val inside = x in b[0] until b[2] && y in b[1] until b[3]
-            if (inside) continue
-            val c = px[x, y]
-            if (c.al() == 0) continue
-            fallback = c
-            if (lum(c) < 0.16f) continue
-            // Quantise so near tones count together.
-            val q = rgb(c.r() / 12 * 12, c.g() / 12 * 12, c.b() / 12 * 12)
-            count[q] = (count[q] ?: 0) + 1
-        }
-        val best = count.maxByOrNull { it.value }?.key ?: return if (fallback != 0) fallback else R.cream[3]
-        // Back to a real colour from the ring with that tone.
-        for (y in b[1] - 2..b[3] + 1) for (x in b[0] - 2..b[2] + 1) {
-            val c = px[x, y]
-            if (c.al() > 0 && rgb(c.r() / 12 * 12, c.g() / 12 * 12, c.b() / 12 * 12) == best) return c or (0xFF shl 24)
-        }
-        return best
-    }
 
     /**
      * The slime: what it swallowed floats in the jelly below its face. Each thing goes whole where it fits

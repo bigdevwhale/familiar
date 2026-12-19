@@ -430,6 +430,20 @@ class FamiliarTest {
     }
 
     @Test
+    fun ratingSortBreaksTiesWhenOnlySomeBooksHaveFinishDates() {
+        val books = listOf(
+            book(1),
+            book(2, done = 1),
+            book(3, done = 5).copy(rating = 8),
+            book(4, done = 2).copy(rating = 8),
+            book(5, done = 7).copy(rating = 10),
+        )
+        fun ids(order: String) = app.familiar.ui.books.Browse.sorted(order).apply(books, emptyList()).map { it.id }
+        assertEquals(listOf(5L, 4L, 3L, 2L, 1L), ids("RATING"))
+        assertEquals(listOf(1L, 2L, 3L, 4L, 5L), ids("RATING:r"))
+    }
+
+    @Test
     fun theShelfShowsACycleInVolumeOrder() {
         val b = listOf(
             book(1).copy(title = "Children of Dune", series = "Dune", volume = 3, added = 3),
