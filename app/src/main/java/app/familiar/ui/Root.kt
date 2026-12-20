@@ -115,7 +115,10 @@ class FamiliarData(
 ) {
     /** Where the den's pieces were moved to (#96). */
     val moves: app.familiar.ui.pix.Moves get() = app.familiar.ui.pix.Moves.parse(settings.denMoves)
-    val stats = Stats(books, readings, pets, now, ZoneId.systemDefault(), settings.dailyGoal, settings.guardedDays, quotes, settings.visits, notes)
+    val stats = Stats(
+        books, readings, pets, now, ZoneId.systemDefault(), settings.dailyGoal, settings.guardedDays, quotes, settings.visits, notes,
+        characters, bonds, app.familiar.ui.books.Decor.parse(settings.shelfDecor).size, app.familiar.domain.Form.reborn(pets, settings.seenStages),
+    )
     val pet: Pet? = stats.active
     val species: Species? = stats.activeSpecies
     val trait: Trait? = pet?.let { Trait.of(it.trait, it.joined) }

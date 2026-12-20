@@ -135,6 +135,9 @@ object DemoSeed {
             Triple(Species.TOAD, "Мадам Ква" to "Madame Croak", 1400), Triple(Species.MOUSE, "Летописец" to "Scribe", 4300),
             Triple(Species.RACCOON, "Шнырь" to "Rummage", 700), Triple(Species.MYNA, "Полиглот" to "Polyglot", 1200),
             Triple(Species.YETI, "Снежок" to "Snowball", 4500), Triple(Species.TORTOISE, "Мудрец" to "Sage", 350),
+            Triple(Species.CHAMELEON, "Гамлет" to "Hamlet", 4300), Triple(Species.SPIDER, "Пряха" to "Spinner", 1300),
+            Triple(Species.BUMBLEBEE, "Медок" to "Honey", 650), Triple(Species.BOWERBIRD, "Бусинка" to "Bead", 4200),
+            Triple(Species.WEREWOLF, "Лунный" to "Moony", 1250), Triple(Species.BAT, "Сумерка" to "Dusky", 4400),
         ).also { extra -> met = extra.sumOf { it.third } }.forEachIndexed { i, (sp, names, mana) ->
             dao.insertPet(Pet(species = sp.name, name = if (ru) names.first else names.second, joined = at(start.plusDays(i * 6L), 20, 0), mana = mana, trait = traits[i % traits.size].name))
         }

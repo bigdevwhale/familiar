@@ -101,6 +101,12 @@ fun speciesRes(sp: Species): Int = (
         Species.MYNA -> R.string.sp_myna
         Species.YETI -> R.string.sp_yeti
         Species.TORTOISE -> R.string.sp_tortoise
+        Species.CHAMELEON -> R.string.sp_chameleon
+        Species.SPIDER -> R.string.sp_spider
+        Species.BUMBLEBEE -> R.string.sp_bumblebee
+        Species.BOWERBIRD -> R.string.sp_bowerbird
+        Species.WEREWOLF -> R.string.sp_werewolf
+        Species.BAT -> R.string.sp_bat
     }
 )
 
@@ -142,6 +148,12 @@ fun speciesLore(sp: Species): String = stringResource(
         Species.MYNA -> R.string.lore_myna
         Species.YETI -> R.string.lore_yeti
         Species.TORTOISE -> R.string.lore_tortoise
+        Species.CHAMELEON -> R.string.lore_chameleon
+        Species.SPIDER -> R.string.lore_spider
+        Species.BUMBLEBEE -> R.string.lore_bumblebee
+        Species.BOWERBIRD -> R.string.lore_bowerbird
+        Species.WEREWOLF -> R.string.lore_werewolf
+        Species.BAT -> R.string.lore_bat
     }
 )
 
@@ -184,6 +196,12 @@ fun speciesLoves(sp: Species): String = stringResource(
         Species.MYNA -> R.string.loves_myna
         Species.YETI -> R.string.loves_yeti
         Species.TORTOISE -> R.string.loves_tortoise
+        Species.CHAMELEON -> R.string.loves_chameleon
+        Species.SPIDER -> R.string.loves_spider
+        Species.BUMBLEBEE -> R.string.loves_bumblebee
+        Species.BOWERBIRD -> R.string.loves_bowerbird
+        Species.WEREWOLF -> R.string.loves_werewolf
+        Species.BAT -> R.string.loves_bat
     }
 )
 
@@ -222,6 +240,12 @@ fun speciesHow(sp: Species): String = when (sp) {
     Species.MYNA -> stringResource(R.string.how_myna)
     Species.YETI -> pluralStringResource(R.plurals.how_yeti, Unlocks.YETI_DAYS, Unlocks.YETI_DAYS)
     Species.TORTOISE -> stringResource(R.string.how_tortoise)
+    Species.CHAMELEON -> pluralStringResource(R.plurals.how_chameleon, Unlocks.CHAMELEON_PEOPLE, Unlocks.CHAMELEON_PEOPLE)
+    Species.SPIDER -> pluralStringResource(R.plurals.how_spider, Unlocks.SPIDER_BONDS, Unlocks.SPIDER_BONDS)
+    Species.BUMBLEBEE -> pluralStringResource(R.plurals.how_bumblebee, Unlocks.BUMBLEBEE_LINES, Unlocks.BUMBLEBEE_LINES)
+    Species.BOWERBIRD -> pluralStringResource(R.plurals.how_bowerbird, Unlocks.BOWERBIRD_THINGS, Unlocks.BOWERBIRD_THINGS)
+    Species.WEREWOLF -> stringResource(R.string.how_werewolf)
+    Species.BAT -> pluralStringResource(R.plurals.how_bat, Unlocks.BAT_DUSKS, Unlocks.BAT_DUSKS)
     else -> pluralStringResource(R.plurals.how_starter, Unlocks.STARTERS_BOOKS, Unlocks.STARTERS_BOOKS)
 }
 

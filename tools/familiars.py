@@ -23,7 +23,8 @@ SPECIES = ["mimic", "kitsune", "slime", "dragon", "phoenix", "griffin", "owlbear
            "tanuki", "sprout", "ghost", "wyrm", "chimera", "magpie",
            "hydra", "bayun", "snail", "salamander", "automaton", "pixie", "raven", "sphinx", "owlet",
            "wisp", "lovebirds", "ferret", "kraken", "hare", "sloth",
-           "toad", "mouse", "raccoon", "myna", "yeti", "tortoise"]
+           "toad", "mouse", "raccoon", "myna", "yeti", "tortoise",
+           "chameleon", "spider", "bumblebee", "bowerbird", "werewolf", "bat"]
 STAGES = ["baby", "young", "adult", "ancient"]
 SIZE = 80
 GROUND = 77          # the bottom row a familiar stands on
@@ -421,8 +422,8 @@ def eye_mask(sprite, box, glasses=False, core=False):
     return m
 
 
-# The eggs: two sheets of seven, one of nine and two of six (art/eggs/eggs_1.png ... eggs_5.png), in this order.
-EGGS = [SPECIES[:7], SPECIES[7:14], SPECIES[14:23], SPECIES[23:29], SPECIES[29:]]
+# The eggs: two sheets of seven, one of nine and three of six (art/eggs/eggs_1.png ... eggs_6.png), in this order.
+EGGS = [SPECIES[:7], SPECIES[7:14], SPECIES[14:23], SPECIES[23:29], SPECIES[29:35], SPECIES[35:]]
 EGG_W, EGG_H = 34, 42
 
 

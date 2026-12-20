@@ -71,6 +71,12 @@ All the art is pixel art painted by the app itself (shaded shapes, hue-shifted r
 | 🐦‍⬛ | **Polyglot myna** | books in another language | a satchel of dictionaries, a scarf and a globe |
 | ❄️ | **Yeti** | reading in winter | a scarf, a hot mug, a bobble hat |
 | 🐢 | **Ancient tortoise** | books that waited a year on the shelf | moss and flowers on its shell, then a beard and a little tree |
+| 🦎 | **Chameleon actor** | books with characters written down | a carnival mask and an actor's ruff, then a velvet cape and a stage crown |
+| 🕷️ | **Weaver spider** | books with bonds between characters | a ball of silver thread and a web, then a great web knotted with hearts and stars |
+| 🐝 | **Bumblebee** | books with a favourite quote | a honey pot and a quill, then a crown on dripping honeycomb |
+| 🐦 | **Bowerbird** | books on shelves of your own | a blue bead and a flower, then a bower hung with ribbons and a lantern |
+| 🐺 | **Werewolf pup** | books of another form than its own | a neckerchief and a full-moon pendant, then a shaggy mane and a moonlit cloak |
+| 🦇 | **Dusk bat** | reading from 6 to 10 in the evening | a paper lantern and a scarf, then a starry cape and a crescent charm |
 
 Three can hatch at the start; the other thirty-two are found by reading: a 400-page book, five late nights, seven days in a row, three volumes of one cycle, a book read again, five quotes copied out, a friend's guest, a book read in a day, four weekends in a row, a book in another language, a December of reading, a year together and more. One more familiar can live in the den beside yours and picks up a tenth of every feast.
 

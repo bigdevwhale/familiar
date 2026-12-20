@@ -39,7 +39,7 @@ class TwelveTest {
 
     @Test
     fun noneOfThemComesForNothing() {
-        val new = Species.entries.filter { it.ordinal > Species.OWLET.ordinal }
+        val new = Species.entries.filter { it.ordinal > Species.OWLET.ordinal && it.ordinal <= Species.TORTOISE.ordinal }
         assertEquals(12, new.size)
         assertTrue(stats(listOf(book(1, Genre.FANTASY))).unlocked.none { it in new })
     }
@@ -101,7 +101,7 @@ class TwelveTest {
                 otherBook: Boolean = false, foreign: Boolean = false, winter: Boolean = false, aged: Boolean = false) =
             Mana.Sitting(pages, true, 30, 0f, false, genre, null, 300, 1, 0, false, "", audio = audio, weekend = weekend, drawn = drawn, noted = noted,
                 otherBook = otherBook, foreign = foreign, winter = winter, aged = aged)
-        val new = Species.entries.filter { it.ordinal > Species.OWLET.ordinal }
+        val new = Species.entries.filter { it.ordinal > Species.OWLET.ordinal && it.ordinal <= Species.TORTOISE.ordinal }
         for (sp in new) assertFalse(sp.name, fav(sp, sit()))
         assertTrue(fav(Species.WISP, sit(Genre.FANTASY)))
         assertTrue(fav(Species.LOVEBIRDS, sit(Genre.ROMANCE)))

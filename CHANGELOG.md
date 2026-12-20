@@ -6,6 +6,24 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.26.0] - 2026-12-20
+
+### Added
+- **Six new familiars** for what came in the last updates: a chameleon actor, a weaver spider, a bumblebee, a bowerbird, a werewolf pup and a dusk bat, each with its egg, its five forms and its own way to be found.
+
+<details>
+<summary>More</summary>
+
+- How the new ones are found: ten characters written down in your books (the chameleon), seven bonds between the characters of one book (the spider), three quotes starred as favourites (the bumblebee), three figurines or pictures of your own on the shelf (the bowerbird), a familiar reborn in another form (the werewolf), five sittings at dusk, from 6 to 10 in the evening (the bat).
+- Each loves its own kind of reading for +50% mana: books with characters, books with bonds, books with a favourite quote, books on shelves of your own, books of another form than its own, reading at dusk.
+- "Familiars in the den" has a new last step at 41, «The whole bestiary»; the one at 35 is now «A travelling circus».
+</details>
+
+<!-- tg
+Шесть новых фамильяров: хамелеон-лицедей, паучок-ткач, шмель, шалашник, волчонок-оборотень и летучая мышка.
+Их приводят персонажи и связи в книгах, избранные цитаты, фигурки на полке, перерождение фамильяра в другой форме и чтение в сумерках.
+-->
+
 ## [1.25.3] - 2026-12-19
 
 ### Fixed

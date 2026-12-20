@@ -128,6 +128,48 @@ FAMILIARS = {
                 "lighter plates. Baby: a tiny hatchling with a piece of eggshell on its head. Young: a small leaf on "
                 "the shell. Adult: a little moss garden on the shell. Ancient: a long white beard, the shell covered "
                 "in moss with a tiny tree, round glasses.",
+    # Six more, 2026-12-20, for what came in 1.24 and 1.25: the cast of a book and its bonds, favourite lines, the
+    # shelf studio, a familiar reborn in another form, the dusk in the den's window.
+    "chameleon": "A chameleon actor: a soft mint-green chameleon with a cream belly, a small rounded crest on its head "
+                 "and a tail curled into a spiral. Its two eyes are big, round and on the front of its face like the "
+                 "reference (not on turrets). Baby: tiny, sitting on a leaf. Young: a small feathered carnival "
+                 "half-mask (just eye holes, no face drawn on it) pushed up on its head. Adult: a white ruffled collar "
+                 "like an old stage actor and a rolled script in its paw. Ancient: a red velvet cape with a gold "
+                 "clasp, a small stage king's crown, its skin in soft patches of a few colours as if it had played "
+                 "many parts.",
+    "spider": "A little weaver spider, cute and never scary: a round plush body in soft dusty lavender with a cream "
+              "belly and EXACTLY EIGHT short, stubby, fuzzy legs, four on each side; only two eyes (no extra eyes), "
+              "no fangs. Baby: tiny, dangling from one silver thread. Young: hugging a small ball of silver thread. "
+              "Adult: sitting in front of a small round web of bright silver threads, holding two knitting needles. "
+              "Ancient: a large round web behind it with little knots shaped like hearts and stars on it, a cosy "
+              "knitted shawl round its shoulders.",
+    "bumblebee": "A fat fluffy bumblebee: honey-yellow and dark brown stripes, a fuzzy cream collar, two small "
+                 "translucent pale blue wings and two short curled antennae, standing on two little legs. Baby: tiny "
+                 "and round, sitting in one honeycomb cell. Young: carries a small clay honey pot. Adult: the pot and "
+                 "a little white quill tucked behind an antenna. Ancient: a small gold crown, sitting on a piece of "
+                 "honeycomb with golden honey dripping from it.",
+    "bowerbird": "Clearly a BIRD, and NOT dark or blue (the app already has a dark blue magpie and an indigo raven): "
+                 "a great bowerbird, slim and upright, with warm olive-green and golden-brown feathers, a cream chest "
+                 "with small scalloped markings, a small bright lilac crest at the back of its head, a short curved "
+                 "pale grey beak, a fairly long tail, feathered wings and bird feet. It loves to decorate with BLUE "
+                 "things: only its treasures are blue, never its feathers. Baby: a fluffy olive chick holding one "
+                 "small blue bead. Young: a little blue flower tucked under its wing. Adult: standing in front of a "
+                 "small arch of twigs (its bower) hung with blue beads and a shell. Ancient: a grand arch of twigs "
+                 "decorated with blue ribbons, beads, a blue feather and a tiny lantern, and a small gold medallion on "
+                 "its chest.",
+    "werewolf": "Clearly a WOLF PUP, never a cat or a fox: a dog-like face with a clearly longer pointed muzzle (a "
+                "real snout sticking out in front of the face) and a big round black dog nose on its tip, no cat "
+                "whiskers, a thick fluffy ruff of fur round the neck, big heavy puppy paws, ears set wide on the "
+                "head, a long bushy tail with a dark tip. Silver-grey fur with a cream chest and muzzle and a pale "
+                "crescent-moon-shaped patch of fur on its forehead. Still chibi and cute, with the big round eyes. "
+                "Baby: a tiny round pup. Young: a little red neckerchief. Adult: sitting up, shaggier, the "
+                "neckerchief and a round pendant shaped like a full moon. Ancient: a big shaggy mane, a dark blue "
+                "cloak held by a silver full-moon clasp, howling-wolf proud pose but still facing the viewer.",
+    "bat": "A fruit bat: soft cocoa-brown fur, a fluffy cream tummy, big rounded ears, a little fox-like face, "
+           "leathery wings in warm dusky brown, standing upright (never upside down). Baby: tiny, wrapped in its own "
+           "wings like a blanket. Young: holding a small orange paper lantern. Adult: wings half open, the lantern "
+           "and a tiny striped scarf. Ancient: a dusk-blue cape with small gold stars, a crescent moon charm on a "
+           "cord and a glowing amber lantern.",
 }
 
 EGGS = (
@@ -154,6 +196,15 @@ EGGS_5 = (
     "1) a moss-green warty egg with a few gold stars; 2) a soft grey egg with a quill feather mark; "
     "3) a grey egg with a black mask stripe and ringed bands; 4) a glossy blue-black egg with a yellow band; "
     "5) a white fluffy egg with pale blue snowflakes; 6) an egg patterned like a brown tortoise shell."
+)
+# The six of 2026-12-20 (art/eggs/eggs_6.png).
+EGGS_6 = (
+    "A wide sheet with SIX different eggs in a single row, left to right, all the same size, standing upright on "
+    "the same ground line and clearly separated by empty magenta. No faces on the eggs. In this order: "
+    "1) a mint-green egg with soft patches of a few other colours; 2) a dusty lavender egg with a thin silver web "
+    "over it; 3) an egg with honey-yellow and dark brown stripes; 4) a glossy deep blue egg with a small twig and a "
+    "blue bead on it; 5) a silver-grey fluffy egg with a pale crescent moon; 6) a dusky brown egg with two small "
+    "folded wing shapes and an orange dusk band."
 )
 
 PIECE = (
@@ -387,6 +438,7 @@ def jobs():
     out.append(Job("eggs_3", "eggs", os.path.join(ART, "eggs", "eggs_3.png"), os.path.join(ART, "eggs", "eggs_1.png"), STYLE + EGGS))
     out.append(Job("eggs_4", "eggs", os.path.join(ART, "eggs", "eggs_4.png"), os.path.join(ART, "eggs", "eggs_1.png"), STYLE + EGGS_4))
     out.append(Job("eggs_5", "eggs", os.path.join(ART, "eggs", "eggs_5.png"), os.path.join(ART, "eggs", "eggs_1.png"), STYLE + EGGS_5))
+    out.append(Job("eggs_6", "eggs", os.path.join(ART, "eggs", "eggs_6.png"), os.path.join(ART, "eggs", "eggs_1.png"), STYLE + EGGS_6))
     for name, what in ROOM.items():
         out.append(Job(name, "room", os.path.join(ART, "room", name + ".png"), os.path.join(ART, "room", "armchair.png"), STYLE + PIECE + what))
     for name, (what, day, night) in DENS.items():

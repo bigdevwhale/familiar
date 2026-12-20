@@ -132,7 +132,7 @@
     <string name="book_edit">Книга</string>
     <string name="from_shelf">Выбрать с полки</string>
     <string name="bestiary">Бестиарий</string>
-    <string name="bestiary_text">На этих страницах живут тридцать пять фамильяров. Читай, и они придут к тебе один за другим, яйцами. Читаешь всегда с одним; остальные отдыхают в логове со всем, что успели съесть.</string>
+    <string name="bestiary_text">На этих страницах живёт сорок один фамильяр. Читай, и они придут к тебе один за другим, яйцами. Читаешь всегда с одним; остальные отдыхают в логове со всем, что успели съесть.</string>
     <string name="bestiary_note">Мана достаётся тому, с кем ты читаешь. Сменить можно когда угодно.</string>
     <string name="with_you">с тобой</string>
     <string name="egg_waiting">Яйцо ждёт тебя</string>
@@ -1247,6 +1247,12 @@
     <string name="sp_myna">Майна-полиглот</string>
     <string name="sp_yeti">Йети</string>
     <string name="sp_tortoise">Древняя черепаха</string>
+    <string name="sp_chameleon">Хамелеон-лицедей</string>
+    <string name="sp_spider">Паучок-ткач</string>
+    <string name="sp_bumblebee">Шмель</string>
+    <string name="sp_bowerbird">Шалашник</string>
+    <string name="sp_werewolf">Волчонок-оборотень</string>
+    <string name="sp_bat">Летучая мышка</string>
     <string name="lore_wisp">В старых сказках уводит путников с тропы в лес. Этот уводит читателей в другие миры и по дороге подсвечивает страницу.</string>
     <string name="lore_lovebirds">Два попугайчика, которые никогда не сидят порознь. Когда история кончается хорошо, прижимаются друг к другу.</string>
     <string name="lore_ferret">Чует каждую улику и с первой главы подозревает дворецкого. Принюхиваться — его работа.</string>
@@ -1259,6 +1265,12 @@
     <string name="lore_myna">Повторяет слова на всех языках, что слышит, и очень гордится своим акцентом.</string>
     <string name="lore_yeti">Спускается с гор в декабре, когда вечера длинные, а чай горячий.</string>
     <string name="lore_tortoise">Прожила с тобой целый год. Никуда не спешит: лучшие книги ждали, подождёт и она.</string>
+    <string name="lore_chameleon">Играет в книге все роли, от героя до кухарки, и под каждую меняет цвет.</string>
+    <string name="lore_spider">Сплетает в одну паутину, кто кому брат, друг и заклятый враг, и ни одной нити не теряет.</string>
+    <string name="lore_bumblebee">Перелетает со строчки на строчку и собирает только самые сладкие. Его мёд пахнет любимыми цитатами.</string>
+    <string name="lore_bowerbird">Украшает свой дом самым красивым и двигает каждую фигурку, пока не встанет как надо.</string>
+    <string name="lore_werewolf">Меняется от книг, которыми его кормят, как другие от луны. Дважды одним и тем же не бывает.</string>
+    <string name="lore_bat">Просыпается, когда окно становится сумеречно-оранжевым, и читает, пока не зажгутся звёзды.</string>
     <string name="loves_wisp" formatted="false">фэнтези (+50%)</string>
     <string name="loves_lovebirds" formatted="false">любовные романы (+50%)</string>
     <string name="loves_ferret" formatted="false">детективы (+50%)</string>
@@ -1271,10 +1283,47 @@
     <string name="loves_myna" formatted="false">книги на другом языке (+50%)</string>
     <string name="loves_yeti" formatted="false">чтение зимой (+50%)</string>
     <string name="loves_tortoise" formatted="false">книги, пролежавшие на полке год (+50%)</string>
+    <string name="loves_chameleon" formatted="false">книги, где записаны персонажи (+50%)</string>
+    <string name="loves_spider" formatted="false">книги со связями между персонажами (+50%)</string>
+    <string name="loves_bumblebee" formatted="false">книги с избранной цитатой (+50%)</string>
+    <string name="loves_bowerbird" formatted="false">книги с твоих собственных полок (+50%)</string>
+    <string name="loves_werewolf" formatted="false">книги не своей формы (+50%)</string>
+    <string name="loves_bat" formatted="false">чтение в сумерках, с 18 до 22 (+50%)</string>
     <string name="how_hare">Прочитай книгу от %d страниц за один день, от первой страницы до последней.</string>
     <string name="how_toad">Дочитай книгу, которую выбрала лотерея.</string>
     <string name="how_myna">Дочитай книгу на другом языке (отметь это в карточке книги).</string>
     <string name="how_tortoise">Проведи с фамильярами год.</string>
+    <string name="how_werewolf">Пусть фамильяр переродится в другой форме от книг другого жанра.</string>
+    <plurals name="how_chameleon">
+        <item quantity="one">Запиши в книгах %d персонажа.</item>
+        <item quantity="few">Запиши в книгах %d персонажа.</item>
+        <item quantity="many">Запиши в книгах %d персонажей.</item>
+        <item quantity="other">Запиши в книгах %d персонажа.</item>
+    </plurals>
+    <plurals name="how_spider">
+        <item quantity="one">Проведи %d связь между персонажами одной книги.</item>
+        <item quantity="few">Проведи %d связи между персонажами одной книги.</item>
+        <item quantity="many">Проведи %d связей между персонажами одной книги.</item>
+        <item quantity="other">Проведи %d связи между персонажами одной книги.</item>
+    </plurals>
+    <plurals name="how_bumblebee">
+        <item quantity="one">Отметь %d цитату избранной.</item>
+        <item quantity="few">Отметь %d цитаты избранными.</item>
+        <item quantity="many">Отметь %d цитат избранными.</item>
+        <item quantity="other">Отметь %d цитаты избранными.</item>
+    </plurals>
+    <plurals name="how_bowerbird">
+        <item quantity="one">Поставь на полку %d фигурку или свою картинку.</item>
+        <item quantity="few">Поставь на полку %d фигурки или свои картинки.</item>
+        <item quantity="many">Поставь на полку %d фигурок или своих картинок.</item>
+        <item quantity="other">Поставь на полку %d фигурки или свои картинки.</item>
+    </plurals>
+    <plurals name="how_bat">
+        <item quantity="one">Почитай %d раз в сумерках, с 18 до 22.</item>
+        <item quantity="few">Почитай %d раза в сумерках, с 18 до 22.</item>
+        <item quantity="many">Почитай %d раз в сумерках, с 18 до 22.</item>
+        <item quantity="other">Почитай %d раза в сумерках, с 18 до 22.</item>
+    </plurals>
     <plurals name="how_wisp">
         <item quantity="one">Дочитай %d книгу фэнтези.</item>
         <item quantity="few">Дочитай %d книги фэнтези.</item>

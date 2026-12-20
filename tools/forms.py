@@ -26,7 +26,8 @@ SPECIES = ["mimic", "kitsune", "slime", "dragon", "phoenix", "griffin", "owlbear
            "tanuki", "sprout", "ghost", "wyrm", "chimera", "magpie",
            "hydra", "bayun", "snail", "salamander", "automaton", "pixie", "raven", "sphinx", "owlet",
            "wisp", "lovebirds", "ferret", "kraken", "hare", "sloth",
-           "toad", "mouse", "raccoon", "myna", "yeti", "tortoise"]
+           "toad", "mouse", "raccoon", "myna", "yeti", "tortoise",
+           "chameleon", "spider", "bumblebee", "bowerbird", "werewolf", "bat"]
 
 FORMS = [
     ("ASTRAL", "a creature of the night sky: a few tiny star specks in its fur or skin, a small crescent or "

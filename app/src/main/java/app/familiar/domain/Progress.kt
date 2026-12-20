@@ -20,6 +20,9 @@ fun isNight(start: Long, zone: ZoneId): Boolean {
 /** A sitting started early in the morning, before ten. */
 fun isMorning(start: Long, zone: ZoneId): Boolean = Instant.ofEpochMilli(start).atZone(zone).hour in 5..9
 
+/** Begun at dusk, between six and ten in the evening: after the sprout's mornings and before the moth's nights. */
+fun isDusk(start: Long, zone: ZoneId): Boolean = Instant.ofEpochMilli(start).atZone(zone).hour in 18..21
+
 /** Everything derived from the shelf, the sittings and the den at one moment. */
 class Stats(
     val books: List<Book>,
@@ -36,6 +39,14 @@ class Stats(
     val visits: Int = 0,
     /** The reader's own notes on books: the mouse's chronicle. */
     val notes: List<Quote> = emptyList(),
+    /** The people of the books (#146): the chameleon's parts. */
+    val characters: List<app.familiar.data.Person> = emptyList(),
+    /** How they stand to each other: the spider's threads. */
+    val bonds: List<app.familiar.data.Bond> = emptyList(),
+    /** Figurines and pictures of the reader's own standing on the shelf: the bowerbird's treasures. */
+    val figurines: Int = 0,
+    /** Familiars reborn in another form at least once ([Form.reborn]): the werewolf's moons. */
+    val reborn: Int = 0,
 ) {
     val today: LocalDate = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
     private fun day(t: Long): LocalDate = Instant.ofEpochMilli(t).atZone(zone).toLocalDate()
@@ -143,6 +154,13 @@ class Stats(
     val daysWithUs: Int = listOfNotNull(pets.minOfOrNull { it.joined }, readings.minOfOrNull { it.start }).minOrNull()
         ?.let { java.time.temporal.ChronoUnit.DAYS.between(day(it), today).toInt() } ?: 0
 
+    /** The most bonds drawn between the people of one book. */
+    val mostBonds: Int = bonds.groupBy { it.bookId }.maxOfOrNull { it.value.size } ?: 0
+    /** Lines starred as favourites: the bumblebee's honey. */
+    val favourites: Int = quotes.count { it.fav && !it.note }
+    /** Sittings begun at dusk: the bat's evenings. */
+    val dusks: Int = readings.count { it.counts && isDusk(it.start, zone) }
+
     /** A sitting after five or more quiet days: the phoenix rises from that. */
     val cameBack: Boolean = readings.filter { it.counts }.sortedBy { it.start }.zipWithNext().any { (a, b) -> b.start - a.end >= 5 * 86_400_000L }
 
@@ -202,6 +220,12 @@ object Unlocks {
     const val TORTOISE_DAYS = 365
     /** A book that has waited on the shelf this long is the tortoise's favourite. */
     const val TORTOISE_WAIT_DAYS = 365
+    /** The six of 1.26, for what came in 1.24 and 1.25. */
+    const val CHAMELEON_PEOPLE = 10
+    const val SPIDER_BONDS = 7
+    const val BUMBLEBEE_LINES = 3
+    const val BOWERBIRD_THINGS = 3
+    const val BAT_DUSKS = 5
 
     /** A poem, or a book on paper or screen shorter than [PIXIE_PAGES] pages. */
     fun little(genre: String, pages: Int, audio: Boolean): Boolean = genre == Genre.POETRY.name || (!audio && pages in 1 until PIXIE_PAGES)
@@ -241,6 +265,12 @@ object Unlocks {
         if (s.foreignDone >= 1) out += Species.MYNA
         if (s.decemberDays >= YETI_DAYS) out += Species.YETI
         if (s.daysWithUs >= TORTOISE_DAYS) out += Species.TORTOISE
+        if (s.characters.size >= CHAMELEON_PEOPLE) out += Species.CHAMELEON
+        if (s.mostBonds >= SPIDER_BONDS) out += Species.SPIDER
+        if (s.favourites >= BUMBLEBEE_LINES) out += Species.BUMBLEBEE
+        if (s.figurines >= BOWERBIRD_THINGS) out += Species.BOWERBIRD
+        if (s.reborn >= 1) out += Species.WEREWOLF
+        if (s.dusks >= BAT_DUSKS) out += Species.BAT
         return out
     }
 
@@ -278,6 +308,12 @@ object Unlocks {
         Species.MYNA -> s.foreignDone.coerceAtMost(1) to 1
         Species.YETI -> s.decemberDays.coerceAtMost(YETI_DAYS) to YETI_DAYS
         Species.TORTOISE -> s.daysWithUs.coerceAtMost(TORTOISE_DAYS) to TORTOISE_DAYS
+        Species.CHAMELEON -> s.characters.size.coerceAtMost(CHAMELEON_PEOPLE) to CHAMELEON_PEOPLE
+        Species.SPIDER -> s.mostBonds.coerceAtMost(SPIDER_BONDS) to SPIDER_BONDS
+        Species.BUMBLEBEE -> s.favourites.coerceAtMost(BUMBLEBEE_LINES) to BUMBLEBEE_LINES
+        Species.BOWERBIRD -> s.figurines.coerceAtMost(BOWERBIRD_THINGS) to BOWERBIRD_THINGS
+        Species.WEREWOLF -> s.reborn.coerceAtMost(1) to 1
+        Species.BAT -> s.dusks.coerceAtMost(BAT_DUSKS) to BAT_DUSKS
         else -> s.finished.size.coerceAtMost(STARTERS_BOOKS) to STARTERS_BOOKS
     }
 }
@@ -377,6 +413,18 @@ object Mana {
         val winter: Boolean = false,
         /** The book waited on the shelf a year or more before this. */
         val aged: Boolean = false,
+        /** The book has people written down in its «Characters». */
+        val cast: Boolean = false,
+        /** ...and bonds drawn between them. */
+        val bonded: Boolean = false,
+        /** A line of this book is starred as a favourite. */
+        val favLine: Boolean = false,
+        /** The book stands on one of the reader's own shelves. */
+        val shelved: Boolean = false,
+        /** Begun at dusk ([isDusk]). */
+        val dusk: Boolean = false,
+        /** The book is of another form than the familiar's own (or the one it leans to, before it has one). */
+        val otherForm: Boolean = false,
     )
 
     private fun loves(sp: Species, s: Sitting): Boolean = when (sp) {
@@ -413,6 +461,12 @@ object Mana {
         Species.MYNA -> s.foreign
         Species.YETI -> s.winter
         Species.TORTOISE -> s.aged
+        Species.CHAMELEON -> s.cast
+        Species.SPIDER -> s.bonded
+        Species.BUMBLEBEE -> s.favLine
+        Species.BOWERBIRD -> s.shelved
+        Species.WEREWOLF -> s.otherForm
+        Species.BAT -> s.dusk
         Species.MIMIC, Species.SLIME -> false
     }
 

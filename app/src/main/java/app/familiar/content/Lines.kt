@@ -248,6 +248,30 @@ object Lines {
             State.HUNGRY to listOf("{n} pokes its head out: is it story time yet?", "{n} has all the time in the world. Still, a page?"),
             State.FED to listOf("{n} nods slowly. A good year, this.", "{n} draws into its shell with the story inside."),
         ),
+        Species.CHAMELEON to mapOf(
+            State.HUNGRY to listOf("{n} tries on a new colour for every part. Who's in this book?", "{n} rehearses a villain's laugh. It comes out a giggle."),
+            State.FED to listOf("{n} turns the colour of the hero's cloak.", "{n} takes a bow for the whole cast."),
+        ),
+        Species.SPIDER to mapOf(
+            State.HUNGRY to listOf("{n} spins a thread from one name to another. Who loves whom?", "{n} counts its knots: not enough bonds yet."),
+            State.FED to listOf("{n} ties one more thread into the web of the story.", "{n} dozes in the middle of its web, every thread in place."),
+        ),
+        Species.BUMBLEBEE to mapOf(
+            State.HUNGRY to listOf("{n} buzzes over the page, looking for the sweetest line.", "{n} peeks into the honey pot. Almost empty."),
+            State.FED to listOf("{n} has found a line sweet as honey and hums it.", "{n} sleeps in a honeycomb, sticky and happy."),
+        ),
+        Species.BOWERBIRD to mapOf(
+            State.HUNGRY to listOf("{n} moves a figurine an inch to the left. Better.", "{n} brings you a blue bead: for the shelf?"),
+            State.FED to listOf("{n} admires the shelf, head tilted.", "{n} puts the book back exactly where it looks best."),
+        ),
+        Species.WEREWOLF to mapOf(
+            State.HUNGRY to listOf("{n} sniffs at a book of another kind. Something new tonight?", "{n} looks at the moon, then at the shelf."),
+            State.FED to listOf("{n} howls softly: the story changed it a little.", "{n} curls up, a little different from yesterday."),
+        ),
+        Species.BAT to mapOf(
+            State.HUNGRY to listOf("{n} waits for dusk at the window. Read with it then?", "{n} lights its paper lantern."),
+            State.FED to listOf("{n} flutters round the lamp, very pleased.", "{n} wraps up in its wings like a blanket and dozes."),
+        ),
     )
 
     private val RU: Map<Species, Map<State, List<String>>> = mapOf(
@@ -391,6 +415,30 @@ object Lines {
         Species.TORTOISE to mapOf(
             State.HUNGRY to listOf("{n} высовывает голову: уже пора читать?", "{n} никуда не спешит. Но, может, страничку?"),
             State.FED to listOf("{n} медленно кивает. Хороший выдался год.", "{n} прячется в панцирь вместе с историей."),
+        ),
+        Species.CHAMELEON to mapOf(
+            State.HUNGRY to listOf("{n} меняет цвет под каждую роль. Кто живёт в этой книге?", "{n} репетирует злодейский смех. Выходит хихиканье."),
+            State.FED to listOf("{n} становится цвета плаща главного героя.", "{n} кланяется за всю труппу."),
+        ),
+        Species.SPIDER to mapOf(
+            State.HUNGRY to listOf("{n} тянет ниточку от одного имени к другому. Кто кого любит?", "{n} пересчитывает узелки: связей пока маловато."),
+            State.FED to listOf("{n} вплетает ещё одну нить в паутину сюжета.", "{n} дремлет посреди паутины, все нити на месте."),
+        ),
+        Species.BUMBLEBEE to mapOf(
+            State.HUNGRY to listOf("{n} жужжит над страницей и ищет самую сладкую строчку.", "{n} заглядывает в горшочек. Почти пусто."),
+            State.FED to listOf("{n} находит строчку, сладкую как мёд, и напевает её.", "{n} спит в сотах. Липко, сладко, хорошо."),
+        ),
+        Species.BOWERBIRD to mapOf(
+            State.HUNGRY to listOf("{n} сдвигает фигурку на сантиметр влево. Так лучше.", "{n} приносит синюю бусину: для полки?"),
+            State.FED to listOf("{n} любуется полкой, склонив голову.", "{n} ставит книгу ровно туда, где она смотрится лучше всего."),
+        ),
+        Species.WEREWOLF to mapOf(
+            State.HUNGRY to listOf("{n} принюхивается к книге другого жанра. Сегодня что-то новое?", "{n} смотрит на луну, потом на полку."),
+            State.FED to listOf("{n} тихонько воет: история его немного изменила.", "{n} сворачивается клубком. Сегодня всё чуть иначе, чем вчера."),
+        ),
+        Species.BAT to mapOf(
+            State.HUNGRY to listOf("{n} ждёт сумерек у окна. Почитаем тогда?", "{n} зажигает бумажный фонарик."),
+            State.FED to listOf("{n} кружит у лампы: как же хорошо!", "{n} заворачивается в крылья, как в плед, и дремлет."),
         ),
     )
 }

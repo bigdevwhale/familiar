@@ -222,6 +222,8 @@ class VillageProvider : ContentProvider() {
             Species.WISP to 0x7FD8E0, Species.LOVEBIRDS to 0x6CC46A, Species.FERRET to 0xB08050, Species.KRAKEN to 0x8C5CC8,
             Species.HARE to 0xC8B090, Species.SLOTH to 0x9A7A5A, Species.TOAD to 0x6A9A4A, Species.MOUSE to 0xA8A0A8,
             Species.RACCOON to 0x7A7A84, Species.MYNA to 0x3A3A5A, Species.YETI to 0xE0E8F0, Species.TORTOISE to 0x6A8A4A,
+            Species.CHAMELEON to 0x7CC8A0, Species.SPIDER to 0x9A88B8, Species.BUMBLEBEE to 0xE8B840, Species.BOWERBIRD to 0x3A5AB0,
+            Species.WEREWOLF to 0x9AA0B0, Species.BAT to 0x7A5A48,
         )
         /** The hardest to meet. */
         private val RARE = setOf(Species.PHOENIX, Species.DRAGON, Species.GRIFFIN, Species.SPHINX)

@@ -11,6 +11,7 @@ import app.familiar.domain.Stage
 import app.familiar.domain.Trait
 import app.familiar.domain.Trinket
 import app.familiar.domain.Unlocks
+import app.familiar.domain.isDusk
 import app.familiar.domain.isMorning
 import app.familiar.domain.isNight
 import java.time.Instant
@@ -87,6 +88,13 @@ object Library {
                 otherBook = previousBook != null && previousBook != book.id, foreign = book.foreign,
                 winter = Instant.ofEpochMilli(start).atZone(zone).monthValue.let { it == 12 || it <= 2 },
                 aged = start - book.added >= Unlocks.TORTOISE_WAIT_DAYS * 86_400_000L,
+                cast = dao.characters().any { it.bookId == book.id },
+                bonded = dao.bonds().any { it.bookId == book.id },
+                favLine = dao.quotes().any { it.bookId == book.id && it.fav && !it.note },
+                shelved = book.tagList.isNotEmpty(),
+                dusk = isDusk(start, zone),
+                otherForm = (Form.of(pet.form).takeIf { it != Form.NONE } ?: Form.choose(meals(pet.id, past, books)))
+                    .let { mine -> mine != Form.NONE && Form.of(Genre.of(book.genre)) != mine },
             ),
         )
         val reading = Reading(

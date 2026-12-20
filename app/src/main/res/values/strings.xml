@@ -129,7 +129,7 @@
     <string name="book_edit">Edit book</string>
     <string name="from_shelf">Pick from the shelf</string>
     <string name="bestiary">Bestiary</string>
-    <string name="bestiary_text">Thirty-five familiars live in these pages. Read and they come to you one by one, as eggs. You read with one at a time; the others rest in the den with all they\'ve eaten.</string>
+    <string name="bestiary_text">Forty-one familiars live in these pages. Read and they come to you one by one, as eggs. You read with one at a time; the others rest in the den with all they\'ve eaten.</string>
     <string name="bestiary_note">Mana goes to the familiar you read with. Switch any time.</string>
     <string name="with_you">with you</string>
     <string name="egg_waiting">An egg is waiting</string>
@@ -1180,6 +1180,12 @@
     <string name="sp_myna">Polyglot myna</string>
     <string name="sp_yeti">Yeti</string>
     <string name="sp_tortoise">Ancient tortoise</string>
+    <string name="sp_chameleon">Chameleon actor</string>
+    <string name="sp_spider">Weaver spider</string>
+    <string name="sp_bumblebee">Bumblebee</string>
+    <string name="sp_bowerbird">Bowerbird</string>
+    <string name="sp_werewolf">Werewolf pup</string>
+    <string name="sp_bat">Dusk bat</string>
     <string name="lore_wisp">In the old tales it leads travellers off the path into the woods. This one leads readers into other worlds, and lights the page on the way.</string>
     <string name="lore_lovebirds">Two little parrots who never sit apart. When a story ends happily, they press close together.</string>
     <string name="lore_ferret">Sniffs out every clue and has suspected the butler since the first chapter. For once, sniffing is its job.</string>
@@ -1192,6 +1198,12 @@
     <string name="lore_myna">Repeats words in every language it hears, and is very proud of its accent.</string>
     <string name="lore_yeti">Comes down from the mountains in December, when the evenings are long and the tea is hot.</string>
     <string name="lore_tortoise">Has seen a whole year go round with you. In no hurry: the best books have waited, and so can it.</string>
+    <string name="lore_chameleon">Plays every part in the book, from the hero to the cook, and changes colour for each one.</string>
+    <string name="lore_spider">Weaves who is whose brother, friend and sworn enemy into one web, and never loses a thread.</string>
+    <string name="lore_bumblebee">Flies from line to line and gathers only the sweetest. Its honey tastes of favourite quotes.</string>
+    <string name="lore_bowerbird">Decorates its home with whatever is prettiest and moves every figurine until it is just right.</string>
+    <string name="lore_werewolf">Changes with the books it is fed, the way the others change with the moon. Can never be quite the same twice.</string>
+    <string name="lore_bat">Wakes when the window turns dusky orange and reads until the stars come out.</string>
     <string name="loves_wisp" formatted="false">fantasy (+50%)</string>
     <string name="loves_lovebirds" formatted="false">romance (+50%)</string>
     <string name="loves_ferret" formatted="false">detective stories (+50%)</string>
@@ -1204,10 +1216,37 @@
     <string name="loves_myna" formatted="false">books in another language (+50%)</string>
     <string name="loves_yeti" formatted="false">reading in winter (+50%)</string>
     <string name="loves_tortoise" formatted="false">books that waited a year on the shelf (+50%)</string>
+    <string name="loves_chameleon" formatted="false">books with characters written down (+50%)</string>
+    <string name="loves_spider" formatted="false">books with bonds between characters (+50%)</string>
+    <string name="loves_bumblebee" formatted="false">books with a favourite quote (+50%)</string>
+    <string name="loves_bowerbird" formatted="false">books on shelves of your own (+50%)</string>
+    <string name="loves_werewolf" formatted="false">books of another form than its own (+50%)</string>
+    <string name="loves_bat" formatted="false">reading at dusk, 6 to 10 in the evening (+50%)</string>
     <string name="how_hare">Read a book of %d pages or more in one day, from the first page to the last.</string>
     <string name="how_toad">Finish a book the lottery picked.</string>
     <string name="how_myna">Finish a book in another language (mark it so in the book\'s form).</string>
     <string name="how_tortoise">Spend a year with your familiars.</string>
+    <string name="how_werewolf">Have a familiar reborn in another form by reading books of another kind.</string>
+    <plurals name="how_chameleon">
+        <item quantity="one">Write down %d character in your books.</item>
+        <item quantity="other">Write down %d characters in your books.</item>
+    </plurals>
+    <plurals name="how_spider">
+        <item quantity="one">Draw %d bond between the characters of one book.</item>
+        <item quantity="other">Draw %d bonds between the characters of one book.</item>
+    </plurals>
+    <plurals name="how_bumblebee">
+        <item quantity="one">Star %d quote as a favourite.</item>
+        <item quantity="other">Star %d quotes as favourites.</item>
+    </plurals>
+    <plurals name="how_bowerbird">
+        <item quantity="one">Put %d figurine or picture of your own on the shelf.</item>
+        <item quantity="other">Put %d figurines or pictures of your own on the shelf.</item>
+    </plurals>
+    <plurals name="how_bat">
+        <item quantity="one">Read %d time at dusk, from 6 to 10 in the evening.</item>
+        <item quantity="other">Read %d times at dusk, from 6 to 10 in the evening.</item>
+    </plurals>
     <plurals name="how_wisp">
         <item quantity="one">Finish %d fantasy book.</item>
         <item quantity="other">Finish %d fantasy books.</item>

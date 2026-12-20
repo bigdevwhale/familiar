@@ -65,7 +65,7 @@ enum class Feat(val group: FeatGroup, vararg val steps: Int) {
     OWN(FeatGroup.SHELF, 1, 5),
     LIBRARY(FeatGroup.SHELF, 50, 200, 500),
 
-    PETS(FeatGroup.FAMILIARS, 3, 7, 14, 23, 35),
+    PETS(FeatGroup.FAMILIARS, 3, 7, 14, 23, 35, 41),
     GROWN(FeatGroup.FAMILIARS, 1, 5, 10),
     ANCIENT(FeatGroup.FAMILIARS, 1, 3, 7),
     FORMS(FeatGroup.FAMILIARS, 1, 3, 5),

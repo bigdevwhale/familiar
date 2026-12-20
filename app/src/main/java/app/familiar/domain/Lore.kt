@@ -35,7 +35,8 @@ enum class Species(val starter: Boolean) {
     HYDRA(false), BAYUN(false), SNAIL(false), SALAMANDER(false), AUTOMATON(false),
     PIXIE(false), RAVEN(false), SPHINX(false), OWLET(false),
     WISP(false), LOVEBIRDS(false), FERRET(false), KRAKEN(false), HARE(false), SLOTH(false),
-    TOAD(false), MOUSE(false), RACCOON(false), MYNA(false), YETI(false), TORTOISE(false);
+    TOAD(false), MOUSE(false), RACCOON(false), MYNA(false), YETI(false), TORTOISE(false),
+    CHAMELEON(false), SPIDER(false), BUMBLEBEE(false), BOWERBIRD(false), WEREWOLF(false), BAT(false);
 
     companion object {
         fun of(name: String): Species = entries.firstOrNull { it.name == name } ?: MIMIC
@@ -146,6 +147,15 @@ enum class Form(val argb: Long, vararg val genres: Genre) {
         }
 
         /** The leading form; ties go to the one listed first. */
+        /**
+         * Familiars that have been reborn in another form at least once (#132): each has had two forms or more, by the
+         * forms the den has celebrated for it ("<petId>:FORM:<form>" in [seen]) and the one it wears now.
+         */
+        fun reborn(pets: List<app.familiar.data.Pet>, seen: Set<String>): Int = pets.count { p ->
+            val had = seen.filter { it.startsWith("${p.id}:FORM:") }.map { it.substringAfterLast(':') }.filter { it.isNotBlank() && it != NONE.name }.toSet()
+            (had + listOfNotNull(p.form.takeIf { it.isNotBlank() && it != NONE.name })).size >= 2
+        }
+
         fun choose(meals: List<Pair<Genre, Int>>): Form =
             leaning(meals).entries.sortedWith(compareByDescending<Map.Entry<Form, Float>> { it.value }.thenBy { it.key.ordinal }).firstOrNull()?.key ?: NONE
     }
