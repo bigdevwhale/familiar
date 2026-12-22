@@ -31,6 +31,9 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Icon
@@ -97,6 +100,8 @@ fun RitualScreen(id: Long, data: FamiliarData, go: Go, dim: (Boolean) -> Unit, l
     var noting by remember { mutableStateOf(false) }
     // The book's notes, open beside the candle (#134): who is who, when a story has many people.
     var reading by remember { mutableStateOf(false) }
+    // Its characters, to look up or write down while the candle burns or the record plays (#162).
+    var meeting by remember { mutableStateOf(false) }
     // Kept through a turn of the phone, like the sheet it opens.
     var tuning by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
@@ -273,8 +278,10 @@ fun RitualScreen(id: Long, data: FamiliarData, go: Go, dim: (Boolean) -> Unit, l
             }
             SoftButton("", { write(false) }, Modifier.width(56.dp), color = U.c.gold, soft = U.c.goldSoft, icon = Icons.Rounded.FormatQuote)
             val notes = data.stats.notes.filter { it.bookId == book.id }
+            val cast = stringResource(R.string.people_tab)
             SoftButton("", { if (notes.isEmpty()) write(true) else reading = true }, Modifier.width(56.dp), color = U.c.accent, soft = U.c.accentSoft, icon = Icons.Rounded.EditNote)
-            PrimaryButton(stringResource(if (listening) R.string.audio_finish else R.string.ritual_finish), { val t = System.currentTimeMillis(); update { it.stop(t) } }, Modifier.weight(1f), color = U.c.ember)
+            SoftButton("", { meeting = true }, Modifier.width(56.dp).semantics { contentDescription = cast }, color = U.c.leaf, soft = U.c.leafSoft, icon = Icons.Rounded.Groups)
+            PrimaryButton(stringResource(if (listening) R.string.audio_finish else R.string.ritual_finish), { val t = System.currentTimeMillis(); update { it.stop(t) } }, Modifier.weight(1f), color = U.c.ember, compact = true)
         }
     }
     if (reading) {
@@ -297,6 +304,22 @@ fun RitualScreen(id: Long, data: FamiliarData, go: Go, dim: (Boolean) -> Unit, l
                     if (!ritual.paused) { autoPaused = true; val t = System.currentTimeMillis(); update { it.pause(t) } }
                     noting = true; quoting = true
                 }, Modifier.fillMaxWidth().padding(top = 4.dp), color = U.c.accent, soft = U.c.accentSoft, icon = Icons.Rounded.EditNote)
+            }
+        }
+    }
+    if (meeting) {
+        // Looking someone up leaves the candle burning; writing them down pauses it, like a note.
+        fun writing(on: Boolean) {
+            val t = System.currentTimeMillis()
+            if (on && !ritual.paused) { autoPaused = true; update { it.pause(t) } }
+            else if (!on && autoPaused) { autoPaused = false; update { it.resume(t) } }
+        }
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = { meeting = false; writing(false) }, containerColor = U.c.bg,
+            sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).navigationBarsPadding().padding(bottom = 24.dp)) {
+                app.familiar.ui.books.PeopleTab(book, data, onWriting = ::writing)
             }
         }
     }

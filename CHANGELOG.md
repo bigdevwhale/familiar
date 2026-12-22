@@ -6,6 +6,30 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.27.0] - 2026-12-22
+
+### Added
+- **Characters of a whole cycle (#159).** «In every book of the cycle» on a character's card shows them in each volume; the cycle's own page has a list of them, to be filled in one place.
+- **Characters carried over from the volume before (#163)**, with the bonds between them: all at once, or only those you pick. The other book stays as it was.
+- **Characters by the candle and the record (#162).** Look someone up while you read, or write them down; writing pauses the time.
+- **Roles of your own can be renamed and deleted (#164)**, for everyone who has them at once.
+- **A filter by author (#156)** on every shelf, with a search when there are many.
+
+### Changed
+- **Figurines go to any row (#158).** Drag one from row to row, on the shelf and in the studio. The studio opens on the row you were looking at, so a new figurine no longer lands on the first one; on a crowded row it is made smaller instead of being refused.
+- The familiar dreams of what you read last before sleep, not of what the day had most of (#147).
+
+### Fixed
+- **Books no longer jump when rearranged (#160).** The new order is saved at once; a row made by hand keeps its start, wall and figurines when its first book is carried off; a cycle moves whole and nothing gets stuck inside it; the shelf stays where it was scrolled.
+- The first digits of dates and page counts in the chronicle were cut off by a rounded corner, and quiet text was hard to read over a picture (#135).
+
+<!-- tg
+Героя можно сделать общим на весь цикл или перенести из прошлого тома вместе со связями. Персонажи теперь открываются и при свече, а свои роли можно переименовать и удалить.
+Фигурки на книжной полке перетаскиваются с ряда на ряд, а книги больше не прыгают при перестановке.
+В фильтре полки появились авторы.
+Фамильяру снится то, что читали последним перед сном, а в хронике даты и страницы видны целиком.
+-->
+
 ## [1.26.0] - 2026-12-20
 
 ### Added

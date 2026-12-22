@@ -199,7 +199,7 @@
     <string name="still_on">Shh… dozing on your lap</string>
     <string name="still_text">Put the phone face down: the screen dims and %s dozes beside you. Quiet time feeds a bonus.</string>
     <string name="still_minutes">%d min of stillness</string>
-    <string name="ritual_finish">Blow out the candle</string>
+    <string name="ritual_finish">Snuff the candle</string>
     <string name="ritual_continue">Read a little more</string>
     <string name="ritual_done_title">The candle is out</string>
     <string name="ritual_done_minutes">%d minutes by candlelight.</string>
@@ -1556,7 +1556,7 @@
     <string name="studio_angle">Rotation</string>
     <string name="studio_add">Add object</string>
     <string name="studio_mine">My images</string>
-    <string name="studio_drag">Drag the object anywhere on this row.</string>
+    <string name="studio_drag">Drag the figurine anywhere, to another row too.</string>
     <string name="studio_between">Hold the object on the regular shelf to move it between books.</string>
     <string name="studio_hint">For your own figurines a PNG with a transparent background works best.</string>
     <string name="studio_row">Row %1$d of %2$d</string>
@@ -1671,4 +1671,18 @@
     <string name="studio_tab_shared_hint">The wood, trim and background below are the same on every tab that uses the shared look.</string>
     <string name="studio_tab_own_hint">The wood, trim and background below are only for «%1$s». Sizes, rows and figurines stay shared.</string>
     <string name="lottery_chip">Familiar picks</string>
+    <string name="lib_author_hint">First or last name</string>
+    <string name="lib_authors_all">All authors · %1$d</string>
+    <string name="lib_authors_more">And %1$d more: start typing a name</string>
+    <string name="cast_carry">Bring characters over</string>
+    <string name="cast_carry_from">From “%1$s”: %2$d</string>
+    <string name="cast_carry_text">They are written down in “%1$s”. Their cards and the bonds between them will be here too; nothing changes in that book. Tap anyone you don’t need.</string>
+    <string name="cast_carry_do">Bring over: %1$d</string>
+    <string name="people_empty_cycle">Write down those who go from book to book: they show in every volume of the cycle at once.</string>
+    <string name="role_rename">Rename the role</string>
+    <string name="role_delete">Delete the role</string>
+    <string name="role_delete_q">The role “%1$s” goes from every character who has it. The characters stay.</string>
+    <string name="person_shared">In every book of the cycle</string>
+    <string name="person_shared_on">Shown in every volume of “%1$s”</string>
+    <string name="person_shared_off">Only in this book for now</string>
 </resources>

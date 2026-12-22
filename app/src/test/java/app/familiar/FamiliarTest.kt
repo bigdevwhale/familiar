@@ -344,6 +344,16 @@ class FamiliarTest {
     }
 
     @Test
+    fun theLastThingReadIsDreamtOf() {
+        // A long fantasy by day, a few pages of another book after ten (#147).
+        val books = listOf(book(1, Genre.FANTASY), book(2, Genre.POETRY))
+        val rs = listOf(read(1, pages = 90, hour = 14, book = 1), read(1, pages = 5, hour = 22, book = 2))
+        val morning = today.atTime(8, 0).toInstant(zone).toEpochMilli()
+        assertEquals(Genre.POETRY, Dreams.of(rs, books, morning, zone))
+        assertEquals(Genre.POETRY, Dreams.of(rs.reversed(), books, morning, zone))
+    }
+
+    @Test
     fun readingPastMidnightIsDreamtOf() {
         val books = listOf(book(1, Genre.FANTASY), book(2, Genre.POETRY))
         // Fantasy from one to half past one at night, a little poetry the evening before.

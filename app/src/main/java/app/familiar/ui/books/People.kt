@@ -30,6 +30,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.draw.alpha
+import app.familiar.domain.Cast
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AddLink
@@ -151,17 +154,27 @@ private fun partLabel(role: String): String = Role.of(role)?.let { stringResourc
 
 /**
  * The people of a book (#146): a card for each, with a picture and their part in the story, and a map of who is who to
- * whom, so a long cast doesn't have to live in the notes.
+ * whom, so a long cast doesn't have to live in the notes. With [cycle], only the people of the whole cycle [book] is a
+ * volume of (#159). [onWriting] says when someone is being written down, or no longer.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PeopleTab(book: Book, data: FamiliarData) {
-    val people = data.characters.filter { it.bookId == book.id }
-    val bonds = data.bonds.filter { b -> b.bookId == book.id && people.any { it.id == b.fromId } && people.any { it.id == b.toId } }
+fun PeopleTab(book: Book, data: FamiliarData, cycle: Boolean = false, onWriting: (Boolean) -> Unit = {}) {
+    val cast = remember(book, data.books, data.characters, data.bonds, cycle) {
+        if (cycle) Cast.ofCycle(book, data.books, data.characters, data.bonds) else Cast.of(book, data.books, data.characters, data.bonds)
+    }
+    val people = cast.people
+    val bonds = cast.bonds
+    // Someone from the volume before, not here yet, to be carried over (#163).
+    val before = remember(book, data.books, data.characters, data.bonds, cycle) { if (cycle) null else Cast.previous(book, data.books, data.characters, data.bonds) }
+    var carrying by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf<Person?>(null) }
     var adding by remember { mutableStateOf(false) }
     var bonding by remember { mutableStateOf<Bond?>(null) }
     var linkFrom by remember { mutableStateOf<Long?>(null) }
+    val writing = adding || open != null || bonding != null || linkFrom != null || carrying
+    val tell by androidx.compose.runtime.rememberUpdatedState(onWriting)
+    androidx.compose.runtime.LaunchedEffect(writing) { tell(writing) }
 
     Spacer(Modifier.height(18.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -172,7 +185,24 @@ fun PeopleTab(book: Book, data: FamiliarData) {
     }
     Spacer(Modifier.height(12.dp))
 
-    if (people.isEmpty()) EmptyCast { adding = true }
+    if (people.isEmpty()) EmptyCast(cycle) { adding = true }
+    if (before != null) {
+        val (from, who) = before
+        // Their faces, looking in from the volume before.
+        Row(
+            Modifier.fillMaxWidth().padding(top = if (people.isEmpty()) 12.dp else 0.dp, bottom = 14.dp).clip(RoundedCornerShape(16.dp)).background(U.c.goldSoft)
+                .clickable { carrying = true }.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy((-12).dp)) { who.take(3).forEach { Portrait(it, colorOf(it, who), 36.dp, ring = 2.dp) } }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.cast_carry), style = UType.Strong.copy(fontSize = 14.sp))
+                Text(stringResource(R.string.cast_carry_from, from.title, who.size), style = UType.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = U.c.gold, modifier = Modifier.size(20.dp))
+        }
+    }
     if (people.size >= 2) {
         // A big cast can't be read as one web: then one person at a time, with those bound to them round about.
         if (people.size > 12 || bonds.size > 16) EgoMap(people, bonds, { open = it }, { bonding = it })
@@ -202,9 +232,11 @@ fun PeopleTab(book: Book, data: FamiliarData) {
     val own = remember(data.characters) {
         data.characters.map { it.role }.filter(::custom).groupingBy { it.trim() }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
     }
-    if (adding) PersonSheet(book, null, people, bonds, { adding = false }, onLink = {}, onBond = {}, own = own)
+    val volumes = remember(book, data.books) { data.books.count { Cast.sameCycle(it, book) } }
+    if (carrying && before != null) CarryCast(book, before.first, before.second, data) { carrying = false }
+    if (adding) PersonSheet(book, null, people, bonds, { adding = false }, onLink = {}, onBond = {}, own = own, everyone = data.characters, volumes = volumes, cycle = cycle)
     open?.let { p ->
-        PersonSheet(book, p, people, bonds, { open = null }, onLink = { open = null; linkFrom = p.id }, onBond = { open = null; bonding = it }, own = own)
+        PersonSheet(book, p, people, bonds, { open = null }, onLink = { open = null; linkFrom = p.id }, onBond = { open = null; bonding = it }, own = own, everyone = data.characters, volumes = volumes, cycle = cycle)
     }
     linkFrom?.let { from -> BondSheet(book, people, null, from) { linkFrom = null } }
     bonding?.let { b -> BondSheet(book, people, b, b.fromId) { bonding = null } }
@@ -226,7 +258,7 @@ private fun Pill(text: String, icon: ImageVector, color: Color, onClick: () -> U
 
 /** No one yet: three empty frames waiting on the wall, and a way to hang the first. */
 @Composable
-private fun EmptyCast(onAdd: () -> Unit) {
+private fun EmptyCast(cycle: Boolean, onAdd: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
             .background(Brush.verticalGradient(listOf(U.c.surface2, U.c.surface)))
@@ -242,7 +274,7 @@ private fun EmptyCast(onAdd: () -> Unit) {
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text(stringResource(R.string.people_empty), style = UType.Muted.copy(textAlign = TextAlign.Center))
+        Text(stringResource(if (cycle) R.string.people_empty_cycle else R.string.people_empty), style = UType.Muted.copy(textAlign = TextAlign.Center))
         Spacer(Modifier.height(14.dp))
         PrimaryButton(stringResource(R.string.person_add), onAdd, Modifier.fillMaxWidth(), icon = Icons.Rounded.PersonAdd)
     }
@@ -655,7 +687,12 @@ private fun GlyphChip(text: String, icon: ImageVector, color: Color, on: Boolean
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun PersonSheet(book: Book, person: Person?, people: List<Person>, bonds: List<Bond>, onDismiss: () -> Unit, onLink: () -> Unit, onBond: (Bond) -> Unit, own: List<String> = emptyList()) {
+private fun PersonSheet(book: Book, person: Person?, people: List<Person>, bonds: List<Bond>, onDismiss: () -> Unit, onLink: () -> Unit, onBond: (Bond) -> Unit, own: List<String> = emptyList(),
+    /** Everyone in every book: a part of one's own is renamed and deleted for all of them (#164). */
+    everyone: List<Person> = emptyList(),
+    /** How many volumes the book's cycle has, 0 without one; and whether the sheet is open from the cycle itself. */
+    volumes: Int = 0, cycle: Boolean = false,
+) {
     val context = LocalContext.current
     val container = context.container
     val scope = rememberCoroutineScope()
@@ -664,6 +701,12 @@ private fun PersonSheet(book: Book, person: Person?, people: List<Person>, bonds
     var picture by remember { mutableStateOf(person?.picture.orEmpty()) }
     var role by remember { mutableStateOf(person?.role.orEmpty()) }
     var asking by remember { mutableStateOf(false) }
+    var shared by remember { mutableStateOf(person?.shared ?: cycle) }
+    // The part being renamed, and the one being taken away.
+    var renaming by remember { mutableStateOf<String?>(null) }
+    var dropping by remember { mutableStateOf(false) }
+    // Everyone with this part, in every book.
+    fun holders(r: String) = everyone.filter { custom(it.role) && it.role.trim().equals(r.trim(), true) }
     // A part of one's own being written: null while it isn't.
     var making by remember { mutableStateOf<String?>(null) }
     val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -674,13 +717,13 @@ private fun PersonSheet(book: Book, person: Person?, people: List<Person>, bonds
     val color = partColor(role) ?: if (person != null) colorOf(person, people) else Color(inks[people.size % inks.size])
     fun save() {
         if (name.isBlank()) return
-        val p = (person ?: Person(bookId = book.id, name = "", at = System.currentTimeMillis())).copy(name = name.trim(), about = about.trim(), picture = picture, role = role)
+        val p = (person ?: Person(bookId = book.id, name = "", at = System.currentTimeMillis())).copy(name = name.trim(), about = about.trim(), picture = picture, role = role, shared = shared)
         container.write { if (person == null) dao().insertCharacter(p) else dao().updateCharacter(p) }
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = U.c.bg) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 20.dp)) {
-            Text(book.title, style = UType.Small.copy(color = U.c.muted), maxLines = 1, modifier = Modifier.align(Alignment.CenterHorizontally))
+            Text(if (cycle) book.series.trim() else book.title, style = UType.Small.copy(color = U.c.muted), maxLines = 1, modifier = Modifier.align(Alignment.CenterHorizontally))
             Spacer(Modifier.height(12.dp))
             // The picture, large: a tap puts one in or changes it.
             Box(Modifier.align(Alignment.CenterHorizontally).clickable { choose() }) {
@@ -700,7 +743,7 @@ private fun PersonSheet(book: Book, person: Person?, people: List<Person>, bonds
                 Role.entries.forEach { r -> GlyphChip(stringResource(r.label), r.icon, r.color, role == r.name) { role = if (role == r.name) "" else r.name } }
                 // Parts the reader made up, for this person or any other in any book; one nobody holds any more is gone.
                 (own + listOf(role)).filter(::custom).distinctBy { it.trim().lowercase() }.forEach { r ->
-                    GlyphChip(r.trim(), partIcon(r), partColor(r)!!, role == r) { role = if (role == r) "" else r }
+                    GlyphChip(r.trim(), partIcon(r), partColor(r)!!, role == r) { role = if (role == r) "" else r; making = null; renaming = null }
                 }
                 if (making == null) Row(
                     Modifier.clip(RoundedCornerShape(12.dp)).border(1.dp, U.c.accent.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
@@ -710,6 +753,28 @@ private fun PersonSheet(book: Book, person: Person?, people: List<Person>, bonds
                     Icon(Icons.Rounded.Add, null, tint = U.c.accent, modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(stringResource(R.string.role_own), style = UType.Button.copy(color = U.c.accent, fontSize = 13.sp))
+                }
+            }
+            // The chosen part, when it's the reader's own, can be put in other words or taken away, everywhere at once (#164).
+            if (custom(role) && making == null) Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                val words = renaming
+                if (words == null) {
+                    TextButton(onClick = { renaming = role.trim() }) { Text(stringResource(R.string.role_rename), color = U.c.accent, style = UType.Button.copy(fontSize = 13.sp)) }
+                    TextButton(onClick = { dropping = true }) { Text(stringResource(R.string.role_delete), color = U.c.danger, style = UType.Button.copy(fontSize = 13.sp)) }
+                } else {
+                    UTextField(words, { renaming = it.replace("\n", "").take(30) }, Modifier.weight(1f), placeholder = stringResource(R.string.role_own_hint))
+                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        Modifier.size(48.dp).clip(CircleShape).background(if (words.isBlank()) U.c.surface2 else U.c.accent).clickable(enabled = words.isNotBlank()) {
+                            // Words of a part already there join it to that one.
+                            val to = Role.entries.firstOrNull { context.getString(it.label).equals(words.trim(), true) }?.name
+                                ?: own.firstOrNull { it.trim().equals(words.trim(), true) && !it.trim().equals(role.trim(), true) } ?: words.trim()
+                            val all = holders(role)
+                            if (all.isNotEmpty()) container.write { dao().updateCharacters(all.map { it.copy(role = to) }) }
+                            role = to; renaming = null
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Icons.Rounded.Check, stringResource(R.string.save), tint = if (words.isBlank()) U.c.muted else U.c.onAccent) }
                 }
             }
             making?.let { words ->
@@ -728,6 +793,19 @@ private fun PersonSheet(book: Book, person: Person?, people: List<Person>, bonds
                         contentAlignment = Alignment.Center,
                     ) { Icon(Icons.Rounded.Check, stringResource(R.string.role_own_done), tint = if (words.isBlank()) U.c.muted else U.c.onAccent) }
                 }
+            }
+
+            // In every volume of the cycle, or in this book alone (#159).
+            if (volumes >= 2 || shared) Row(
+                Modifier.fillMaxWidth().padding(top = 16.dp).clip(RoundedCornerShape(14.dp)).background(U.c.surface).border(1.dp, if (shared) U.c.gold else U.c.line, RoundedCornerShape(14.dp))
+                    .clickable { shared = !shared }.padding(start = 14.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.person_shared), style = UType.Strong.copy(fontSize = 14.sp))
+                    Text(stringResource(if (shared) R.string.person_shared_on else R.string.person_shared_off, book.series.trim()), style = UType.Muted)
+                }
+                androidx.compose.material3.Switch(shared, { shared = it }, colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = U.c.gold))
             }
 
             Heading(stringResource(R.string.person_about_title))
@@ -770,6 +848,17 @@ private fun PersonSheet(book: Book, person: Person?, people: List<Person>, bonds
             }
         }
     }
+    if (dropping) {
+        val all = holders(role)
+        app.familiar.ui.components.ConfirmDialog(
+            title = stringResource(R.string.role_delete),
+            text = stringResource(R.string.role_delete_q, role.trim()),
+            confirm = stringResource(R.string.delete),
+            danger = true,
+            onConfirm = { if (all.isNotEmpty()) container.write { dao().updateCharacters(all.map { it.copy(role = "") }) }; role = ""; dropping = false },
+            onDismiss = { dropping = false },
+        )
+    }
     if (asking && person != null) app.familiar.ui.components.ConfirmDialog(
         title = stringResource(R.string.person_delete),
         text = stringResource(R.string.person_delete_q, person.name),
@@ -778,6 +867,41 @@ private fun PersonSheet(book: Book, person: Person?, people: List<Person>, bonds
         onConfirm = { container.write { dao().deleteCharacter(person) }; asking = false; onDismiss() },
         onDismiss = { asking = false },
     )
+}
+
+/** People of the volume [from], to be written into [book] too, with the bonds between them (#163): all of them, or those tapped. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun CarryCast(book: Book, from: Book, people: List<Person>, data: FamiliarData, onDismiss: () -> Unit) {
+    val container = LocalContext.current.container
+    var off by remember { mutableStateOf(emptySet<Long>()) }
+    val going = people.filter { it.id !in off }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = U.c.bg) {
+        Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 20.dp)) {
+            Text(stringResource(R.string.cast_carry), style = UType.Title)
+            Text(stringResource(R.string.cast_carry_text, from.title), style = UType.Sub, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
+            FlowRow(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                people.forEach { p ->
+                    val on = p.id !in off
+                    val c = colorOf(p, people)
+                    Column(
+                        Modifier.width(78.dp).clip(RoundedCornerShape(12.dp)).background(if (on) c.copy(alpha = 0.18f) else Color.Transparent)
+                            .toggleable(on, role = androidx.compose.ui.semantics.Role.Checkbox) { off = if (on) off + p.id else off - p.id }.padding(vertical = 8.dp, horizontal = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Portrait(p, if (on) c else U.c.faint, 54.dp, Modifier.alpha(if (on) 1f else 0.45f), ring = if (on) 3.dp else 1.5.dp)
+                        Text(p.name, style = UType.Small.copy(color = if (on) U.c.ink else U.c.muted, textAlign = TextAlign.Center), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            PrimaryButton(stringResource(R.string.cast_carry_do, going.size), {
+                val at = System.currentTimeMillis()
+                container.write { dao().copyCast(going, data.bonds.filter { it.bookId == from.id }, book.id, at) }
+                onDismiss()
+            }, Modifier.fillMaxWidth(), enabled = going.isNotEmpty())
+        }
+    }
 }
 
 /** A row of faces to pick one from; [except] can't be picked. */

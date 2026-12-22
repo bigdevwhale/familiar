@@ -565,7 +565,7 @@
     <string name="f_minutes">Длительность</string>
     <string name="f_minute_now">Сейчас на</string>
     <string name="audio_playing">Каждая прослушанная минута засчитывается сама.</string>
-    <string name="audio_finish">Остановить пластинку</string>
+    <string name="audio_finish">Снять пластинку</string>
     <string name="part_minutes">Минуты</string>
     <string name="count_here">Листаю здесь</string>
     <string name="count_end">Укажу в конце</string>
@@ -1671,7 +1671,7 @@
     <string name="studio_angle">Поворот</string>
     <string name="studio_add">Добавить фигурку</string>
     <string name="studio_mine">Мои картинки</string>
-    <string name="studio_drag">Перетащи фигурку в любое место на этом ряду.</string>
+    <string name="studio_drag">Перетащи фигурку в любое место, можно и на другой ряд.</string>
     <string name="studio_between">Удерживай фигурку на обычной полке, чтобы переставить её между книгами.</string>
     <string name="studio_hint">Для своих фигурок подойдёт PNG с прозрачным фоном.</string>
     <string name="studio_row">Ряд %1$d из %2$d</string>
@@ -1745,7 +1745,7 @@
     <string name="studio_size">Размер</string>
     <string name="studio_zoom_hint">Крупнее или мельче всё сразу: полки, книги и фигурки.</string>
     <string name="studio_scale_hint">Только книги, полки остаются прежними.</string>
-    <string name="studio_drag_hint">Тяни фигурку, чтобы передвинуть, нажми — чтобы настроить</string>
+    <string name="studio_drag_hint">Тяни фигурку, чтобы передвинуть, нажми – чтобы настроить</string>
     <string name="studio_photo_tile">Своя</string>
     <string name="studio_drag_hint_close">Скрыть подсказку</string>
     <string name="studio_rows_pick">Перейти к ряду</string>
@@ -1790,4 +1790,18 @@
     <string name="studio_tab_shared_hint">Дерево, отделка и фон ниже — одни для всех вкладок с общим видом.</string>
     <string name="studio_tab_own_hint">Дерево, отделка и фон ниже — только для «%1$s». Размер, ряды и фигурки остаются общими.</string>
     <string name="lottery_chip">Фамильяр выберет</string>
+    <string name="lib_author_hint">Имя или фамилия</string>
+    <string name="lib_authors_all">Все авторы · %1$d</string>
+    <string name="lib_authors_more">И ещё %1$d – начни вводить имя</string>
+    <string name="cast_carry">Перенести персонажей</string>
+    <string name="cast_carry_from">Из книги «%1$s»: %2$d</string>
+    <string name="cast_carry_text">Они уже записаны в книге «%1$s». Карточки и связи между ними появятся и здесь, а в той книге ничего не изменится. Лишних можно снять касанием.</string>
+    <string name="cast_carry_do">Перенести: %1$d</string>
+    <string name="people_empty_cycle">Запиши сюда тех, кто переходит из книги в книгу: они сразу появятся во всех томах цикла.</string>
+    <string name="role_rename">Переименовать роль</string>
+    <string name="role_delete">Удалить роль</string>
+    <string name="role_delete_q">Роль «%1$s» исчезнет у всех персонажей, у кого она есть. Сами персонажи останутся.</string>
+    <string name="person_shared">Во всех книгах цикла</string>
+    <string name="person_shared_on">Виден в каждом томе цикла «%1$s»</string>
+    <string name="person_shared_off">Пока только в этой книге</string>
 </resources>

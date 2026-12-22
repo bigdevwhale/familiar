@@ -72,7 +72,10 @@ object Dreams {
     /** The dream waits until evening, so a night owl who reads past midnight and sleeps late still sees it. */
     const val UNTIL = 18
 
-    /** The genre dreamt of today (6 to 18 o'clock), or null when there is nothing to dream. */
+    /**
+     * The genre dreamt of today (6 to 18 o'clock), or null when there is nothing to dream. It's the last thing read
+     * before sleep (#147), not what the day had most of; of sittings that ended together, the longer.
+     */
     fun of(readings: List<Reading>, books: List<Book>, now: Long, zone: ZoneId): Genre? {
         val t = Instant.ofEpochMilli(now).atZone(zone)
         if (t.hour !in WAKE until UNTIL) return null
@@ -82,8 +85,8 @@ object Dreams {
         val to = today.atTime(WAKE, 0).atZone(zone).toInstant().toEpochMilli()
         val byId = books.associateBy { it.id }
         return readings.filter { it.counts && it.end in from until to }
-            .groupBy { Genre.of(byId[it.bookId]?.genre ?: "") }
-            .maxByOrNull { (_, l) -> l.sumOf { it.amount } }?.key
+            .maxWithOrNull(compareBy({ it.end }, { it.amount }))
+            ?.let { Genre.of(byId[it.bookId]?.genre ?: "") }
     }
 }
 

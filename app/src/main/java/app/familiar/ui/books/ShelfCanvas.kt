@@ -4,13 +4,19 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -22,17 +28,14 @@ import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import androidx.compose.ui.zIndex
 import app.familiar.data.Settings
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.familiar.R
 import app.familiar.data.Covers
@@ -195,13 +198,8 @@ internal fun floatingByRow(rows: List<List<Spines.Group>>, decor: List<Decor.Pla
     }
 }
 
-internal fun Decor.Placed.moved(dx: Float, dy: Float, room: IntSize) = copy(
-    x = if (room.width <= 0) x else (x + dx * 1000 / room.width).roundToInt().coerceIn(0, 1000),
-    y = if (room.height <= 0) y else (y - dy * 1000 / room.height).roundToInt().coerceIn(0, 1000),
-)
-
 // Measure the rotated rectangle before positioning it, keeping even the corners inside the row.
-private fun Modifier.transformed(o: Decor.Placed) = layout { measurable, bounds ->
+internal fun Modifier.transformed(o: Decor.Placed) = layout { measurable, bounds ->
     val p = measurable.measure(Constraints())
     val a = Math.toRadians(o.angle.toDouble())
     val w = abs(cos(a)) * p.width + abs(sin(a)) * p.height
@@ -218,52 +216,41 @@ private fun Modifier.transformed(o: Decor.Placed) = layout { measurable, bounds 
     }
 }
 
+/**
+ * The figurines standing free on a row. With [LocalShelfDrag] around, one can be carried anywhere along the shelf, to
+ * another row too (#158).
+ */
 @Composable
-internal fun ShelfOverlay(
-    floating: List<Decor.Placed>, modifier: Modifier, space: ShelfSpace,
-    onThing: ((Decor.Placed) -> Unit)?, onMove: ((Decor.Placed) -> Unit)?, holdToMove: Boolean = false,
-) {
-    var area by remember { mutableStateOf(IntSize.Zero) }
-    val positions by rememberUpdatedState(floating)
-    val layout by rememberUpdatedState(space)
-    val move by rememberUpdatedState(onMove)
+internal fun ShelfOverlay(floating: List<Decor.Placed>, modifier: Modifier, onThing: ((Decor.Placed) -> Unit)?, holdToMove: Boolean = false) {
     val choose by rememberUpdatedState(onThing)
-    Box(modifier.onSizeChanged { area = it }) {
+    val drag = LocalShelfDrag.current
+    val haptic = LocalHapticFeedback.current
+    Box(modifier) {
         floating.forEach { o -> key(o.id) {
-            var size by remember { mutableStateOf(IntSize.Zero) }
-            val room = IntSize((area.width - size.width).coerceAtLeast(0), (area.height - size.height).coerceAtLeast(0))
-            var display by remember(o) { mutableStateOf(o) }
-            var dragging by remember(o) { mutableStateOf(false) }
-            val gesture = if (onMove == null) Modifier else Modifier.pointerInput(o, room, holdToMove) {
-                var delta = Offset.Zero
-                val start = { _: Offset -> delta = Offset.Zero; dragging = true }
-                val end = {
-                    dragging = false
-                    // Follow the finger during the gesture, resolve collisions only on release.
-                    display = layout.place(display, positions) ?: o
-                    if (display != o) move?.invoke(display)
-                }
-                val cancel = { display = o; dragging = false }
-                val drag = { change: PointerInputChange, amount: Offset ->
-                    change.consume()
-                    delta += amount
-                    display = o.moved(delta.x, delta.y, room)
+            var rect by remember { mutableStateOf(Rect.Zero) }
+            val shown by rememberUpdatedState(o)
+            val gesture = if (drag == null) Modifier else Modifier.pointerInput(drag, holdToMove) {
+                // Once lifted the finger is the shelf's (see Carrying): nothing more to follow here.
+                val lift = { at: Offset ->
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    drag.pick(shown, rect, rect.topLeft + at)
                 }
                 // Where the rows scroll, a swipe that starts on an object must still scroll: it moves after a hold.
-                if (holdToMove) detectDragGesturesAfterLongPress(start, end, cancel, drag)
-                else detectDragGestures(start, end, cancel, drag)
+                if (holdToMove) detectDragGesturesAfterLongPress(onDragStart = lift) { c, _ -> c.consume() }
+                else detectDragGestures(onDragStart = lift) { c, _ -> c.consume() }
             }
             // Placed from this layout's own measurements: a card captures the very first frame, before
             // onSizeChanged has reported any size, and would otherwise show every object at the left edge.
-            Box(Modifier.zIndex(if (dragging) 1f else 0f).layout { measurable, constraints ->
+            Box(Modifier.layout { measurable, constraints ->
                 val p = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-                val pos = display
                 val w = (constraints.maxWidth - p.width).coerceAtLeast(0)
                 val h = (constraints.maxHeight - p.height).coerceAtLeast(0)
                 layout(p.width, p.height) {
-                    p.place((pos.x * w / 1000f).roundToInt(), ((1000 - pos.y) * h / 1000f).roundToInt())
+                    p.place((o.x * w / 1000f).roundToInt(), ((1000 - o.y) * h / 1000f).roundToInt())
                 }
-            }.onSizeChanged { size = it }.then(gesture)
+            }.onGloballyPositioned { rect = Rect(it.positionInRoot(), it.size.toSize()) }
+                .graphicsLayer { alpha = if (drag?.thing?.id == o.id) 0.25f else 1f }
+                .then(gesture)
                 .clickable(onClickLabel = stringResource(R.string.studio_edit)) { choose?.invoke(o) }
                 .transformed(o)) { Ornament(o.key) }
         } }

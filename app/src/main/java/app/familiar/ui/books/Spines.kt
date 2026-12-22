@@ -352,7 +352,8 @@ fun Plank(
     look: PlankLook = PlankLook(),
     onThing: ((Decor.Placed) -> Unit)? = null,
     floating: List<Decor.Placed> = emptyList(),
-    onMove: ((Decor.Placed) -> Unit)? = null,
+    /** Room is kept above the books for figurines to be put there, even where there are none yet. */
+    tall: Boolean = false,
     holdToMove: Boolean = false,
     /** Pixels the wall runs past each side of the plank, out to the screen's edges on the shelf itself. */
     bleed: Int = 0,
@@ -371,7 +372,7 @@ fun Plank(
         val sideways = rememberScrollState()
         Box(if (wide) Modifier.fillMaxWidth().horizontalScroll(sideways) else Modifier.fillMaxWidth()) {
         Column(if (wide) Modifier.width(span.dp) else Modifier.fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth().heightIn(min = if (floating.isEmpty() && look.wall.isBlank() && onMove == null) 0.dp else 164.dp),
+            Box(Modifier.fillMaxWidth().shelfRoom(groups.first().key).heightIn(min = if (floating.isEmpty() && look.wall.isBlank() && !tall) 0.dp else 164.dp),
                 contentAlignment = Alignment.BottomStart) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp).padding(start = inset.dp), verticalAlignment = Alignment.Bottom) {
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spines.GROUP_GAP.dp), verticalAlignment = Alignment.Bottom) {
@@ -390,7 +391,7 @@ fun Plank(
                         }
                     }
                 }
-                if (space != null) ShelfOverlay(floating, Modifier.matchParentSize(), space, onThing, onMove, holdToMove)
+                if (space != null) ShelfOverlay(floating, Modifier.matchParentSize(), onThing, holdToMove)
             }
             // A cycle's name plate on the wood itself, not under the board (where a garland would push it lower).
             Box(Modifier.fillMaxWidth()) {

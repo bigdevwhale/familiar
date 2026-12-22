@@ -135,8 +135,9 @@ fun ShelfTab(data: FamiliarData, go: Go) {
     var stars by rememberSaveable { mutableIntStateOf(0) }
     // The cycle filtered by, its volumes then in order; empty for any.
     var cycle by rememberSaveable { mutableStateOf("") }
-    val browse = Browse.sorted(data.settings.shelfSort).copy(query = query, genres = genreKeys.split('\n').filter { it.isNotEmpty() }.toSet(), format = format, stars = stars, series = cycle)
-    fun reset() { query = ""; genreKeys = ""; format = Format.ANY; stars = 0; cycle = "" }
+    var author by rememberSaveable { mutableStateOf("") }
+    val browse = Browse.sorted(data.settings.shelfSort).copy(query = query, genres = genreKeys.split('\n').filter { it.isNotEmpty() }.toSet(), format = format, stars = stars, series = cycle, author = author)
+    fun reset() { query = ""; genreKeys = ""; format = Format.ANY; stars = 0; cycle = ""; author = "" }
 
     // A shelf just made may not be in settings for a moment yet; it's still the one to show.
     val own = view.removePrefix(OWN).takeIf { view.startsWith(OWN) }
@@ -166,7 +167,16 @@ fun ShelfTab(data: FamiliarData, go: Go) {
     var studio by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<Long?>(null) }
     var showRows by rememberSaveable { mutableStateOf(false) }
-    fun openStudio(id: Long? = null, rows: Boolean = false) { selected = id; showRows = rows; studio = true }
+    var studioRow by rememberSaveable { mutableIntStateOf(0) }
+    val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    // The studio opens on the row being looked at, so a new figurine goes there and not always to the first (#158).
+    fun openStudio(id: Long? = null, rows: Boolean = false) {
+        val info = grid.layoutInfo
+        val seen = info.visibleItemsInfo.filter { (it.key as? String)?.startsWith("plank:") == true }
+        val row = seen.firstOrNull { it.offset.y >= info.viewportStartOffset } ?: seen.lastOrNull()
+        studioRow = (row?.key as? String)?.removePrefix("plank:")?.toIntOrNull() ?: 0
+        selected = id; showRows = rows; studio = true
+    }
     val decor = remember(data.settings.shelfDecor) { Decor.parse(data.settings.shelfDecor) }
     val planks = remember(list, room, spineMode, studio, cycle, decor, data.settings.shelfScale, data.settings.shelfEven, data.settings.shelfBreaks, data.settings.shelfWide, view, cycles) {
         // On the cycles' tab the studio shows the cycles' books, each cycle together: only to dress them.
@@ -189,9 +199,9 @@ fun ShelfTab(data: FamiliarData, go: Go) {
         floatingByRow(planks, decor, room + 12, data.settings)
     }
     val container = androidx.compose.ui.platform.LocalContext.current.container
-    val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     val drag = remember { ShelfDrag() }
-    drag.movable = view != CYCLES
+    // One cycle picked stands in volume order, whatever is dragged.
+    drag.movable = view != CYCLES && cycle.isBlank()
     drag.onHold = { holding = it.id }
     drag.onThingHold = { openStudio(it.id) }
     // A thing put down by a book stands after it, or after the one before it.
@@ -203,46 +213,29 @@ fun ShelfTab(data: FamiliarData, go: Go) {
             container.settings.update { s -> s.copy(shelfDecor = Decor.encode(Decor.parse(s.shelfDecor).map { if (it.id == o.id) it.copy(after = anchor) else it })) }
         }
     }
+    // A free figurine goes wherever it's put, on any row (#158).
+    val context = androidx.compose.ui.platform.LocalContext.current
+    drag.onFreeDrop = { o, key, left, base ->
+        val put = ShelfMove.putThing(planks, floating, data.settings, room + 12, o, key, left, base)
+        if (put == null) android.widget.Toast.makeText(context, R.string.studio_full, android.widget.Toast.LENGTH_SHORT).show()
+        else container.scope.launch { container.settings.update { s -> s.copy(shelfDecor = Decor.put(s.shelfDecor, put, put.key)) } }
+    }
+    drag.beside = { b, by, after -> ShelfMove.beside(planks, b, by, after) }
     drag.onDrop = { b, by, after ->
-        // The books in the order they stand, the carried one moved; a pile it's put by takes it in, and one
-        // carried out of a pile stands up.
-        val shown = planks.flatten().flatMap { it.books }
-        val order = shown.filter { it.id != b.id }.toMutableList()
-        val at = order.indexOfFirst { it.id == by.id }
-        if (at >= 0) {
-            order.add(if (after) at + 1 else at, b)
-            val pose = when {
-                by.pile.isNotEmpty() -> by.pose
-                by.poseOf == app.familiar.data.Pose.LIE -> app.familiar.data.Pose.LIE.name
-                b.poseOf == app.familiar.data.Pose.LIE -> ""
-                else -> b.pose
-            }
-            // Every book keeps its place among the others; those shown here take theirs in the new order.
-            val ids = order.map { it.id }.toSet()
-            val next = order.iterator()
-            val all = data.books.sortedWith(Browse.manual).map { x -> if (x.id in ids) next.next() else x }
+        ShelfMove.of(planks, b, by, after)?.let { move ->
+            val places = move.places(data.books)
+            val was = data.books.associateBy { it.id }
+            val manual = browse.sort == Sort.MANUAL
             container.write {
-                all.forEachIndexed { i, x ->
-                    val y = (if (x.id == b.id) x.copy(pose = pose) else x).copy(place = i + 1)
-                    if (y != x) dao().updateBook(y)
-                }
+                // All at once: one by one, the shelf was drawn in every half-made order on the way (#160).
+                dao().updateBooks(places.filter { it != was[it.id] })
+                container.settings.update { s -> move.keepRows(s).let { if (manual) it else it.copy(shelfSort = Sort.MANUAL.name) } }
             }
-            if (browse.sort != Sort.MANUAL) container.scope.launch { container.settings.update { it.copy(shelfSort = Sort.MANUAL.name) } }
         }
     }
     // Carried near the top or bottom, the shelf scrolls, faster the nearer.
     val gridSpan = remember { floatArrayOf(0f, 0f) }
-    val carrying = drag.active
-    androidx.compose.runtime.LaunchedEffect(carrying) {
-        while (drag.active) {
-            androidx.compose.runtime.withFrameNanos { }
-            val y = drag.pointer.y - gridSpan[0]
-            val h = gridSpan[1]
-            val e = h * 0.12f
-            val v = when { y < e -> -(e - y) / e * 22f; y > h - e -> (y - (h - e)) / e * 22f; else -> 0f }
-            if (v != 0f) grid.scrollBy(v)
-        }
-    }
+    CarryScroll(drag, { gridSpan[0] to gridSpan[1] }) { grid.scrollBy(it) }
     var adding by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<String?>(null) }
     var removing by remember { mutableStateOf<String?>(null) }
@@ -387,6 +380,7 @@ fun ShelfTab(data: FamiliarData, go: Go) {
                                 val g = Genre.entries.firstOrNull { Browse.genreKey(it) == k }
                                 Chip("✕ " + (o?.name ?: g?.let { genreName(it) } ?: k), true, { genreKeys = (browse.genres - k).joinToString("\n") }, o?.let { Color(it.argb) } ?: g?.let { genreColor(it) } ?: U.c.accent)
                             }
+                            if (author.isNotBlank()) Chip("✕ " + author.take(28), true, { author = "" }, U.c.gold)
                             if (cycle.isNotBlank()) Chip("✕ " + cycle.take(28), true, { cycle = "" }, U.c.gold)
                             if (browse.filters > 1 || browse.filters > 0 && query.isNotBlank()) TextButton(onClick = { reset() }) { Text(stringResource(R.string.lib_reset), color = U.c.accent, style = UType.Button) }
                             Text(
@@ -425,7 +419,9 @@ fun ShelfTab(data: FamiliarData, go: Go) {
                         TextButton(onClick = { openStudio() }) { Text(stringResource(R.string.shelf_decorate), color = U.c.accent) }
                     }
                 }
-                itemsIndexed(planks, key = { _, row -> "plank:" + row.first().key }, span = { _, _ -> GridItemSpan(3) }) { i, row ->
+                // By number, not by the first book: the list keeps the item it shows first in place by its key, and carrying
+                // that book off to another row took the whole shelf along (#160).
+                itemsIndexed(planks, key = { i, _ -> "plank:$i" }, span = { _, _ -> GridItemSpan(3) }) { i, row ->
                     // The wall runs out to the screen's edges, past the list's side padding, with no white strips.
                     val bleed = with(androidx.compose.ui.platform.LocalDensity.current) { 18.dp.roundToPx() }
                     Column {
@@ -438,15 +434,6 @@ fun ShelfTab(data: FamiliarData, go: Go) {
                                 row, { go.book(it.id) }, { holding = it.id },
                                 look = looks[i], onThing = { openStudio(it.id) },
                                 floating = objects,
-                                onMove = if (objects.isEmpty()) null else { moved ->
-                                    container.scope.launch {
-                                        container.settings.update { s ->
-                                            val old = Decor.parse(s.shelfDecor).firstOrNull { it.id == moved.id && it.free }
-                                            if (old == null) s else s.copy(shelfDecor = Decor.put(s.shelfDecor,
-                                                old.copy(x = moved.x, y = moved.y), old.key))
-                                        }
-                                    }
-                                },
                                 holdToMove = true,
                                 bleed = bleed,
                             )
@@ -542,12 +529,12 @@ fun ShelfTab(data: FamiliarData, go: Go) {
         view == Shelf.WANT.name -> stringResource(R.string.shelf_want_tab)
         else -> runCatching { Shelf.valueOf(view) }.getOrNull()?.let { shelfName(it) } ?: view
     }
-    if (studio && planks.isNotEmpty()) ShelfStudio(tabSettings, planks, floating, looks, room + 12, data.owned, selected, { selected = it }, showRows, view, tabName) {
+    if (studio && planks.isNotEmpty()) ShelfStudio(tabSettings, planks, floating, looks, room + 12, data.owned, selected, { selected = it }, showRows, studioRow, view, tabName) {
         studio = false
     }
     if (filtering) FilterSheet(
         data, all, browse,
-        onChange = { b -> genreKeys = b.genres.joinToString("\n"); format = b.format; stars = b.stars; cycle = b.series },
+        onChange = { b -> genreKeys = b.genres.joinToString("\n"); format = b.format; stars = b.stars; cycle = b.series; author = b.author },
         onDismiss = { filtering = false },
     )
     if (adding) ShelfNameDialog(onDismiss = { adding = false }) { n ->
@@ -722,6 +709,35 @@ private fun BookRow(b: Book, withShelf: Boolean, picked: Boolean = false, onLong
     }
 }
 
+/** The authors on this shelf (#156), one at a time: the commonest at hand, the rest by name behind a search. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AuthorFilter(shown: List<Book>, browse: Browse, onChange: (Browse) -> Unit) {
+    val authors = remember(shown) { Browse.authorsOf(shown) }
+    if (authors.isEmpty() && browse.author.isBlank()) return
+    var whole by rememberSaveable { mutableStateOf(false) }
+    var part by rememberSaveable { mutableStateOf("") }
+    SectionTitle(stringResource(R.string.f_author))
+    val many = authors.size > AUTHORS_AT_HAND
+    if (whole && many) UTextField(part, { part = it.replace("\n", "").take(40) }, Modifier.padding(bottom = 8.dp), placeholder = stringResource(R.string.lib_author_hint))
+    val words = part.trim().lowercase()
+    val found = if (whole && many) authors.entries.filter { words in it.key.lowercase() }.sortedWith(compareBy(java.text.Collator.getInstance(java.util.Locale.getDefault())) { Browse.surname(it.key) })
+        else authors.entries.sortedByDescending { it.value }.take(AUTHORS_AT_HAND)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (browse.author.isNotBlank() && found.take(AUTHORS_FOUND).none { it.key.equals(browse.author, true) }) Chip(browse.author.take(32), true, { onChange(browse.copy(author = "")) }, U.c.gold)
+        found.take(AUTHORS_FOUND).forEach { (name, n) ->
+            val on = name.equals(browse.author, true)
+            Chip(name.take(32) + " · $n", on, { onChange(browse.copy(author = if (on) "" else name)) }, U.c.gold)
+        }
+        if (many && !whole) Chip(stringResource(R.string.lib_authors_all, authors.size), false, { whole = true }, U.c.accent)
+    }
+    if (whole && found.isEmpty()) Text(stringResource(R.string.lib_nothing), style = UType.Muted)
+    if (whole && found.size > AUTHORS_FOUND) Text(stringResource(R.string.lib_authors_more, found.size - AUTHORS_FOUND), style = UType.Muted, modifier = Modifier.padding(top = 6.dp))
+}
+
+private const val AUTHORS_AT_HAND = 8
+private const val AUTHORS_FOUND = 40
+
 /** Genres, paper or audio, and stars: what the shelf is narrowed to. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -775,6 +791,7 @@ private fun FilterSheet(data: FamiliarData, shown: List<Book>, browse: Browse, o
                     }
                 }
             }
+            AuthorFilter(shown, browse, onChange)
             SectionTitle(stringResource(R.string.lib_format))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
@@ -791,7 +808,7 @@ private fun FilterSheet(data: FamiliarData, shown: List<Book>, browse: Browse, o
         }
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { onChange(browse.copy(genres = emptySet(), format = Format.ANY, stars = 0, series = "")) }) { Text(stringResource(R.string.lib_reset), color = U.c.muted, style = UType.Button) }
+                TextButton(onClick = { onChange(browse.copy(genres = emptySet(), format = Format.ANY, stars = 0, series = "", author = "")) }) { Text(stringResource(R.string.lib_reset), color = U.c.muted, style = UType.Button) }
                 Spacer(Modifier.weight(1f))
                 PrimaryButton(stringResource(R.string.lib_show, books(shown.count { b -> browse.matches(b, names) })), {
                     ui.launch { sheet.hide() }.invokeOnCompletion { onDismiss() }

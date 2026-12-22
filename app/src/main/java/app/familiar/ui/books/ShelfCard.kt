@@ -292,7 +292,7 @@ private fun ShelfSnapshot(
                     val original = looks[i]
                     val look = if (showWalls) original else PlankLook(original.wood, original.trim,
                         texture = original.texture, alignment = original.alignment)
-                    Plank(row, {}, look = look, floating = things[row.first().key].orEmpty(), onMove = {})
+                    Plank(row, {}, look = look, floating = things[row.first().key].orEmpty(), tall = true)
                 }
             }
         }

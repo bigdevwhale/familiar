@@ -59,6 +59,10 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onPlaced
@@ -89,7 +93,7 @@ private enum class Upload { OBJECT, WALL, WOOD }
 @Composable
 internal fun ShelfStudio(
     settings: Settings, rows: List<List<Spines.Group>>, floating: Map<String, List<Decor.Placed>>,
-    looks: List<PlankLook>, width: Int, finds: Set<Trinket>, selected: Long?, select: (Long?) -> Unit, showRows: Boolean,
+    looks: List<PlankLook>, width: Int, finds: Set<Trinket>, selected: Long?, select: (Long?) -> Unit, showRows: Boolean, startRow: Int,
     /** The tab of the shelf the studio was opened on, and its name: a look of its own is that tab's. */
     shelfTab: String, tabName: String, close: () -> Unit,
 ) {
@@ -107,7 +111,7 @@ internal fun ShelfStudio(
     // The preview always shows the rows around the chosen one, which is framed and chosen with a tap; what a change
     // applies to is said where the change is made (StyleControls), not by one switch over everything.
     val allRows = true
-    var page by rememberSaveable { mutableIntStateOf(0) }
+    var page by rememberSaveable { mutableIntStateOf(startRow) }
     val placed = remember(settings.shelfDecor) { Decor.parse(settings.shelfDecor) }
     val current = floating.values.firstNotNullOfOrNull { items -> items.firstOrNull { it.id == selected } }
         ?: placed.firstOrNull { it.id == selected }
@@ -123,8 +127,7 @@ internal fun ShelfStudio(
     val end = if (allRows) minOf(first + capacity, rows.size) else first + 1
     val visible = rows.subList(first, end)
     fun target(i: Int) { page = i; select(null) }
-    val anchor = row.flatMap { it.books }.lastOrNull()?.id
-        ?: row.last().pieces.last().ornament?.after ?: 0L
+    val anchor = ShelfMove.anchor(row)
     fun choose(o: Decor.Placed?) {
         page = at
         tab = 0
@@ -137,7 +140,12 @@ internal fun ShelfStudio(
             val destination = if (adding) row else rows.firstOrNull { r ->
                 floating[r.first().key]?.any { it.id == o.id } == true
             } ?: row
-            ShelfSpace(destination, maxOf(width, Spines.span(destination)), settings.shelfAlignment(destination.first().key)).place(o, floating[destination.first().key].orEmpty(), adding)
+            ShelfSpace(destination, maxOf(width, Spines.span(destination)), settings.shelfAlignment(destination.first().key)).let { space ->
+                val others = floating[destination.first().key].orEmpty()
+                // A new one is made smaller when there's no room for it whole, rather than not put up at all.
+                space.place(o, others, adding) ?: if (!adding) null else (90 downTo 50 step 10)
+                    .firstNotNullOfOrNull { space.place(o.copy(scale = it), others, adding = true) }
+            }
         }
         if (fitted == null) {
             rejected++
@@ -158,6 +166,23 @@ internal fun ShelfStudio(
         update { s -> s.copy(shelfDecor = Decor.put(s.shelfDecor, saved, saved.key)) }
         choose(fitted.takeIf { it.key.isNotEmpty() })
     }
+    // Shown over the preview until the first figurine has been moved or the hint closed.
+    val dragHint = settings.shelfOptions["seen:drag"] == null && floating.values.any { it.isNotEmpty() }
+    fun dragSeen() { if (dragHint) app.scope.launch { app.settings.update { it.copy(shelfOptions = it.shelfOptions + ("seen:drag" to "1")) } } }
+    val drag = remember { ShelfDrag().apply { books = false } }
+    drag.onThingHold = { choose(it) }
+    drag.onFreeDrop = { o, key, left, base ->
+        dragSeen()
+        val to = ShelfMove.putThing(rows, floating, settings, width, o, key, left, base)
+        if (to == null) {
+            rejected++
+            Toast.makeText(context, R.string.studio_full, Toast.LENGTH_SHORT).show()
+        } else {
+            update { s -> s.copy(shelfDecor = Decor.put(s.shelfDecor, to, to.key)) }
+            choose(to)
+            page = rows.indexOfFirst { it.first().key == key }.coerceAtLeast(0)
+        }
+    }
     fun add(key: String) {
         val existing = placed.firstOrNull { it.key == key }
         val onRow = floating[row.first().key].orEmpty()
@@ -174,9 +199,6 @@ internal fun ShelfStudio(
     var wallRow by rememberSaveable(row.first().key) { mutableStateOf(settings.shelfOptions.containsKey("wall:" + row.first().key)) }
     var alignRow by rememberSaveable(row.first().key) { mutableStateOf(settings.shelfOptions.containsKey("align:" + row.first().key)) }
     val optionKey = if (wallRow) row.first().key else null
-    // Shown over the preview until the first figurine has been moved or the hint closed.
-    val dragHint = settings.shelfOptions["seen:drag"] == null && floating.values.any { it.isNotEmpty() }
-    fun dragSeen() { if (dragHint) app.scope.launch { app.settings.update { it.copy(shelfOptions = it.shelfOptions + ("seen:drag" to "1")) } } }
     var upload by rememberSaveable { mutableStateOf(Upload.OBJECT) }
     var busy by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -269,10 +291,14 @@ internal fun ShelfStudio(
                     if (compact) 290.dp else if (folded && rowHeight != null && rows.size > 1) minOf(rowHeight, limit) else limit,
                     label = "preview",
                 )
-                Box(Modifier.fillMaxWidth()) {
-                    LazyColumn(Modifier.fillMaxWidth().heightIn(max = shown), state = previewList,
+                val span = remember { floatArrayOf(0f, 0f) }
+                CarryScroll(drag, { span[0] to span[1] }) { previewList.scrollBy(it) }
+                CompositionLocalProvider(LocalShelfDrag provides drag) {
+                Carrying(drag, Modifier.fillMaxWidth(), settings.shelfZoom) {
+                    LazyColumn(Modifier.fillMaxWidth().heightIn(max = shown)
+                        .onGloballyPositioned { c -> c.boundsInRoot().let { r -> span[0] = r.top; span[1] = r.height } }, state = previewList,
                         contentPadding = PaddingValues(vertical = 8.dp)) {
-                        items(rows.size, key = { rows[it].first().key }) { position ->
+                        items(rows.size, key = { it }) { position ->
                             val shelf = rows[position]
                             val on = position == at && rows.size > 1
                             val pickRow = { target(position) }
@@ -292,7 +318,7 @@ internal fun ShelfStudio(
                                     ShelfZoom(settings.shelfZoom) {
                                         Plank(shelf, { pickRow() }, look = looks[position],
                                             floating = floating[shelf.first().key].orEmpty(),
-                                            onThing = { choose(it) }, onMove = { dragSeen(); put(it) })
+                                            onThing = { choose(it) }, tall = true)
                                     }
                                 }
                             }
@@ -308,6 +334,7 @@ internal fun ShelfStudio(
                             Icon(Icons.Rounded.Close, stringResource(R.string.studio_drag_hint_close), tint = U.c.bg, modifier = Modifier.size(16.dp))
                         }
                     }
+                }
                 }
                 Spacer(Modifier.height(12.dp))
                 StudioTabs(tab, if (limited) setOf(2, 3) else setOf(0, 1, 2, 3)) { tab = it }

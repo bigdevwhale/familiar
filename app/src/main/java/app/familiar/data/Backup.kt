@@ -151,7 +151,7 @@ object Backup {
             JSONObject().put("id", it.id).put("bookId", it.bookId).put("text", it.text).put("page", it.page).put("at", it.at).put("note", it.note).put("picture", it.picture).put("fav", it.fav)
         }))
         .put("characters", JSONArray(s.characters.map {
-            JSONObject().put("id", it.id).put("bookId", it.bookId).put("name", it.name).put("about", it.about).put("picture", it.picture).put("at", it.at).put("role", it.role)
+            JSONObject().put("id", it.id).put("bookId", it.bookId).put("name", it.name).put("about", it.about).put("picture", it.picture).put("at", it.at).put("role", it.role).put("shared", it.shared)
         }))
         .put("bonds", JSONArray(s.bonds.map {
             JSONObject().put("id", it.id).put("bookId", it.bookId).put("fromId", it.fromId).put("toId", it.toId).put("label", it.label).put("kind", it.kind)
@@ -200,7 +200,7 @@ object Backup {
             pets = root.list("pets") { Pet(getLong("id"), getString("species"), getString("name"), getLong("joined"), getInt("mana"), optBoolean("active"), optBoolean("shiny"), optString("trait"), optString("form")) },
             finds = root.list("finds") { Find(getLong("id"), getString("kind"), getLong("at"), optLong("petId"), optLong("readingId")) },
             quotes = root.list("quotes") { Quote(getLong("id"), getLong("bookId"), getString("text"), optInt("page"), getLong("at"), optBoolean("note"), optString("picture").let { moved[it] ?: it }, optBoolean("fav")) },
-            characters = root.list("characters") { Person(getLong("id"), getLong("bookId"), getString("name"), optString("about"), optString("picture").let { moved[it] ?: it }, getLong("at"), optString("role")) },
+            characters = root.list("characters") { Person(getLong("id"), getLong("bookId"), getString("name"), optString("about"), optString("picture").let { moved[it] ?: it }, getLong("at"), optString("role"), optBoolean("shared")) },
             bonds = root.list("bonds") { Bond(getLong("id"), getLong("bookId"), getLong("fromId"), getLong("toId"), optString("label"), optString("kind")) },
         )
     }

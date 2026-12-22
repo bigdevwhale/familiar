@@ -60,6 +60,13 @@ internal class ShelfSpace(row: List<Spines.Group>, private val width: Int, align
         return Rect(left, base, left + rw * factor, base + rh * factor)
     }
 
+    /** [o] with its corner [left] from the row's edge and its foot [base] above the board, inside the row. */
+    fun at(o: Decor.Placed, left: Float, base: Float): Decor.Placed {
+        val box = bounds(o)
+        fun share(v: Float, room: Float) = if (room < 0.01f) 0 else (v * 1000 / room).roundToInt().coerceIn(0, 1000)
+        return o.copy(x = share(left, width - box.width), y = share(base, height - box.height))
+    }
+
     /** Nearest clear position. Try the board before a higher spot for a newly added figurine. */
     fun place(o: Decor.Placed, others: List<Decor.Placed>, adding: Boolean = false): Decor.Placed? {
         val occupied = others.filter { it.id != o.id }.map(::bounds) + inline.filterKeys { it != o.id }.values

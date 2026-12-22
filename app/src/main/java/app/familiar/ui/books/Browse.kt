@@ -24,11 +24,13 @@ data class Browse(
     val stars: Int = 0,
     /** Only the books of this cycle, in volume order; empty for any. */
     val series: String = "",
+    /** Only the books of this author, alone or among others; empty for any. */
+    val author: String = "",
     val sort: Sort = Sort.RECENT,
     val reverse: Boolean = false,
 ) {
     /** How many filters are on (the search and the order aside). */
-    val filters: Int get() = genres.size + (if (format != Format.ANY) 1 else 0) + (if (stars > 0) 1 else 0) + (if (series.isNotBlank()) 1 else 0)
+    val filters: Int get() = genres.size + (if (format != Format.ANY) 1 else 0) + (if (stars > 0) 1 else 0) + (if (series.isNotBlank()) 1 else 0) + (if (author.isNotBlank()) 1 else 0)
 
     /** [genreNames]: what each built-in genre is called on screen, so typing "mystery" finds mysteries. */
     fun matches(b: Book, genreNames: Map<Genre, String> = emptyMap()): Boolean {
@@ -36,6 +38,7 @@ data class Browse(
         val genre = genreNames[Genre.of(b.genre)].orEmpty()
         if (q.isNotEmpty() && listOf(b.title, b.author, b.series, b.sub, b.tags, genre).none { q in it.lowercase() }) return false
         if (genres.isNotEmpty() && genreKey(Genre.of(b.genre)) !in genres && OwnGenre.of(b)?.let { genreKey(it) } !in genres) return false
+        if (author.isNotBlank() && authors(b).none { it.equals(author.trim(), true) }) return false
         val f = when { b.audio -> Format.AUDIO; b.ebook -> Format.EBOOK; else -> Format.PAPER }
         if (format != Format.ANY && format != f) return false
         if (stars > 0 && (b.rating ?: 0) < stars * 2) return false
@@ -100,6 +103,13 @@ data class Browse(
             sort = Sort.entries.firstOrNull { it.name == saved.substringBefore(':') } ?: Sort.RECENT,
             reverse = saved.endsWith(":r"),
         )
+
+        /** Each of a book's authors, as they're written. */
+        fun authors(b: Book): List<String> = b.author.split(',', '&', ';').map { it.trim() }.filter { it.isNotEmpty() }
+
+        /** Every author of [books] with how many of them they wrote, one name however its letters are cased. */
+        fun authorsOf(books: List<Book>): Map<String, Int> =
+            books.flatMap { authors(it).distinctBy { a -> a.lowercase() } }.groupBy { it.lowercase() }.map { (_, l) -> l.first() to l.size }.toMap()
 
         /** "J. R. R. Tolkien" → "Tolkien"; only the first of several authors counts. */
         fun surname(author: String): String {

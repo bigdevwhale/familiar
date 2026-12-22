@@ -1,7 +1,6 @@
 package app.familiar
 
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.unit.IntSize
 import app.familiar.data.Book
 import app.familiar.data.Pet
 import app.familiar.data.Settings
@@ -31,11 +30,15 @@ class ShelfStudioTest {
 
     @Test fun positionsAreBoundedAndIndependentOfScreenWidth() {
         val o = Decor.Placed(1, 0, "VIXEN", 250, 500)
-        val moved = o.moved(50f, -10f, IntSize(200, 100))
-        assertEquals(o.copy(x = 500, y = 600), moved)
-        assertEquals(moved, o.moved(100f, -20f, IntSize(400, 200)))
-        assertEquals(o.copy(x = 1000, y = 0), o.moved(400f, 900f, IntSize(200, 100)))
-        assertEquals(o, o.moved(400f, 900f, IntSize.Zero))
+        for (width in listOf(260, 560)) {
+            val space = ShelfSpace(Spines.groups(volumes().take(1)), width)
+            val room = width - space.bounds(o).width
+            // Put down where it stands, it stays there; halfway along is halfway on any screen.
+            assertEquals(o, space.bounds(o).let { space.at(o, it.left, it.top) })
+            assertEquals(500, space.at(o, room / 2, 0f).x)
+            assertEquals(o.copy(x = 1000, y = 0), space.at(o, 4000f, -900f))
+            assertEquals(o.copy(x = 0, y = 1000), space.at(o, -400f, 9000f))
+        }
     }
 
     @Test fun freeObjectFollowsBookThroughReflowAndFilteringWithoutTakingSpace() {

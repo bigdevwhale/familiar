@@ -205,6 +205,8 @@ data class Person(
     val at: Long,
     /** Their part in the story ([app.familiar.ui.books.Role] name): the hero, an ally, the villain; empty when not said. */
     val role: String = "",
+    /** They belong to the whole cycle [bookId] is a volume of, and show in every volume (#159). */
+    @ColumnInfo(defaultValue = "0") val shared: Boolean = false,
 )
 
 /** How two people of a book stand to each other (#146): «brother», «enemy», «loves»; read from [fromId] to [toId]. */
@@ -321,19 +323,41 @@ abstract class FamiliarDao {
     @Update abstract suspend fun updateBond(b: Bond)
     @Delete abstract suspend fun deleteBond(b: Bond)
 
-    @Query("DELETE FROM characters WHERE bookId = :bookId")
-    protected abstract suspend fun deleteCharactersOf(bookId: Long)
+    /** Several people changed at once: a part renamed or taken away everywhere (#164). */
+    @Transaction
+    open suspend fun updateCharacters(l: List<Person>) = l.forEach { updateCharacter(it) }
 
-    @Query("DELETE FROM bonds WHERE bookId = :bookId")
-    protected abstract suspend fun deleteBondsOf(bookId: Long)
+    /** Copies of [people] and of the [bonds] between them, for the book [to] (#163). */
+    @Transaction
+    open suspend fun copyCast(people: List<Person>, bonds: List<Bond>, to: Long, at: Long) {
+        val ids = people.withIndex().associate { (i, p) -> p.id to insertCharacter(p.copy(id = 0, bookId = to, at = at + i, shared = false)) }
+        bonds.forEach { b ->
+            val from = ids[b.fromId] ?: return@forEach
+            val other = ids[b.toId] ?: return@forEach
+            insertBond(b.copy(id = 0, bookId = to, fromId = from, toId = other))
+        }
+    }
 
-    /** Removes a book with its sittings, the lines copied out of it and its people. */
+    /** Books put in another order in one go: written one by one, each half-made order was shown for a moment (#160). */
+    @Transaction
+    open suspend fun updateBooks(l: List<Book>) = l.forEach { updateBook(it) }
+
+    /**
+     * Removes a book with its sittings, the lines copied out of it and its people. Those of the whole cycle, and the
+     * bonds between them, stay with another volume while there is one.
+     */
     @Transaction
     open suspend fun removeBook(b: Book) {
         deleteReadingsOf(b.id)
         deleteQuotesOf(b.id)
-        deleteCharactersOf(b.id)
-        deleteBondsOf(b.id)
+        val heir = books().firstOrNull { it.id != b.id && app.familiar.domain.Cast.sameCycle(it, b) }
+        val people = characters()
+        val staying = if (heir == null) emptySet() else people.filter { it.shared && it.bookId == b.id }.map { it.id }.toSet()
+        people.filter { it.bookId == b.id }.forEach { p -> if (p.id in staying) updateCharacter(p.copy(bookId = heir!!.id)) else deleteCharacter(p) }
+        val cycle = characters().filter { it.shared }.map { it.id }.toSet()
+        bonds().filter { it.bookId == b.id }.forEach { k ->
+            if (heir != null && k.fromId in cycle && k.toId in cycle) updateBond(k.copy(bookId = heir.id)) else deleteBond(k)
+        }
         deleteBook(b)
     }
 
@@ -369,7 +393,7 @@ abstract class FamiliarDao {
 // Every schema change gets a new version and a migration that keeps what's there (1.1.0 lost data without one).
 @Database(
     entities = [Book::class, Reading::class, Pet::class, Find::class, Quote::class, Person::class, Bond::class],
-    version = 15,
+    version = 16,
     exportSchema = true,
     autoMigrations = [AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8), AutoMigration(from = 8, to = 9), AutoMigration(from = 9, to = 10), AutoMigration(from = 14, to = 15)],
 )
@@ -380,7 +404,7 @@ abstract class FamiliarDatabase : RoomDatabase() {
         fun create(context: Context, name: String = "familiar.db"): FamiliarDatabase =
             Room.databaseBuilder(context.applicationContext, FamiliarDatabase::class.java, name)
                 // Only a database older than the migrations (1.0.0) starts fresh (and onboarding again, see FamiliarApp).
-                .addMigrations(M10_11, M11_12, M12_13, M13_14, M14_15)
+                .addMigrations(M10_11, M11_12, M12_13, M13_14, M14_15, M15_16)
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
     }
@@ -423,5 +447,12 @@ internal val M14_15 = object : androidx.room.migration.Migration(14, 15) {
         db.execSQL("ALTER TABLE `quotes` ADD COLUMN `fav` INTEGER NOT NULL DEFAULT 0")
         db.execSQL("CREATE TABLE IF NOT EXISTS `characters` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `bookId` INTEGER NOT NULL, `name` TEXT NOT NULL, `about` TEXT NOT NULL, `picture` TEXT NOT NULL, `at` INTEGER NOT NULL, `role` TEXT NOT NULL)")
         db.execSQL("CREATE TABLE IF NOT EXISTS `bonds` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `bookId` INTEGER NOT NULL, `fromId` INTEGER NOT NULL, `toId` INTEGER NOT NULL, `label` TEXT NOT NULL, `kind` TEXT NOT NULL)")
+    }
+}
+
+/** A character can belong to the whole cycle (#159). */
+internal val M15_16 = object : androidx.room.migration.Migration(15, 16) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `characters` ADD COLUMN `shared` INTEGER NOT NULL DEFAULT 0")
     }
 }

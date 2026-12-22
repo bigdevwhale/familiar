@@ -102,6 +102,9 @@ fun SeriesScreen(name: String, data: FamiliarData, go: Go) {
                     }
                 }
             }
+            // The people of the whole cycle, written down once and shown in every volume (#159).
+            PeopleTab(c.books.first(), data, cycle = true)
+            Spacer(Modifier.height(14.dp))
             SoftButton(stringResource(R.string.cycle_add), { go.editBook(series = c.name) }, Modifier.fillMaxWidth(), color = U.c.muted, soft = U.c.surface2)
         }
     }

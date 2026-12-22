@@ -276,7 +276,8 @@ fun BookScreen(id: Long, data: FamiliarData, go: Go) {
             else UCard {
                 sittings.forEachIndexed { i, r ->
                     if (i > 0) HorizontalDivider(Modifier.padding(vertical = 10.dp), color = U.c.line)
-                    Row(Modifier.clip(U.RMd).clickable { moving = r }.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // Room inside the rounded corners: they cut the first digits of the date and the pages (#135).
+                    Row(Modifier.clip(U.RSm).clickable { moving = r }.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(dateShort(r.end), style = UType.Strong.copy(fontSize = 14.sp))
                             Text(
@@ -286,7 +287,7 @@ fun BookScreen(id: Long, data: FamiliarData, go: Go) {
                                     r.pages == 0 && r.timed -> stringResource(R.string.minutes_n, r.minutes)
                                     else -> pages(r.pages) + (if (r.timed) " · " + stringResource(R.string.minutes_n, r.minutes) else "") + " · " + stringResource(R.string.page_range, r.fromPage, r.toPage)
                                 },
-                                style = UType.Small,
+                                style = UType.Small.copy(color = U.c.muted),
                             )
                         }
                         Text("+${mana(r.mana)}", style = UType.Small.copy(color = U.c.mana))

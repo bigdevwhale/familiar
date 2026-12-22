@@ -8,6 +8,7 @@ import app.familiar.data.M11_12
 import app.familiar.data.M12_13
 import app.familiar.data.M13_14
 import app.familiar.data.M14_15
+import app.familiar.data.M15_16
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -39,7 +40,7 @@ class MigrationTest {
             db.execSQL("INSERT INTO books (id, title, author, pages, genre, shelf, page, added, rating, cover, audio, series, tags, sub, note, ebook) VALUES (1, 'Dune', '', 600, 'FANTASY', 'DONE', 600, 0, 4, '', 0, '', '', '', '', 0)")
             db.version = 10
         }
-        val room = Room.databaseBuilder(ctx, FamiliarDatabase::class.java, name).addMigrations(M10_11, M11_12, M12_13, M13_14, M14_15).allowMainThreadQueries().build()
+        val room = Room.databaseBuilder(ctx, FamiliarDatabase::class.java, name).addMigrations(M10_11, M11_12, M12_13, M13_14, M14_15, M15_16).allowMainThreadQueries().build()
         val books = room.dao().books()
         assertEquals(1, books.size)
         assertEquals(8, books.single().rating)
@@ -48,6 +49,8 @@ class MigrationTest {
         room.openHelper.readableDatabase.query("SELECT COUNT(*) FROM characters").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
         room.openHelper.readableDatabase.query("SELECT COUNT(*) FROM bonds").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
         assertFalse(room.dao().quotes().any { it.fav })
+        // Version 16: a character can be the whole cycle's.
+        room.openHelper.readableDatabase.query("SELECT COUNT(*) FROM characters WHERE shared = 0").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
         room.close()
     }
 }

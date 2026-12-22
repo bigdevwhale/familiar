@@ -72,6 +72,7 @@ object Library {
             past.filter { it.timed && !it.listened && books[it.bookId]?.let { b -> !b.audio && !b.quick && b.ebook == book.ebook } == true }
                 .sortedByDescending { it.end }.take(20).map { it.pages to it.minutes }
         )
+        val cast = app.familiar.domain.Cast.of(book, books.values.toList(), dao.characters(), dao.bonds())
         val feast = Mana.feast(
             sp,
             Mana.Sitting(
@@ -88,8 +89,8 @@ object Library {
                 otherBook = previousBook != null && previousBook != book.id, foreign = book.foreign,
                 winter = Instant.ofEpochMilli(start).atZone(zone).monthValue.let { it == 12 || it <= 2 },
                 aged = start - book.added >= Unlocks.TORTOISE_WAIT_DAYS * 86_400_000L,
-                cast = dao.characters().any { it.bookId == book.id },
-                bonded = dao.bonds().any { it.bookId == book.id },
+                cast = cast.people.isNotEmpty(),
+                bonded = cast.bonds.isNotEmpty(),
                 favLine = dao.quotes().any { it.bookId == book.id && it.fav && !it.note },
                 shelved = book.tagList.isNotEmpty(),
                 dusk = isDusk(start, zone),

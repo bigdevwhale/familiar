@@ -50,7 +50,7 @@ class BackupTest {
     /** The people of a book, their bonds and starred quotes come back from a backup (#146, #144). */
     @Test fun peopleAndBondsTravelWithTheBackup() {
         val books = listOf(Book(id = 1, title = "A", pages = 100, genre = "FANTASY", added = 0))
-        val people = listOf(app.familiar.data.Person(1, 1, "Kvothe", "red hair", "", 10, "HERO"), app.familiar.data.Person(2, 1, "Simmon", "", "", 20))
+        val people = listOf(app.familiar.data.Person(1, 1, "Kvothe", "red hair", "", 10, "HERO", shared = true), app.familiar.data.Person(2, 1, "Simmon", "", "", 20))
         val bonds = listOf(app.familiar.data.Bond(1, 1, 1, 2, "best friend", "FRIEND"))
         val quotes = listOf(app.familiar.data.Quote(7, 1, "A line", 12, 5_000, fav = true))
         val back = Backup.decode(Backup.encode(Snapshot(books, emptyList(), emptyList(), emptyList(), quotes, people, bonds)))

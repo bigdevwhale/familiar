@@ -1,3 +1,6 @@
-• Sorting books by rating no longer crashes the app when some books are missing a finish date.
-• Familiars blink more naturally, and their glasses stay visible when they close their eyes.
-• Removed extra paws from several drawings of the raccoon and Bayun the cat.
+Characters can belong to a whole cycle, or be carried over from the previous volume with their bonds.
+Look them up or write them down by the candle; rename or delete your own roles.
+Drag figurines from row to row on the shelf; books no longer jump when you rearrange them.
+Filter the shelf by author.
+Your familiar dreams of what you read last before sleep.
+Dates and pages in the chronicle are no longer cut off.

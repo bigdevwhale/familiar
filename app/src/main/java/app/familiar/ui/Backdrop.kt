@@ -102,7 +102,10 @@ fun BackdropBox(key: String, reading: Genre?, stamp: Long, content: @Composable 
             Image(shown, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Box(Modifier.fillMaxSize().background(U.c.bg.copy(alpha = Backdrops.VEIL)))
         }
-        CompositionLocalProvider(LocalScreen provides if (shown != null) Color.Transparent else U.c.bg) { content() }
+        // Quiet text stands right on the picture: a step darker (or lighter) than on a plain page, to be read over it (#135).
+        val c = U.c
+        val palette = if (shown == null) c else c.copy(faint = c.muted, muted = androidx.compose.ui.graphics.lerp(c.muted, c.ink, 0.45f))
+        CompositionLocalProvider(LocalScreen provides if (shown != null) Color.Transparent else c.bg, app.familiar.ui.theme.LocalPalette provides palette) { content() }
     }
 }
 
