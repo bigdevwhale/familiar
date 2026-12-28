@@ -25,7 +25,8 @@ import androidx.compose.material.icons.rounded.AddLink
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PersonAdd
-import androidx.compose.material.icons.rounded.ZoomOutMap
+import androidx.compose.material.icons.rounded.FitScreen
+import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -69,13 +70,22 @@ import app.familiar.data.Person
 import app.familiar.domain.Web
 import app.familiar.ui.theme.U
 import app.familiar.ui.theme.UType
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** The map of who is who on the whole screen (#172): zoomed with a pinch, each portrait put where the reader likes (#161). */
 @Composable
 internal fun WideMap(title: String, people: List<Person>, bonds: List<Bond>, onPerson: (Person) -> Unit, onBond: (Bond) -> Unit, onLink: () -> Unit, onAdd: () -> Unit, onDismiss: () -> Unit) {
-    val container = LocalContext.current.container
+    val context = LocalContext.current
+    val container = context.container
     var fit by remember { mutableStateOf(0) }
+    var closer by remember { mutableStateOf(0) }
+    var whole by remember { mutableStateOf(true) }
     var tidying by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(U.c.bg).systemBarsPadding()) {
@@ -84,14 +94,19 @@ internal fun WideMap(title: String, people: List<Person>, bonds: List<Bond>, onP
                     Text(stringResource(R.string.map_title), style = UType.Title.copy(fontSize = 23.sp))
                     Text(title, style = UType.Small.copy(color = U.c.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                IconButton(onClick = { fit++ }) { Icon(Icons.Rounded.ZoomOutMap, stringResource(R.string.map_fit), tint = U.c.ink) }
-                IconButton(onClick = { tidying = true }, enabled = people.any { it.x != null }) {
-                    Icon(Icons.Rounded.AutoFixHigh, stringResource(R.string.map_tidy), tint = if (people.any { it.x != null }) U.c.ink else U.c.faint)
+                // One button there and back, so that a tap always does something: closer while everyone is in sight, everyone otherwise.
+                IconButton(onClick = { if (whole) closer++ else fit++ }) {
+                    Icon(if (whole) Icons.Rounded.ZoomIn else Icons.Rounded.FitScreen, stringResource(if (whole) R.string.map_closer else R.string.map_fit), tint = U.c.ink)
                 }
+                // Always alive: with nobody moved yet it says so and shows everyone, rather than ignoring the finger.
+                IconButton(onClick = {
+                    if (people.any { it.x != null }) tidying = true
+                    else { fit++; android.widget.Toast.makeText(context, R.string.map_tidy_none, android.widget.Toast.LENGTH_SHORT).show() }
+                }) { Icon(Icons.Rounded.AutoFixHigh, stringResource(R.string.map_tidy), tint = U.c.ink) }
                 IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, stringResource(R.string.map_close), tint = U.c.ink) }
             }
             Text(stringResource(R.string.map_hint), style = UType.Small.copy(color = U.c.muted), modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp))
-            CastBoard(people, bonds, Modifier.weight(1f).fillMaxWidth(), fit, onPerson, onBond) { at ->
+            CastBoard(people, bonds, Modifier.weight(1f).fillMaxWidth(), fit, closer, { whole = it }, onPerson, onBond) { at ->
                 // Everyone keeps the place they had when the first of them was moved, so the rest don't wander off.
                 container.write { dao().updateCharacters(at) }
             }
@@ -114,11 +129,12 @@ internal fun WideMap(title: String, people: List<Person>, bonds: List<Bond>, onP
 /**
  * The cast where [Web.places] or the reader put them. With [onMove] it is alive: dragged, pinched, a portrait taken up
  * and put down; a tap lights someone's bonds, a second one opens them, a tap on a glyph opens the bond. Without it, a
- * still picture of the same map that fits its box. A new [fit] shows everyone again.
+ * still picture of the same map that fits its box. A new [fit] shows everyone again, a new [closer] comes up to the one
+ * whose bonds are lit, or to whoever has the most of them; [onWhole] tells whether everyone is in sight.
  */
 @Composable
 internal fun CastBoard(
-    people: List<Person>, bonds: List<Bond>, modifier: Modifier, fit: Int = 0,
+    people: List<Person>, bonds: List<Bond>, modifier: Modifier, fit: Int = 0, closer: Int = 0, onWhole: (Boolean) -> Unit = {},
     onPerson: (Person) -> Unit = {}, onBond: (Bond) -> Unit = {}, onMove: ((List<Person>) -> Unit)? = null,
 ) {
     val dp = LocalDensity.current.density
@@ -145,9 +161,9 @@ internal fun CastBoard(
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
         // Everyone in sight, names and all; two people aren't blown up to fill the screen.
-        fun whole(): Pair<Float, Offset> {
-            val all = people.mapNotNull { at(it.id) }
-            if (all.isEmpty()) return 1f to Offset(w / 2, h / 2)
+        fun whole(who: Collection<Long> = people.map { it.id }, most: Float = 1.35f): Sight {
+            val all = who.mapNotNull { at(it) }
+            if (all.isEmpty()) return Sight(1f, Offset(w / 2, h / 2))
             // The margin grows with the faces, and the faces grow as the map shrinks: a few rounds settle both.
             var k = 1f
             var pan = Offset.Zero
@@ -155,20 +171,45 @@ internal fun CastBoard(
                 val g = grownAt(k)
                 val left = all.minOf { it.x } - 58 * dp * g; val right = all.maxOf { it.x } + 58 * dp * g
                 val top = all.minOf { it.y } - 38 * dp * g; val bottom = all.maxOf { it.y } + 60 * dp * g
-                k = minOf(w / (right - left), h / (bottom - top)).coerceIn(0.15f, 1.35f)
+                k = minOf(w / (right - left), h / (bottom - top)).coerceIn(0.15f, most)
                 pan = Offset(w / 2 - (left + right) / 2 * k, h / 2 - (top + bottom) / 2 * k)
             }
-            return k to pan
+            return Sight(k, pan)
         }
         val alive = onMove != null
         // «Arrange anew» comes back from the database a moment later: everyone is shown again once they are in their places.
         val byHand = people.any { it.x != null }
         var settled by remember { mutableStateOf(0) }
         LaunchedEffect(byHand) { if (!byHand) { held.clear(); settled++ } }
-        // Only a new size, a new «show everyone» or someone coming or going moves the whole map under the reader's fingers.
-        val start = remember(w, h, fit, people.size, settled, if (alive) 0 else spots) { whole() }
-        var zoom by remember(start) { mutableFloatStateOf(start.first) }
-        var pan by remember(start) { mutableStateOf(start.second) }
+        // Only a new size or someone coming or going moves the whole map under the reader's fingers.
+        val start = remember(w, h, people.size, settled, if (alive) 0 else spots) { whole() }
+        var zoom by remember(start) { mutableFloatStateOf(start.zoom) }
+        var pan by remember(start) { mutableStateOf(start.pan) }
+        // The map glides to where a button sends it; a finger put down stops it there.
+        val scope = rememberCoroutineScope()
+        var flight by remember { mutableStateOf<Job?>(null) }
+        fun fly(to: Sight) {
+            flight?.cancel()
+            val (z, p) = zoom to pan
+            flight = scope.launch { animate(0f, 1f, animationSpec = tween(380)) { t, _ -> zoom = z + (to.zoom - z) * t; pan = p + (to.pan - p) * t } }
+        }
+        LaunchedEffect(fit) { if (fit > 0) fly(whole()) }
+        LaunchedEffect(closer) {
+            if (closer > 0) {
+                val hero = focus ?: people.maxByOrNull { p -> bonds.count { it.fromId == p.id || it.toId == p.id } }?.id
+                val k = (whole().zoom * 2f).coerceAtMost(2.4f)
+                // Someone chosen comes with everyone they are tied to, when that is closer than now.
+                val company = focus?.let { f -> whole(bonds.filter { it.fromId == f || it.toId == f }.flatMap { listOf(it.fromId, it.toId) }.toSet() + f, k) }
+                if (company != null && company.zoom > whole().zoom * 1.2f) fly(company)
+                else hero?.let { at(it) }?.let { fly(Sight(k, Offset(w / 2, h / 2) - it * k)) }
+            }
+        }
+        if (alive) {
+            val told by rememberUpdatedState(onWhole)
+            val all = whole()
+            val seen = abs(zoom / all.zoom - 1f) < 0.03f && (pan - all.pan).getDistance() < 12 * dp
+            LaunchedEffect(seen) { told(seen) }
+        }
         // Seen from afar the faces and names are drawn larger, to be told apart still.
         val grown = grownAt(zoom)
         val node = 58.dp * grown
@@ -185,6 +226,7 @@ internal fun CastBoard(
         val hand = if (!alive) Modifier else Modifier.pointerInput(start) {
             awaitEachGesture {
                 val down = awaitFirstDown()
+                flight?.cancel()
                 fun board(o: Offset) = (o - pan) / zoom
                 val from = board(down.position)
                 val who = now.filter { p -> placed(p.id)?.let { (it - from).getDistance() < reach + 8 * dp } == true }.minByOrNull { (placed(it.id)!! - from).getDistance() }
@@ -271,6 +313,12 @@ internal fun CastBoard(
         )
     }
 }
+
+/**
+ * How the whole map is seen at the start. Not a data class on purpose: «arrange anew» may give the same
+ * numbers again, and only a new object takes the zoom and the place back from the reader's fingers.
+ */
+private class Sight(val zoom: Float, val pan: Offset)
 
 /** How much larger the faces and names are drawn on a map shrunk to [zoom]. */
 private fun grownAt(zoom: Float) = (0.85f / zoom).coerceIn(1f, 1.6f)

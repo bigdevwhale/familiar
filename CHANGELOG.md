@@ -6,6 +6,16 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.28.1] - 2026-12-28
+
+### Fixed
+- **The buttons on the full-screen map of characters always answer.** The first one works there and back: a magnifier comes closer to the hero, or to the one you picked and everyone they are tied to; when the map is moved or zoomed, the same button brings everyone back into sight. «Arrange anew» with nobody moved says so instead of ignoring the tap.
+
+<!-- tg
+На схеме персонажей во весь экран заработали кнопки вверху: лупа приближает главного или выбранного персонажа, повторное нажатие возвращает на экран всех.
+Волшебная палочка расставляет сдвинутые портреты заново, а если все на местах, так и говорит.
+-->
+
 ## [1.28.0] - 2026-12-28
 
 ### Added

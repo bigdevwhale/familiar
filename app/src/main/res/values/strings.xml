@@ -1710,9 +1710,11 @@
     <string name="map_open">Full screen</string>
     <string name="map_title">Who is who</string>
     <string name="map_hint">Drag the portraits where you like. Pinch to zoom.</string>
+    <string name="map_closer">Closer</string>
     <string name="map_fit">Show everyone</string>
     <string name="map_tidy">Arrange anew</string>
     <string name="map_tidy_q">The portraits go back to where the app would put them. The bonds don\'t change.</string>
+    <string name="map_tidy_none">Everyone is already in their place</string>
     <string name="map_tidy_do">Arrange</string>
     <string name="wq_name">Quotes</string>
     <string name="wq_desc">A quote a day from your album: favourites, or any of them while there are none</string>

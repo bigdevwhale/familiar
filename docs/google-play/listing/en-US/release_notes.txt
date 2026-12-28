@@ -1,6 +1,2 @@
-A genre for comics and manga, and a new familiar: a spider superhero.
-The map of characters on the whole screen: zoom it and arrange the portraits as you like.
-Bonds can be mutual, or your own, with an icon and a colour.
-A widget with a quote a day from your album.
-Turn a cover; camera photos no longer lie on their side.
-Yarn and toys in the den lie still and don't cover your familiar.
+The map of characters: the magnifier comes closer to a hero and their bonds, a second tap shows everyone.
+The wand puts the portraits back in their places.

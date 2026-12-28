@@ -1829,9 +1829,11 @@
     <string name="map_open">На весь экран</string>
     <string name="map_title">Кто кому кто</string>
     <string name="map_hint">Портреты можно двигать пальцем. Щипок меняет масштаб.</string>
+    <string name="map_closer">Приблизить</string>
     <string name="map_fit">Показать всех</string>
     <string name="map_tidy">Расставить заново</string>
     <string name="map_tidy_q">Портреты вернутся на места, которые подберёт приложение. Связи не изменятся.</string>
+    <string name="map_tidy_none">Портреты и так на своих местах</string>
     <string name="map_tidy_do">Расставить</string>
     <string name="wq_name">Цитаты</string>
     <string name="wq_desc">Цитата дня из твоего альбома: избранные, а если их нет – любые</string>
