@@ -129,7 +129,7 @@
     <string name="book_edit">Edit book</string>
     <string name="from_shelf">Pick from the shelf</string>
     <string name="bestiary">Bestiary</string>
-    <string name="bestiary_text">Forty-one familiars live in these pages. Read and they come to you one by one, as eggs. You read with one at a time; the others rest in the den with all they\'ve eaten.</string>
+    <string name="bestiary_text">Forty-two familiars live in these pages. Read and they come to you one by one, as eggs. You read with one at a time; the others rest in the den with all they\'ve eaten.</string>
     <string name="bestiary_note">Mana goes to the familiar you read with. Switch any time.</string>
     <string name="with_you">with you</string>
     <string name="egg_waiting">An egg is waiting</string>
@@ -1685,4 +1685,36 @@
     <string name="person_shared">In every book of the cycle</string>
     <string name="person_shared_on">Shown in every volume of “%1$s”</string>
     <string name="person_shared_off">Only in this book for now</string>
+
+    <!-- 1.28: comics and manga, both-way bonds, bonds of one's own, the wide map, the quote widget -->
+    <string name="g_comics">Comics and manga</string>
+    <string name="sp_jumper">Hero spider</string>
+    <string name="lore_jumper">A mask, a cape and eight legs. Leaps from panel to panel and always makes it to the last page.</string>
+    <string name="loves_jumper" formatted="false">comics and manga (+50%)</string>
+    <string name="how_jumper">Finish a comic or a manga.</string>
+    <string name="tk_ink_brush">Ink brush</string>
+    <string name="tkt_ink_brush">The last panel is still wet.</string>
+    <string name="dream_comics">%s ran over the rooftops from panel to panel, chasing its own cape.</string>
+    <string name="prophecy_comics">Look into every panel: what matters is often hidden in a corner.</string>
+    <string name="cover_turn">Turn</string>
+    <string name="bond_mutual">Mutual</string>
+    <string name="bond_mutual_on">Both ways: %1$s ↔ %2$s</string>
+    <string name="bond_mutual_off">One way only: %1$s → %2$s</string>
+    <string name="tie_own">Your own</string>
+    <string name="tie_look">Icon and colour</string>
+    <string name="tie_default">As the kind has it</string>
+    <string name="tie_rename">Rename this bond</string>
+    <string name="tie_delete">Remove from the list</string>
+    <string name="tie_delete_q">The words “%1$s” and their icon go from everyone bound that way. The bonds themselves stay.</string>
+    <string name="map_close">Close</string>
+    <string name="map_open">Full screen</string>
+    <string name="map_title">Who is who</string>
+    <string name="map_hint">Drag the portraits where you like. Pinch to zoom.</string>
+    <string name="map_fit">Show everyone</string>
+    <string name="map_tidy">Arrange anew</string>
+    <string name="map_tidy_q">The portraits go back to where the app would put them. The bonds don\'t change.</string>
+    <string name="map_tidy_do">Arrange</string>
+    <string name="wq_name">Quotes</string>
+    <string name="wq_desc">A quote a day from your album: favourites, or any of them while there are none</string>
+    <string name="wq_none">Copy a first line out of a book and it will appear here</string>
 </resources>

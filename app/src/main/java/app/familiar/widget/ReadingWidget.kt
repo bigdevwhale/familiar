@@ -121,7 +121,7 @@ class ReadingWidget : AppWidgetProvider() {
         }
 
         /** The card behind it all: a dusk gradient from the book's colour down to night, a faint glow top left, round corners. */
-        private fun card(w: Int, h: Int, c: Int, r: Float): Bitmap {
+        internal fun card(w: Int, h: Int, c: Int, r: Float): Bitmap {
             val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val cv = Canvas(out)
             val rect = RectF(0f, 0f, w.toFloat(), h.toFloat())

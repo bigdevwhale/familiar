@@ -94,6 +94,7 @@ object Library {
                 favLine = dao.quotes().any { it.bookId == book.id && it.fav && !it.note },
                 shelved = book.tagList.isNotEmpty(),
                 dusk = isDusk(start, zone),
+                comics = Genre.comics(book.genre, book.sub),
                 otherForm = (Form.of(pet.form).takeIf { it != Form.NONE } ?: Form.choose(meals(pet.id, past, books)))
                     .let { mine -> mine != Form.NONE && Form.of(Genre.of(book.genre)) != mine },
             ),

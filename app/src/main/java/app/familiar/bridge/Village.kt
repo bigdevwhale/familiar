@@ -203,8 +203,7 @@ class VillageProvider : ContentProvider() {
                 Triple(s.placed.mapNotNull { Item.of(it) }.toSet(), finished.map { Genre.of(it.genre).argb.toInt() }.takeLast(24), app.familiar.ui.pix.Moves.parse(s.denMoves))
             }
             val hour = LocalTime.now().hour
-            val room = Room.scene(placed, books, hour < 6 || hour >= 20, Room.STEP, toys = false, moves = moves)
-            Room.toys(placed, hour < 6 || hour >= 20, Room.STEP, moves)?.let { room.blit(it, 0, 0) }
+            val room = Room.scene(placed, books, hour < 6 || hour >= 20, Room.STEP, moves = moves)
             val raw = Bitmap.createBitmap(room.fine, room.fw, room.fh, Bitmap.Config.ARGB_8888)
             return png(Bitmap.createScaledBitmap(raw, room.fw * 2, room.fh * 2, false))
         }
@@ -223,7 +222,7 @@ class VillageProvider : ContentProvider() {
             Species.HARE to 0xC8B090, Species.SLOTH to 0x9A7A5A, Species.TOAD to 0x6A9A4A, Species.MOUSE to 0xA8A0A8,
             Species.RACCOON to 0x7A7A84, Species.MYNA to 0x3A3A5A, Species.YETI to 0xE0E8F0, Species.TORTOISE to 0x6A8A4A,
             Species.CHAMELEON to 0x7CC8A0, Species.SPIDER to 0x9A88B8, Species.BUMBLEBEE to 0xE8B840, Species.BOWERBIRD to 0x3A5AB0,
-            Species.WEREWOLF to 0x9AA0B0, Species.BAT to 0x7A5A48,
+            Species.WEREWOLF to 0x9AA0B0, Species.BAT to 0x7A5A48, Species.JUMPER to 0x3A7C94,
         )
         /** The hardest to meet. */
         private val RARE = setOf(Species.PHOENIX, Species.DRAGON, Species.GRIFFIN, Species.SPHINX)

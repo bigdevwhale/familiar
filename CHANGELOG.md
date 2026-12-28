@@ -6,6 +6,30 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.28.0] - 2026-12-28
+
+### Added
+- **Comics and manga (#150)**: a genre of its own, with a background, a dream, a find and a medal, and a **new familiar** that comes with the first one finished: a spider superhero in a mask and a cape, the forty-second. A genre of your own called «Manga» or «Comics» counts too.
+- **Bonds both ways (#165).** One switch, «Mutual», instead of two bonds; an arrow at each end on the map.
+- **Bonds of your own (#166, #167)**: any word, with an icon and a colour to choose; they stay in the list for the next characters, and can be renamed or deleted.
+- **The map of characters on the whole screen (#172, #161).** Pinch to zoom, tap someone to see only their bonds, and drag the portraits where you like: the map remembers it.
+- **A widget with a quote a day (#168)**: from your favourites, or from all of them while none is starred. A tap opens the album.
+- **«Turn» for a cover (#171)**, and photos from the camera are no longer laid on their side.
+
+### Changed
+- Yarn and toys in the den roll about for a moment when you come in, then lie still (#170).
+
+### Fixed
+- Yarn and plush toys no longer cover the familiar (#169).
+- Section titles on the book's page of details were black on dark.
+
+<!-- tg
+Появился жанр «Комиксы и манга», а с ним сорок второй фамильяр – паук-супергерой в маске и плаще. Он приходит за первый дочитанный комикс.
+Схему персонажей можно открыть на весь экран, приближать и расставлять портреты как удобно. Связи бывают взаимными и своими – со значком и цветом.
+Новый виджет показывает цитату дня из альбома.
+Обложку можно повернуть, а клубки и игрушки в логове больше не катаются без конца и не закрывают питомца.
+-->
+
 ## [1.27.0] - 2026-12-22
 
 ### Added

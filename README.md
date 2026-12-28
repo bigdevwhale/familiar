@@ -77,10 +77,11 @@ All the art is pixel art painted by the app itself (shaded shapes, hue-shifted r
 | 🐦 | **Bowerbird** | books on shelves of your own | a blue bead and a flower, then a bower hung with ribbons and a lantern |
 | 🐺 | **Werewolf pup** | books of another form than its own | a neckerchief and a full-moon pendant, then a shaggy mane and a moonlit cloak |
 | 🦇 | **Dusk bat** | reading from 6 to 10 in the evening | a paper lantern and a scarf, then a starry cape and a crescent charm |
+| 🕸️ | **Hero spider** | comics and manga | a mask and a cape, then a great cape and an ink brush |
 
-Three can hatch at the start; the other thirty-two are found by reading: a 400-page book, five late nights, seven days in a row, three volumes of one cycle, a book read again, five quotes copied out, a friend's guest, a book read in a day, four weekends in a row, a book in another language, a December of reading, a year together and more. One more familiar can live in the den beside yours and picks up a tenth of every feast.
+Three can hatch at the start; the other thirty-nine are found by reading: a 400-page book, five late nights, seven days in a row, three volumes of one cycle, a book read again, five quotes copied out, a friend's guest, a book read in a day, four weekends in a row, a book in another language, a December of reading, a year together and more. One more familiar can live in the den beside yours and picks up a tenth of every feast.
 
-**Forms.** A grown familiar takes one of five forms for good, after the books it was fed on, with its own colours: astral (fantasy, sci-fi), shadow (mystery, horror), bloom (romance, poetry), sage (classic, history, non-fiction) or wild (adventure and the rest). The bestiary shows which way it leans.
+**Forms.** A grown familiar takes one of five forms for good, after the books it was fed on, with its own colours: astral (fantasy, sci-fi), shadow (mystery, horror), bloom (romance, poetry), sage (classic, history, non-fiction) or wild (adventure, comics and the rest). The bestiary shows which way it leans.
 
 **Character.** Every egg hatches with a nature of its own: a sleepy one goes to bed early, a glutton chews longer, a curious one brings back more finds, a grumpy one wants a longer stroke, a playful one hops twice, a brave one isn't scared of horror.
 
@@ -105,7 +106,7 @@ Stroke the familiar sideways and it squeezes its eyes shut and purrs. After midn
 | ✍️ | **Log reading** | Read on the train? Log the page you reached, or just the minutes you read or listened. |
 | 🍖 | **The feast** | After each sitting: pages, candlelight, stillness, the familiar's favourite, a finished book. Too many pages in too little time and it sniffs at them suspiciously. |
 | 🎭 | **Moods** | After horror it trembles, after romance it blushes, after a mystery it squints, after non-fiction it puts on spectacles. |
-| 🧺 | **Finds and the casket** | Now and then the familiar brings back a little thing from the story: a bookmark, a dragon scale, a magnifying glass, a love letter. Each genre has its own; 25 to collect. |
+| 🧺 | **Finds and the casket** | Now and then the familiar brings back a little thing from the story: a bookmark, a dragon scale, a magnifying glass, a love letter. Each genre has its own; 26 to collect. |
 | 💭 | **Dreams** | Read in the evening and in the morning a bubble shows what it dreamt, after last night's book. Dreams fill an album. |
 | 🎲 | **The draw** | Can't choose? The familiar draws a book from Want to read or a shelf of yours, with a little prophecy; of a cycle, the first volume not yet read. |
 | ✨ | **Only N more** | The nearest little goal: a full familiar today, the next stage, the end of the book, a new piece for the den. |
@@ -116,7 +117,7 @@ Stroke the familiar sideways and it squeezes its eyes shut and purrs. After midn
 | 📥 | **Import** | Bring your books from LiveLib (also from Livelib Backup), Goodreads, Bookmory (its backup file) or Yandex Books (`tools/yandex_books.js` or `.py`): shelves, dates, ratings, pages, genres and cycles. |
 | 🔎 | **Find a book** | Search Fantlab (Russian books and translations) and Open Library (Google Books as a fallback) by title or author: the title, author, pages and the real cover fill in. Covers are kept on the phone. Or pick your own picture from the gallery, or get a cover drawn in the genre's colour. The length is optional. |
 | 📚 | **Shelves and cycles** | Make your own shelves and put books on several. Give books a cycle and a volume number; the volumes gather together, and reading the whole cycle earns a reward. |
-| 🏷️ | **Your own genres** | Add subgenres to any genre (Fantasy · Dark fantasy) or genres of your own (Manga). They colour the cover and sort the shelf; the built-in genre still sets the mood and the magic. |
+| 🏷️ | **Your own genres** | Add subgenres to any genre (Fantasy · Dark fantasy) or genres of your own (Slice of life). They colour the cover and sort the shelf; the built-in genre still sets the mood and the magic. |
 | 🔍 | **Search, filter, sort** | Search the whole library by title, author, cycle or genre; filter by genre, subgenre, paper or audio and stars; sort by recent, title, author, rating, progress or length; covers or a list. |
 | 🌳 | **Tree of stories** | Every finished book grows a glowing fruit in its genre's colour. Tap one to open the book. |
 | 🎯 | **Goal for the year** | How many books this year, with how far ahead of or behind the pace you are. |
@@ -126,7 +127,8 @@ Stroke the familiar sideways and it squeezes its eyes shut and purrs. After midn
 | 🏅 | **Achievements** | 197 medals for reading, habits, the shelf, the familiars and the den; each gives your familiar a little mana. |
 | 🌙 | **Sleep timer** | Falling asleep to an audiobook: the record stops by itself and only the minutes until then count. |
 | 📊 | **The ledger** | Pages a day, pace in pages an hour by genre, the time of day you read most, six months in columns, and the day you'll finish the book you're on. |
-| 🔔 | **Reminder and widget** | An evening line from your familiar, quiet on days you've read; a home-screen widget with the familiar and today's pages. |
+| 🔔 | **Reminder and widget** | An evening line from your familiar, quiet on days you've read; a home-screen widget with the familiar and today's pages, and another with a quote a day from your album. |
+| 🕸️ | **Characters** | Who is who in a book or a whole cycle: roles, bonds one way or both ways, bonds of your own with an icon and a colour, and a full-screen map you can zoom and arrange by hand. |
 
 <table>
   <tr>

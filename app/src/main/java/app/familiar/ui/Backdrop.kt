@@ -79,7 +79,7 @@ object Backdrops {
             context.contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, bounds) }
             var sample = 1
             while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 2000) sample *= 2
-            val bmp = context.contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }!!
+            val bmp = context.contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }!!.let { app.familiar.data.Covers.upright(context, uri, it) }
             val tmp = File(context.filesDir, "$OWN_FILE.tmp")
             tmp.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }
             tmp.renameTo(ownFile(context))

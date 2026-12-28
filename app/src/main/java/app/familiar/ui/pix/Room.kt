@@ -94,7 +94,7 @@ object Room {
         for (item in order) {
             if (item !in placed) continue
             if (item.place == Place.TOY) {
-                if (toys) toy(px, item, night, ph, moves)
+                if (toys) toy(px, item, night, moves)
                 continue
             }
             val l = Painted.lay(px, layer(item, night, daylight), moves[item.name]) ?: continue
@@ -109,24 +109,27 @@ object Room {
         return px
     }
 
-    /** A plaything rolls a little from side to side, as if just batted. */
-    private fun toy(px: Px, item: Item, night: Boolean, ph: Float, moves: Moves) {
+    /** A plaything lies where it was put; the den rolls it a little when it opens ([roll]). */
+    private fun toy(px: Px, item: Item, night: Boolean, moves: Moves) {
         val l = Painted.of(layer(item, night)) ?: return
         val (dx, dy) = moves[item.name] ?: (0 to 0)
-        px.blit(l.px, dx + (sin(ph * 2 * PI) * 1.6).roundToInt(), dy)
+        px.blit(l.px, dx, dy)
     }
 
-    /**
-     * Frame [at] of the playthings alone, to lay in front of the familiars: on the floor at their feet,
-     * a ball of yarn would otherwise hide under a tail. Null when there are none.
-     */
-    fun toys(placed: Set<Item>, night: Boolean, at: Int, moves: Moves = Moves.NONE): Px? {
+    /** The playthings alone, lying still: laid over the room and behind the familiars (#169). Null when there are none. */
+    fun toys(placed: Set<Item>, night: Boolean, moves: Moves = Moves.NONE): Px? {
         val items = order.filter { it in placed && it.place == Place.TOY }
         if (items.isEmpty()) return null
         val px = Px(W, H)
-        items.forEach { toy(px, it, night, at / FRAMES.toFloat(), moves) }
+        items.forEach { toy(px, it, night, moves) }
         return px
     }
+
+    /** How long the playthings roll after the den opens, in seconds. */
+    private const val ROLL = 4f
+
+    /** How far a plaything has rolled [t] seconds after the den opened, in the room's pixels: to and fro twice, ever less, and then it lies still (#170). */
+    fun roll(t: Float): Float = if (t !in 0f..ROLL) 0f else (sin(t / ROLL * 4 * PI) * 3.0 * (1 - t / ROLL)).toFloat()
 
     /** What moves on a piece: flames flicker, the brew bubbles, bulbs and glints come and go. */
     private fun light(px: Px, item: Item, l: Painted.Layer, night: Boolean, f: Int, ph: Float) {

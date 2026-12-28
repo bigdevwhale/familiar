@@ -44,6 +44,10 @@ import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material.icons.rounded.Handshake
 import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.OpenInFull
+import androidx.compose.material.icons.rounded.SyncAlt
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.Check
@@ -137,7 +141,7 @@ enum class Tie(val icon: ImageVector, val argb: Long, @StringRes val label: Int)
 /** Colours for people without a part, given in turn so no two side by side look alike. */
 private val inks = listOf(0xFF8E6BD8, 0xFF3FB0C9, 0xFFE2789C, 0xFFE08A3C, 0xFF4E9A69, 0xFFC27FD0, 0xFF4F6C9E, 0xFFA4673E)
 
-private fun colorOf(p: Person, people: List<Person>): Color =
+internal fun colorOf(p: Person, people: List<Person>): Color =
     partColor(p.role) ?: Color(inks[Math.floorMod(people.indexOfFirst { it.id == p.id }.coerceAtLeast(0), inks.size)])
 
 /** A part of the reader's own making: any words in [Person.role] that aren't one of [Role]'s names. */
@@ -172,6 +176,7 @@ fun PeopleTab(book: Book, data: FamiliarData, cycle: Boolean = false, onWriting:
     var adding by remember { mutableStateOf(false) }
     var bonding by remember { mutableStateOf<Bond?>(null) }
     var linkFrom by remember { mutableStateOf<Long?>(null) }
+    var wide by remember { mutableStateOf(false) }
     val writing = adding || open != null || bonding != null || linkFrom != null || carrying
     val tell by androidx.compose.runtime.rememberUpdatedState(onWriting)
     androidx.compose.runtime.LaunchedEffect(writing) { tell(writing) }
@@ -204,18 +209,18 @@ fun PeopleTab(book: Book, data: FamiliarData, cycle: Boolean = false, onWriting:
         }
     }
     if (people.size >= 2) {
+        // Arranged by hand, the map is shown as the reader arranged it (#161); a tap opens it wide.
+        if (people.any { it.x != null }) CastBoard(
+            people, bonds, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(20.dp)).border(1.dp, U.c.line, RoundedCornerShape(20.dp))
+                .clickable(onClickLabel = stringResource(R.string.map_open)) { wide = true },
+        )
         // A big cast can't be read as one web: then one person at a time, with those bound to them round about.
-        if (people.size > 12 || bonds.size > 16) EgoMap(people, bonds, { open = it }, { bonding = it })
+        else if (people.size > 12 || bonds.size > 16) EgoMap(people, bonds, { open = it }, { bonding = it })
         else BondMap(people, bonds, { open = it }, { bonding = it })
-        val used = bonds.map { Tie.of(it.kind) }.distinct()
-        if (used.isNotEmpty()) FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            used.forEach { t ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(t.icon, null, tint = t.color, modifier = Modifier.size(14.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(stringResource(t.label), style = UType.Small.copy(color = U.c.muted))
-                }
-            }
+        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.Top) {
+            Box(Modifier.weight(1f).padding(top = 6.dp)) { TieLegend(bonds) }
+            Spacer(Modifier.width(8.dp))
+            Pill(stringResource(R.string.map_open), Icons.Rounded.OpenInFull, U.c.accent) { wide = true }
         }
         Spacer(Modifier.height(16.dp))
     }
@@ -233,18 +238,39 @@ fun PeopleTab(book: Book, data: FamiliarData, cycle: Boolean = false, onWriting:
         data.characters.map { it.role }.filter(::custom).groupingBy { it.trim() }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
     }
     val volumes = remember(book, data.books) { data.books.count { Cast.sameCycle(it, book) } }
+    // Kept beneath the sheets: they open over it, and it is still there when they close.
+    if (wide && people.size >= 2) WideMap(
+        if (cycle) book.series.trim() else book.title, people, bonds, { open = it }, { bonding = it }, { linkFrom = people.first().id }, { adding = true },
+    ) { wide = false }
     if (carrying && before != null) CarryCast(book, before.first, before.second, data) { carrying = false }
     if (adding) PersonSheet(book, null, people, bonds, { adding = false }, onLink = {}, onBond = {}, own = own, everyone = data.characters, volumes = volumes, cycle = cycle)
     open?.let { p ->
         PersonSheet(book, p, people, bonds, { open = null }, onLink = { open = null; linkFrom = p.id }, onBond = { open = null; bonding = it }, own = own, everyone = data.characters, volumes = volumes, cycle = cycle)
     }
-    linkFrom?.let { from -> BondSheet(book, people, null, from) { linkFrom = null } }
-    bonding?.let { b -> BondSheet(book, people, b, b.fromId) { bonding = null } }
+    linkFrom?.let { from -> BondSheet(book, people, null, from, data.bonds) { linkFrom = null } }
+    bonding?.let { b -> BondSheet(book, people, b, b.fromId, data.bonds) { bonding = null } }
+}
+
+/** What each glyph on the map stands for: the kinds of bond there are, and the reader's own under their own words. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun TieLegend(bonds: List<Bond>, rows: Int = Int.MAX_VALUE) {
+    val used = bonds.distinctBy { if (it.icon.isBlank() && it.argb == 0L) it.kind to "" else it.kind to it.label.trim().lowercase() }
+    if (used.isEmpty()) return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp), maxLines = rows) {
+        used.forEach { b ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(b.glyph, null, tint = b.color, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(if (b.icon.isBlank() && b.argb == 0L) stringResource(Tie.of(b.kind).label) else bondWord(b), style = UType.Small.copy(color = U.c.muted))
+            }
+        }
+    }
 }
 
 /** A small rounded button with a glyph, for the header. */
 @Composable
-private fun Pill(text: String, icon: ImageVector, color: Color, onClick: () -> Unit) {
+internal fun Pill(text: String, icon: ImageVector, color: Color, onClick: () -> Unit) {
     Row(
         Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.16f)).border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(50))
             .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp),
@@ -282,7 +308,7 @@ private fun EmptyCast(cycle: Boolean, onAdd: () -> Unit) {
 
 /** A person's picture in a ring of their colour; without a picture, their initial on a wash of that colour. */
 @Composable
-private fun Portrait(p: Person, color: Color, size: Dp, modifier: Modifier = Modifier, ring: Dp = 2.5.dp) {
+internal fun Portrait(p: Person, color: Color, size: Dp, modifier: Modifier = Modifier, ring: Dp = 2.5.dp) {
     val context = LocalContext.current
     val img by produceState(if (p.picture.isBlank()) null else Covers.cached(p.picture), p.picture) {
         value = if (p.picture.isBlank()) null else Covers.load(context, p.picture)
@@ -336,9 +362,8 @@ private fun CastCard(p: Person, people: List<Person>, bonds: List<Bond>, modifie
             val mine = bonds.filter { it.fromId == p.id || it.toId == p.id }
             if (mine.isNotEmpty()) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
                 mine.take(5).forEach { b ->
-                    val t = Tie.of(b.kind)
-                    Box(Modifier.size(24.dp).clip(CircleShape).background(t.color).border(2.dp, U.c.surface, CircleShape), contentAlignment = Alignment.Center) {
-                        Icon(t.icon, null, tint = Color.White, modifier = Modifier.size(13.dp))
+                    Box(Modifier.size(24.dp).clip(CircleShape).background(b.color).border(2.dp, U.c.surface, CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(b.glyph, null, tint = Color.White, modifier = Modifier.size(13.dp))
                     }
                 }
                 if (mine.size > 5) Text("+${mine.size - 5}", style = UType.Small, modifier = Modifier.padding(start = 10.dp).align(Alignment.CenterVertically))
@@ -428,11 +453,7 @@ private fun BondMap(people: List<Person>, bonds: List<Bond>, onPerson: (Person) 
             out
         }
         // Bonds between the same two bow apart: each its own bend, on a side fixed by the pair, not by direction.
-        val bend = remember(bonds) {
-            bonds.groupBy { minOf(it.fromId, it.toId) to maxOf(it.fromId, it.toId) }.values.flatMap { same ->
-                same.mapIndexed { i, b -> b.id to (i - (same.size - 1) / 2f) }
-            }.toMap()
-        }
+        val bend = remember(bonds) { bends(bonds) }
         val gap = with(density) { 34.dp.toPx() }
         fun mid(b: Bond): Pair<Offset, Offset>? {
             val a = at[b.fromId] ?: return null
@@ -458,43 +479,26 @@ private fun BondMap(people: List<Person>, bonds: List<Bond>, onPerson: (Person) 
                 val a = at[b.fromId] ?: return@forEach
                 val z = at[b.toId] ?: return@forEach
                 val (_, ctrl) = mid(b) ?: return@forEach
-                val c = Tie.of(b.kind).color.copy(alpha = when {
+                val c = b.color.copy(alpha = when {
                     dense && focus == null -> 0.35f
                     lit(b) -> 0.9f
                     dense -> 0.06f
                     else -> 0.15f
                 })
-                val out = (ctrl - a).let { it / it.getDistance().coerceAtLeast(1f) }
-                val inn = (z - ctrl).let { it / it.getDistance().coerceAtLeast(1f) }
-                val s = a + out * (r + 4.dp.toPx())
-                val tip = z - inn * (r + 5.dp.toPx())
                 val width = (if (dense && focus == null) 1.5f else if (lit(b) && focus != null) 4f else 3f).dp.toPx()
-                drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(s.x, s.y); quadraticTo(ctrl.x, ctrl.y, tip.x, tip.y) }, c, style = Stroke(width, cap = StrokeCap.Round))
-                val side = Offset(-inn.y, inn.x) * 5.dp.toPx()
-                if (!glyph(b)) return@forEach
-                drawLine(c, tip, tip - inn * 9.dp.toPx() + side, strokeWidth = width, cap = StrokeCap.Round)
-                drawLine(c, tip, tip - inn * 9.dp.toPx() - side, strokeWidth = width, cap = StrokeCap.Round)
+                bondLine(a, z, ctrl, r, r, c, width, glyph(b), b.mutual)
             }
         }
         // The bond's glyph on its line, and the reader's own word for it under the glyph.
         bonds.sortedBy { lit(it) }.forEach { b ->
             if (!glyph(b)) return@forEach
             val (m, _) = mid(b) ?: return@forEach
-            val t = Tie.of(b.kind)
             val fade = if (lit(b)) 1f else 0.2f
-            Column(
+            BondGlyph(
+                b, words = focus != null && lit(b) || TieGlyph.of(b.icon) == null,
                 Modifier.offset { IntOffset((m.x - with(density) { 40.dp.toPx() }).roundToInt(), (m.y - with(density) { 15.dp.toPx() }).roundToInt()) }
                     .width(80.dp).graphicsLayer { alpha = fade }.clickable { onBond(b) },
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(Modifier.size(30.dp).clip(CircleShape).background(t.color).border(2.dp, U.c.surface, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(t.icon, null, tint = Color.White, modifier = Modifier.size(16.dp))
-                }
-                if (b.label.isNotBlank()) Text(
-                    b.label, style = UType.Small.copy(color = t.color, fontSize = 11.sp, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp).clip(RoundedCornerShape(6.dp)).background(U.c.surface.copy(alpha = 0.9f)).padding(horizontal = 5.dp),
-                )
-            }
+            )
         }
         val near = focus?.let { f -> bonds.filter { it.fromId == f || it.toId == f }.flatMap { listOf(it.fromId, it.toId) }.toSet() + f }
         people.forEach { p ->
@@ -602,16 +606,7 @@ private fun EgoMap(people: List<Person>, bonds: List<Bond>, onPerson: (Person) -
                 val a = at[b.fromId] ?: return@forEach
                 val z = at[b.toId] ?: return@forEach
                 val (_, ctrl) = curve(b) ?: return@forEach
-                val col = Tie.of(b.kind).color
-                val out = (ctrl - a).let { it / it.getDistance().coerceAtLeast(1f) }
-                val inn = (z - ctrl).let { it / it.getDistance().coerceAtLeast(1f) }
-                val s = a + out * ((if (b.fromId == me.id) rb else r) + 4.dp.toPx())
-                val tip = z - inn * ((if (b.toId == me.id) rb else r) + 5.dp.toPx())
-                val width = 3.dp.toPx()
-                drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(s.x, s.y); quadraticTo(ctrl.x, ctrl.y, tip.x, tip.y) }, col.copy(alpha = 0.9f), style = Stroke(width, cap = StrokeCap.Round))
-                val side = Offset(-inn.y, inn.x) * 5.dp.toPx()
-                drawLine(col, tip, tip - inn * 9.dp.toPx() + side, strokeWidth = width, cap = StrokeCap.Round)
-                drawLine(col, tip, tip - inn * 9.dp.toPx() - side, strokeWidth = width, cap = StrokeCap.Round)
+                bondLine(a, z, ctrl, if (b.fromId == me.id) rb else r, if (b.toId == me.id) rb else r, b.color.copy(alpha = 0.9f), 3.dp.toPx(), true, b.mutual)
             }
         }
         mine.forEach { b ->
@@ -623,20 +618,11 @@ private fun EgoMap(people: List<Person>, bonds: List<Bond>, onPerson: (Person) -
             val name = if (o.y < c0.y) with(density) { 24.dp.toPx() } * ((c0.y - o.y) / len) else 0f
             val k = ((rb + (len - r - name)) / 2f / len).coerceIn(0.3f, 0.7f)
             val m = c0 * ((1 - k) * (1 - k)) + ctrl * (2 * k * (1 - k)) + o * (k * k)
-            val t = Tie.of(b.kind)
-            Column(
+            BondGlyph(
+                b, words = true,
                 Modifier.offset { IntOffset((m.x - with(density) { 40.dp.toPx() }).roundToInt(), (m.y - with(density) { 15.dp.toPx() }).roundToInt()) }
                     .width(80.dp).clickable { onBond(b) },
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(Modifier.size(30.dp).clip(CircleShape).background(t.color).border(2.dp, U.c.surface, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(t.icon, null, tint = Color.White, modifier = Modifier.size(16.dp))
-                }
-                if (b.label.isNotBlank()) Text(
-                    b.label, style = UType.Small.copy(color = t.color, fontSize = 11.sp, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp).clip(RoundedCornerShape(6.dp)).background(U.c.surface.copy(alpha = 0.9f)).padding(horizontal = 5.dp),
-                )
-            }
+            )
         }
         (around + me).forEach { p ->
             val o = at[p.id] ?: return@forEach
@@ -816,17 +802,16 @@ private fun PersonSheet(book: Book, person: Person?, people: List<Person>, bonds
                 Heading(stringResource(R.string.person_bonds))
                 bonds.filter { it.fromId == person.id || it.toId == person.id }.forEach { b ->
                     val other = people.firstOrNull { it.id == (if (b.fromId == person.id) b.toId else b.fromId) } ?: return@forEach
-                    val t = Tie.of(b.kind)
                     Row(
                         Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(14.dp)).background(U.c.surface).border(1.dp, U.c.line, RoundedCornerShape(14.dp))
                             .clickable { save(); onBond(b) }.padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(32.dp).clip(CircleShape).background(t.color), contentAlignment = Alignment.Center) { Icon(t.icon, null, tint = Color.White, modifier = Modifier.size(17.dp)) }
+                        Box(Modifier.size(32.dp).clip(CircleShape).background(b.color), contentAlignment = Alignment.Center) { Icon(b.glyph, null, tint = Color.White, modifier = Modifier.size(17.dp)) }
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(b.label.ifBlank { stringResource(t.label) }, style = UType.Strong.copy(fontSize = 14.sp))
-                            Text(if (b.fromId == person.id) "→ ${other.name}" else "← ${other.name}", style = UType.Small.copy(color = U.c.muted))
+                            Text(bondWord(b), style = UType.Strong.copy(fontSize = 14.sp))
+                            Text(if (b.mutual) "↔ ${other.name}" else if (b.fromId == person.id) "→ ${other.name}" else "← ${other.name}", style = UType.Small.copy(color = U.c.muted))
                         }
                         Portrait(other, colorOf(other, people), 34.dp)
                     }
@@ -926,22 +911,42 @@ private fun FacePicker(people: List<Person>, chosen: Long, except: Long?, onPick
     }
 }
 
-/** Two people and what the first is to the second: the pair at the top as it will read, the faces and kinds to pick below. */
+/** Kinds of bond that mostly go both ways: a new one of these starts mutual (#165). */
+private val both = setOf(Tie.FRIEND, Tie.FAMILY, Tie.ALLY, Tie.RIVAL, Tie.ENEMY)
+
+/**
+ * Two people and what the first is to the second, or both to each other: the pair at the top as it will read, the faces
+ * and kinds to pick below. The reader's own kinds, from [every] book, stand among the others (#166), each with the glyph
+ * and colour it was given (#167).
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun BondSheet(book: Book, people: List<Person>, bond: Bond?, start: Long, onDismiss: () -> Unit) {
+private fun BondSheet(book: Book, people: List<Person>, bond: Bond?, start: Long, every: List<Bond>, onDismiss: () -> Unit) {
     val container = LocalContext.current.container
     var from by remember { mutableStateOf(bond?.fromId ?: start) }
     var to by remember { mutableStateOf(bond?.toId ?: people.first { it.id != start }.id) }
     var kind by remember { mutableStateOf(Tie.of(bond?.kind.orEmpty()).takeIf { bond != null } ?: Tie.FRIEND) }
     var label by remember { mutableStateOf(bond?.label.orEmpty()) }
+    var glyph by remember { mutableStateOf(bond?.icon.orEmpty()) }
+    var argb by remember { mutableStateOf(bond?.argb ?: 0L) }
+    // Said by the reader, or what the kind mostly is.
+    var said by remember { mutableStateOf(bond?.mutual) }
+    val mutual = said ?: (kind in both)
+    var looking by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf<String?>(null) }
+    var dropping by remember { mutableStateOf(false) }
     val a = people.firstOrNull { it.id == from } ?: people.first()
     val z = people.firstOrNull { it.id == to } ?: people.first { it.id != a.id }
+    val draft = (bond ?: Bond(bookId = book.id, fromId = from, toId = to)).copy(fromId = from, toId = to, kind = kind.name, label = label.trim(), mutual = mutual, icon = glyph, argb = argb)
+    val color = draft.color
+    val own = remember(every) { Cast.ownTies(every) }
+    val mine = own.firstOrNull { label.isNotBlank() && Cast.sameTie(it, draft) }
+    fun take(o: Bond) { kind = Tie.of(o.kind); label = o.label.trim(); glyph = o.icon; argb = o.argb; renaming = null }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = U.c.bg) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 20.dp)) {
             // The pair as the map will show it.
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brush.horizontalGradient(listOf(colorOf(a, people).copy(alpha = 0.16f), kind.color.copy(alpha = 0.16f), colorOf(z, people).copy(alpha = 0.16f))))
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brush.horizontalGradient(listOf(colorOf(a, people).copy(alpha = 0.16f), color.copy(alpha = 0.16f), colorOf(z, people).copy(alpha = 0.16f))))
                     .padding(vertical = 16.dp, horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -950,34 +955,126 @@ private fun BondSheet(book: Book, people: List<Person>, bond: Bond?, start: Long
                     Text(a.name, style = UType.Strong.copy(fontSize = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(46.dp).clip(CircleShape).background(kind.color), contentAlignment = Alignment.Center) { Icon(kind.icon, null, tint = Color.White, modifier = Modifier.size(24.dp)) }
-                    Text(label.ifBlank { stringResource(kind.label) }, style = UType.Small.copy(color = kind.color, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
-                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = kind.color, modifier = Modifier.size(18.dp))
+                    Box(Modifier.size(46.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) { Icon(draft.glyph, null, tint = Color.White, modifier = Modifier.size(24.dp)) }
+                    Text(bondWord(draft), style = UType.Small.copy(color = color, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                    Icon(if (mutual) Icons.Rounded.SyncAlt else Icons.AutoMirrored.Rounded.ArrowForward, null, tint = color, modifier = Modifier.size(20.dp))
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Portrait(z, colorOf(z, people), 68.dp, ring = 3.dp)
                     Text(z.name, style = UType.Strong.copy(fontSize = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                 }
             }
+            // Both ways with one line, not two drawn apart (#165).
+            Row(
+                Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(14.dp)).background(U.c.surface).border(1.dp, if (mutual) color else U.c.line, RoundedCornerShape(14.dp))
+                    .toggleable(mutual, role = androidx.compose.ui.semantics.Role.Switch) { said = it }.padding(start = 14.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.bond_mutual), style = UType.Strong.copy(fontSize = 14.sp))
+                    Text(stringResource(if (mutual) R.string.bond_mutual_on else R.string.bond_mutual_off, a.name, z.name), style = UType.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                androidx.compose.material3.Switch(mutual, null, colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = color))
+            }
             Heading(stringResource(R.string.bond_from))
             FacePicker(people, from, null) { from = it; if (to == it) to = people.first { p -> p.id != it }.id }
             Heading(stringResource(R.string.bond_label))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Tie.entries.forEach { t -> GlyphChip(stringResource(t.label), t.icon, t.color, kind == t) { kind = t } }
+                Tie.entries.forEach { t ->
+                    GlyphChip(stringResource(t.label), t.icon, t.color, mine == null && kind == t) {
+                        // Off one of the reader's own: its words and glyph go with it.
+                        if (mine != null) { label = ""; glyph = ""; argb = 0L }
+                        kind = t; renaming = null
+                    }
+                }
+                own.forEach { o -> GlyphChip(o.label.trim(), o.glyph, o.color, mine === o) { take(o) } }
+                Row(
+                    Modifier.clip(RoundedCornerShape(12.dp)).border(1.dp, U.c.accent.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+                        .clickable { kind = Tie.OTHER; label = ""; glyph = ""; argb = 0L; looking = true; renaming = null }.padding(horizontal = 11.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.Add, null, tint = U.c.accent, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(R.string.tie_own), style = UType.Button.copy(color = U.c.accent, fontSize = 13.sp))
+                }
             }
-            Spacer(Modifier.height(10.dp))
-            UTextField(label, { label = it.take(30) }, placeholder = stringResource(R.string.bond_word))
+            // One of the reader's own can be put in other words or taken off the list, for everyone at once (#166).
+            if (mine != null) Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                val words = renaming
+                if (words == null) {
+                    TextButton(onClick = { renaming = mine.label.trim() }) { Text(stringResource(R.string.tie_rename), color = U.c.accent, style = UType.Button.copy(fontSize = 13.sp)) }
+                    TextButton(onClick = { dropping = true }) { Text(stringResource(R.string.tie_delete), color = U.c.danger, style = UType.Button.copy(fontSize = 13.sp)) }
+                } else {
+                    UTextField(words, { renaming = it.replace("\n", "").take(30) }, Modifier.weight(1f), placeholder = stringResource(R.string.bond_word))
+                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        Modifier.size(48.dp).clip(CircleShape).background(if (words.isBlank()) U.c.surface2 else U.c.accent).clickable(enabled = words.isNotBlank()) {
+                            // Words of one already there join it, glyph and all.
+                            val into = own.firstOrNull { it !== mine && Cast.sameTie(it, mine.copy(label = words)) }
+                            val new = into?.label?.trim() ?: words.trim()
+                            val g = into?.icon ?: glyph
+                            val c = into?.argb ?: argb
+                            container.write { dao().updateBonds(every.filter { Cast.sameTie(it, mine) }.map { it.copy(label = new, icon = g, argb = c) }) }
+                            label = new; glyph = g; argb = c; renaming = null
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Icons.Rounded.Check, stringResource(R.string.save), tint = if (words.isBlank()) U.c.muted else U.c.onAccent) }
+                }
+            }
+            if (mine == null || renaming == null) {
+                Spacer(Modifier.height(10.dp))
+                UTextField(label, {
+                    label = it.replace("\n", "").take(30)
+                    // The words of one of the reader's own bring its glyph with them.
+                    if (glyph.isBlank() && argb == 0L) own.firstOrNull { o -> o.kind == kind.name && o.label.trim().equals(label.trim(), true) }?.let { o -> glyph = o.icon; argb = o.argb }
+                }, placeholder = stringResource(R.string.bond_word))
+            }
+            if (label.isNotBlank() || looking) {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).clickable { looking = !looking }.padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(28.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) { Icon(draft.glyph, null, tint = Color.White, modifier = Modifier.size(16.dp)) }
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.tie_look), style = UType.Strong.copy(fontSize = 14.sp), modifier = Modifier.weight(1f))
+                    Icon(if (looking) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = U.c.muted)
+                }
+                if (looking) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        @Composable
+                        fun pick(icon: ImageVector, word: String?, on: Boolean, onPick: () -> Unit) = Box(
+                            Modifier.size(42.dp).clip(CircleShape).background(if (on) color else U.c.surface).border(1.dp, if (on) color else U.c.line, CircleShape).clickable(onClick = onPick),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(icon, word, tint = if (on) Color.White else U.c.muted, modifier = Modifier.size(21.dp)) }
+                        pick(kind.icon, stringResource(R.string.tie_default), glyph.isBlank()) { glyph = "" }
+                        TieGlyph.entries.forEach { g -> pick(g.icon, g.name.lowercase(), glyph == g.name) { glyph = g.name } }
+                    }
+                    FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        tieInks.forEach { ink ->
+                            val on = color == Color(ink)
+                            Box(Modifier.size(34.dp).clip(CircleShape).background(Color(ink)).border(if (on) 3.dp else 0.dp, if (on) U.c.ink else Color.Transparent, CircleShape).clickable { argb = ink })
+                        }
+                    }
+                }
+            }
             Heading(stringResource(R.string.bond_to))
             FacePicker(people, to, from) { to = it }
             Spacer(Modifier.height(20.dp))
             PrimaryButton(stringResource(R.string.save), {
-                val b = (bond ?: Bond(bookId = book.id, fromId = from, toId = to)).copy(fromId = from, toId = to, kind = kind.name, label = label.trim())
-                container.write { if (bond == null) dao().insertBond(b) else dao().updateBond(b) }
+                container.write { dao().saveBond(draft) }
                 onDismiss()
-            }, Modifier.fillMaxWidth(), enabled = from != to, color = kind.color)
+            }, Modifier.fillMaxWidth(), enabled = from != to, color = color)
             if (bond != null) TextButton(onClick = { container.write { dao().deleteBond(bond) }; onDismiss() }, Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp)) {
                 Text(stringResource(R.string.bond_delete), color = U.c.danger, style = UType.Button)
             }
         }
     }
+    if (dropping && mine != null) app.familiar.ui.components.ConfirmDialog(
+        title = stringResource(R.string.tie_delete), text = stringResource(R.string.tie_delete_q, mine.label.trim()), confirm = stringResource(R.string.delete), danger = true,
+        onConfirm = {
+            container.write { dao().updateBonds(every.filter { Cast.sameTie(it, mine) }.map { it.copy(label = "", icon = "", argb = 0) }) }
+            label = ""; glyph = ""; argb = 0L; dropping = false
+        },
+        onDismiss = { dropping = false },
+    )
 }

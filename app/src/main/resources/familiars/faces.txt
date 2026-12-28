@@ -573,3 +573,17 @@ bowerbird_ancient_shadow 22 24 31 34 38 25 46 34
 bowerbird_ancient_bloom 19 25 27 34 33 25 42 34
 bowerbird_ancient_sage 19 25 28 35 34 26 43 35
 bowerbird_ancient_wild 24 25 32 34 38 25 47 34
+jumper_baby 31 56 38 63 42 56 44 58
+jumper_young 30 49 37 55 43 49 50 55
+jumper_adult 28 42 36 49 43 42 51 49
+jumper_ancient 31 34 34 37 45 33 55 42
+jumper_adult_astral 28 44 37 52 42 44 50 52
+jumper_adult_shadow 28 44 37 52 42 44 50 52
+jumper_adult_bloom 27 44 36 52 42 44 50 52
+jumper_adult_sage 27 44 36 53 41 44 50 53
+jumper_adult_wild 27 44 36 51 42 44 50 51
+jumper_ancient_astral 30 31 39 39 44 33 53 41
+jumper_ancient_shadow 29 31 38 39 44 33 53 41
+jumper_ancient_bloom 28 31 38 40 43 32 53 41
+jumper_ancient_sage 27 30 38 39 42 32 53 41
+jumper_ancient_wild 28 31 38 40 43 32 53 41

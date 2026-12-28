@@ -69,9 +69,9 @@ fun DenScene(
             List(Room.FRAMES) { Room.scene(placed, books, night, it, season, sky, toys = false, moves = moves, daylight = daylight).bitmap() }
         }.also { RoomCache.put(key, it) }
     }
-    // The playthings, laid in front of the familiars so no tail hides them.
-    val toys by produceState(null as List<ImageBitmap>?, placed, night, moves) {
-        value = withContext(Dispatchers.Default) { List(Room.FRAMES) { Room.toys(placed, night, it, moves)?.bitmap() ?: return@withContext null } }
+    // The playthings, apart from the room: they roll a little when the den opens and then lie still.
+    val toys by produceState(null as ImageBitmap?, placed, night, moves) {
+        value = withContext(Dispatchers.Default) { Room.toys(placed, night, moves)?.bitmap() }
     }
     // Drawn again when the art style is switched in the settings, not only when the familiar changes.
     val classic = app.familiar.ui.pix.Sprites.classic
@@ -120,6 +120,7 @@ fun DenScene(
         val f = frames[(t * 3 * Room.STEP).toInt() % frames.size]
         drawRect(androidx.compose.ui.graphics.Color(0xFF2A2030), size = size)
         drawImage(f, dstOffset = IntOffset(ox, oy), dstSize = IntSize(Room.W * k, Room.H * k), filterQuality = FilterQuality.None)
+        toys?.let { drawImage(it, dstOffset = IntOffset(ox + (Room.roll(t) * k).toInt(), oy), dstSize = IntSize(Room.W * k, Room.H * k), filterQuality = FilterQuality.None) }
         // Familiars stand on the floor and breathe up from it; the hop lifts them smoothly, off the room's grid.
         // Pictures come DETAIL times finer than the room's grid (Px.bitmap): placed by that grid.
         val d = app.familiar.ui.pix.DETAIL
@@ -143,7 +144,6 @@ fun DenScene(
             val img = p.at(t * 6)
             familiar(img, ox + ((Room.W - img.width / d) / 2 + shift) * k, oy + (Room.FLOOR_Y - img.height / d + 3) * k - (hop.value * 6 * k).toInt(), breath(look, t))
         }
-        toys?.let { drawImage(it[(t * 3 * Room.STEP).toInt() % it.size], dstOffset = IntOffset(ox, oy), dstSize = IntSize(Room.W * k, Room.H * k), filterQuality = FilterQuality.None) }
     }
 }
 

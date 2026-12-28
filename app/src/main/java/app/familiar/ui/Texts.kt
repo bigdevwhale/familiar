@@ -57,6 +57,7 @@ fun genreRes(g: Genre): Int = (
         Genre.HISTORY -> R.string.g_history
         Genre.NONFICTION -> R.string.g_nonfiction
         Genre.POETRY -> R.string.g_poetry
+        Genre.COMICS -> R.string.g_comics
         Genre.OTHER -> R.string.g_other
     }
 )
@@ -107,6 +108,7 @@ fun speciesRes(sp: Species): Int = (
         Species.BOWERBIRD -> R.string.sp_bowerbird
         Species.WEREWOLF -> R.string.sp_werewolf
         Species.BAT -> R.string.sp_bat
+        Species.JUMPER -> R.string.sp_jumper
     }
 )
 
@@ -154,6 +156,7 @@ fun speciesLore(sp: Species): String = stringResource(
         Species.BOWERBIRD -> R.string.lore_bowerbird
         Species.WEREWOLF -> R.string.lore_werewolf
         Species.BAT -> R.string.lore_bat
+        Species.JUMPER -> R.string.lore_jumper
     }
 )
 
@@ -202,6 +205,7 @@ fun speciesLoves(sp: Species): String = stringResource(
         Species.BOWERBIRD -> R.string.loves_bowerbird
         Species.WEREWOLF -> R.string.loves_werewolf
         Species.BAT -> R.string.loves_bat
+        Species.JUMPER -> R.string.loves_jumper
     }
 )
 
@@ -246,6 +250,7 @@ fun speciesHow(sp: Species): String = when (sp) {
     Species.BOWERBIRD -> pluralStringResource(R.plurals.how_bowerbird, Unlocks.BOWERBIRD_THINGS, Unlocks.BOWERBIRD_THINGS)
     Species.WEREWOLF -> stringResource(R.string.how_werewolf)
     Species.BAT -> pluralStringResource(R.plurals.how_bat, Unlocks.BAT_DUSKS, Unlocks.BAT_DUSKS)
+    Species.JUMPER -> stringResource(R.string.how_jumper)
     else -> pluralStringResource(R.plurals.how_starter, Unlocks.STARTERS_BOOKS, Unlocks.STARTERS_BOOKS)
 }
 
@@ -356,6 +361,7 @@ fun trinketName(t: Trinket): String = stringResource(
         Trinket.OLD_COIN -> R.string.tk_old_coin
         Trinket.SPECTACLES -> R.string.tk_spectacles
         Trinket.PRESSED_FLOWER -> R.string.tk_pressed_flower
+        Trinket.INK_BRUSH -> R.string.tk_ink_brush
         Trinket.PUMPKIN -> R.string.tk_pumpkin
         Trinket.SNOW_GLOBE -> R.string.tk_snow_globe
         Trinket.VALENTINE -> R.string.tk_valentine
@@ -387,6 +393,7 @@ fun trinketText(t: Trinket): String = stringResource(
         Trinket.OLD_COIN -> R.string.tkt_old_coin
         Trinket.SPECTACLES -> R.string.tkt_spectacles
         Trinket.PRESSED_FLOWER -> R.string.tkt_pressed_flower
+        Trinket.INK_BRUSH -> R.string.tkt_ink_brush
         Trinket.PUMPKIN -> R.string.tkt_pumpkin
         Trinket.SNOW_GLOBE -> R.string.tkt_snow_globe
         Trinket.VALENTINE -> R.string.tkt_valentine

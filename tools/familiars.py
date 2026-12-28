@@ -24,7 +24,7 @@ SPECIES = ["mimic", "kitsune", "slime", "dragon", "phoenix", "griffin", "owlbear
            "hydra", "bayun", "snail", "salamander", "automaton", "pixie", "raven", "sphinx", "owlet",
            "wisp", "lovebirds", "ferret", "kraken", "hare", "sloth",
            "toad", "mouse", "raccoon", "myna", "yeti", "tortoise",
-           "chameleon", "spider", "bumblebee", "bowerbird", "werewolf", "bat"]
+           "chameleon", "spider", "bumblebee", "bowerbird", "werewolf", "bat", "jumper"]
 STAGES = ["baby", "young", "adult", "ancient"]
 SIZE = 80
 GROUND = 77          # the bottom row a familiar stands on
@@ -423,8 +423,10 @@ def eye_mask(sprite, box, glasses=False, core=False):
 
 
 # The eggs: two sheets of seven, one of nine and three of six (art/eggs/eggs_1.png ... eggs_6.png), in this order.
-EGGS = [SPECIES[:7], SPECIES[7:14], SPECIES[14:23], SPECIES[23:29], SPECIES[29:35], SPECIES[35:]]
+EGGS = [SPECIES[:7], SPECIES[7:14], SPECIES[14:23], SPECIES[23:29], SPECIES[29:35], SPECIES[35:41], SPECIES[41:]]
 EGG_W, EGG_H = 34, 42
+# Drawn one to a sheet, and so at a size of their own.
+ALONE = {"jumper"}
 
 
 def eggs():
@@ -451,10 +453,10 @@ def eggs():
     k = min(min(EGG_W / p.shape[1], EGG_H / p.shape[0]) for name, p in parts if name in first)
     # The new sheets drew their eggs bigger: they are brought to the old ones' usual width.
     old_w = sorted(p.shape[1] for name, p in parts if name in first)
-    new_w = sorted(p.shape[1] for name, p in parts if name not in first)
+    new_w = sorted(p.shape[1] for name, p in parts if name not in first and name not in ALONE)
     k_new = old_w[len(old_w) // 2] / new_w[len(new_w) // 2] * k if new_w else k
     for name, part in parts:
-        kk = k if name in first else k_new
+        kk = k if name in first else min(38 / part.shape[1], EGG_H / part.shape[0]) if name in ALONE else k_new
         w, h = max(1, round(part.shape[1] * kk)), max(1, round(part.shape[0] * kk))
         sprite = np.zeros((SIZE, SIZE, 4), np.uint8)
         ox, oy = (SIZE - w) // 2, GROUND + 1 - h

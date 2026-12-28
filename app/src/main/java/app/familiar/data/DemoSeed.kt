@@ -138,6 +138,7 @@ object DemoSeed {
             Triple(Species.CHAMELEON, "Гамлет" to "Hamlet", 4300), Triple(Species.SPIDER, "Пряха" to "Spinner", 1300),
             Triple(Species.BUMBLEBEE, "Медок" to "Honey", 650), Triple(Species.BOWERBIRD, "Бусинка" to "Bead", 4200),
             Triple(Species.WEREWOLF, "Лунный" to "Moony", 1250), Triple(Species.BAT, "Сумерка" to "Dusky", 4400),
+            Triple(Species.JUMPER, "Клякса" to "Inkblot", 1300),
         ).also { extra -> met = extra.sumOf { it.third } }.forEachIndexed { i, (sp, names, mana) ->
             dao.insertPet(Pet(species = sp.name, name = if (ru) names.first else names.second, joined = at(start.plusDays(i * 6L), 20, 0), mana = mana, trait = traits[i % traits.size].name))
         }
@@ -172,6 +173,24 @@ object DemoSeed {
             listOf(Triple(0, 1, "LOVE"), Triple(0, 2, "FRIEND"), Triple(3, 0, "ENEMY"), Triple(4, 0, "MENTOR")).forEach { (a, b, k) ->
                 dao.insertBond(Bond(bookId = wind.id, fromId = ids[a], toId = ids[b], kind = k, label = if (k == "MENTOR") (if (ru) "учитель" else "teacher") else ""))
             }
+        }
+        // A big cast, for the wide map (#172), and a bond in the reader's own words with its glyph (#167).
+        byTitle[if (ru) "Дюна" else "Dune"]?.let { dune ->
+            val names = listOf(
+                "Paul" to "Пол", "Jessica" to "Джессика", "Leto" to "Лето", "Chani" to "Чани", "Stilgar" to "Стилгар", "Gurney" to "Гурни", "Duncan" to "Дункан", "Thufir" to "Туфир",
+                "Yueh" to "Юэ", "Baron" to "Барон", "Feyd" to "Фейд", "Rabban" to "Раббан", "Piter" to "Питер", "Shaddam" to "Шаддам", "Irulan" to "Ирулан", "Kynes" to "Кайнс",
+            )
+            val roles = mapOf(0 to "HERO", 3 to "ALLY", 4 to "ALLY", 9 to "VILLAIN", 10 to "VILLAIN", 8 to "MYSTERY")
+            val ids = names.mapIndexed { i, (en, rus) -> dao.insertCharacter(Person(bookId = dune.id, name = if (ru) rus else en, role = roles[i].orEmpty(), at = at(today.minusDays(40), 20, i))) }
+            fun tie(a: Int, b: Int, kind: String, mutual: Boolean = false, own: Pair<String, String>? = null, icon: String = "", argb: Long = 0) =
+                Bond(bookId = dune.id, fromId = ids[a], toId = ids[b], kind = kind, mutual = mutual, label = own?.let { if (ru) it.second else it.first }.orEmpty(), icon = icon, argb = argb)
+            val arms = "comrades in arms" to "соратники"
+            listOf(
+                tie(0, 1, "FAMILY", true), tie(0, 2, "FAMILY", true), tie(1, 2, "LOVE", true), tie(0, 3, "LOVE", true), tie(3, 4, "FAMILY", true), tie(4, 0, "ALLY", true),
+                tie(5, 0, "MENTOR"), tie(6, 0, "MENTOR"), tie(5, 6, "OTHER", true, arms, "MEDAL", 0xFF5B82D6), tie(6, 7, "OTHER", true, arms, "MEDAL", 0xFF5B82D6),
+                tie(8, 2, "ENEMY"), tie(9, 2, "ENEMY", true), tie(9, 10, "FAMILY", true), tie(9, 11, "FAMILY", true), tie(12, 9, "ALLY"), tie(10, 0, "RIVAL", true),
+                tie(13, 14, "FAMILY", true), tie(13, 9, "ALLY", true), tie(15, 3, "FAMILY", true), tie(15, 4, "FRIEND", true),
+            ).forEach { dao.insertBond(it) }
         }
         // Ratings on the finished ones.
         dao.books().filter { it.shelfOf == Shelf.DONE }.forEachIndexed { i, b -> dao.updateBook(b.copy(rating = listOf(10, 7, 10, 10, 8, 10, 8)[i % 7])) }

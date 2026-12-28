@@ -156,6 +156,7 @@ private fun prophecy(g: Genre): String = stringResource(
         Genre.HISTORY -> R.string.prophecy_history
         Genre.NONFICTION -> R.string.prophecy_nonfiction
         Genre.POETRY -> R.string.prophecy_poetry
+        Genre.COMICS -> R.string.prophecy_comics
         Genre.OTHER -> R.string.prophecy_other
     }
 )

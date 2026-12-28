@@ -207,6 +207,9 @@ data class Person(
     val role: String = "",
     /** They belong to the whole cycle [bookId] is a volume of, and show in every volume (#159). */
     @ColumnInfo(defaultValue = "0") val shared: Boolean = false,
+    /** Where the reader put them on the map of who is who (#161), in dp from its middle; null while they stand where the map puts them. */
+    val x: Float? = null,
+    val y: Float? = null,
 )
 
 /** How two people of a book stand to each other (#146): «brother», «enemy», «loves»; read from [fromId] to [toId]. */
@@ -219,6 +222,11 @@ data class Bond(
     val label: String = "",
     /** What kind of bond ([app.familiar.ui.books.Tie] name): friends, love, family, enemies; [label] is the reader's own word for it. */
     val kind: String = "",
+    /** It goes both ways: friends to each other, not one to the other (#165). */
+    @ColumnInfo(defaultValue = "0") val mutual: Boolean = false,
+    /** The glyph ([app.familiar.ui.books.TieGlyph] name) and colour the reader gave a bond in their own words (#167); empty and 0 for the kind's. */
+    @ColumnInfo(defaultValue = "") val icon: String = "",
+    @ColumnInfo(defaultValue = "0") val argb: Long = 0,
 )
 
 class Snapshot(
@@ -323,6 +331,26 @@ abstract class FamiliarDao {
     @Update abstract suspend fun updateBond(b: Bond)
     @Delete abstract suspend fun deleteBond(b: Bond)
 
+    /** Several bonds changed at once: one's own kind of bond renamed, given another glyph or taken away everywhere (#166). */
+    @Transaction
+    open suspend fun updateBonds(l: List<Bond>) = l.forEach { updateBond(it) }
+
+    /**
+     * Writes [b] down, new when its id is 0. A bond that goes both ways takes the place of the same one drawn the other
+     * way before; and every bond in the same words, in any book, takes its glyph and colour.
+     */
+    @Transaction
+    open suspend fun saveBond(b: Bond) {
+        val id = if (b.id == 0L) insertBond(b) else { updateBond(b); b.id }
+        bonds().forEach { o ->
+            when {
+                o.id == id -> {}
+                b.mutual && o.fromId == b.toId && o.toId == b.fromId && app.familiar.domain.Cast.sameTie(o, b) -> deleteBond(o)
+                b.label.isNotBlank() && app.familiar.domain.Cast.sameTie(o, b) && (o.icon != b.icon || o.argb != b.argb) -> updateBond(o.copy(icon = b.icon, argb = b.argb))
+            }
+        }
+    }
+
     /** Several people changed at once: a part renamed or taken away everywhere (#164). */
     @Transaction
     open suspend fun updateCharacters(l: List<Person>) = l.forEach { updateCharacter(it) }
@@ -393,7 +421,7 @@ abstract class FamiliarDao {
 // Every schema change gets a new version and a migration that keeps what's there (1.1.0 lost data without one).
 @Database(
     entities = [Book::class, Reading::class, Pet::class, Find::class, Quote::class, Person::class, Bond::class],
-    version = 16,
+    version = 17,
     exportSchema = true,
     autoMigrations = [AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8), AutoMigration(from = 8, to = 9), AutoMigration(from = 9, to = 10), AutoMigration(from = 14, to = 15)],
 )
@@ -404,7 +432,7 @@ abstract class FamiliarDatabase : RoomDatabase() {
         fun create(context: Context, name: String = "familiar.db"): FamiliarDatabase =
             Room.databaseBuilder(context.applicationContext, FamiliarDatabase::class.java, name)
                 // Only a database older than the migrations (1.0.0) starts fresh (and onboarding again, see FamiliarApp).
-                .addMigrations(M10_11, M11_12, M12_13, M13_14, M14_15, M15_16)
+                .addMigrations(M10_11, M11_12, M12_13, M13_14, M14_15, M15_16, M16_17)
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
     }
@@ -454,5 +482,16 @@ internal val M14_15 = object : androidx.room.migration.Migration(14, 15) {
 internal val M15_16 = object : androidx.room.migration.Migration(15, 16) {
     override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `characters` ADD COLUMN `shared` INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+/** A bond can go both ways and have a glyph and colour of its own (#165, #167); a character keeps the place they were put at on the map (#161). */
+internal val M16_17 = object : androidx.room.migration.Migration(16, 17) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `characters` ADD COLUMN `x` REAL")
+        db.execSQL("ALTER TABLE `characters` ADD COLUMN `y` REAL")
+        db.execSQL("ALTER TABLE `bonds` ADD COLUMN `mutual` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `bonds` ADD COLUMN `icon` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `bonds` ADD COLUMN `argb` INTEGER NOT NULL DEFAULT 0")
     }
 }

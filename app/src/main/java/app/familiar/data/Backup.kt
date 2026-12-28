@@ -152,9 +152,10 @@ object Backup {
         }))
         .put("characters", JSONArray(s.characters.map {
             JSONObject().put("id", it.id).put("bookId", it.bookId).put("name", it.name).put("about", it.about).put("picture", it.picture).put("at", it.at).put("role", it.role).put("shared", it.shared)
+                .apply { if (it.x != null && it.y != null) put("x", it.x.toDouble()).put("y", it.y.toDouble()) }
         }))
         .put("bonds", JSONArray(s.bonds.map {
-            JSONObject().put("id", it.id).put("bookId", it.bookId).put("fromId", it.fromId).put("toId", it.toId).put("label", it.label).put("kind", it.kind)
+            JSONObject().put("id", it.id).put("bookId", it.bookId).put("fromId", it.fromId).put("toId", it.toId).put("label", it.label).put("kind", it.kind).put("mutual", it.mutual).put("icon", it.icon).put("argb", it.argb)
         }))
         .apply { if (settings != null) put("settings", settings) }
 
@@ -200,12 +201,13 @@ object Backup {
             pets = root.list("pets") { Pet(getLong("id"), getString("species"), getString("name"), getLong("joined"), getInt("mana"), optBoolean("active"), optBoolean("shiny"), optString("trait"), optString("form")) },
             finds = root.list("finds") { Find(getLong("id"), getString("kind"), getLong("at"), optLong("petId"), optLong("readingId")) },
             quotes = root.list("quotes") { Quote(getLong("id"), getLong("bookId"), getString("text"), optInt("page"), getLong("at"), optBoolean("note"), optString("picture").let { moved[it] ?: it }, optBoolean("fav")) },
-            characters = root.list("characters") { Person(getLong("id"), getLong("bookId"), getString("name"), optString("about"), optString("picture").let { moved[it] ?: it }, getLong("at"), optString("role"), optBoolean("shared")) },
-            bonds = root.list("bonds") { Bond(getLong("id"), getLong("bookId"), getLong("fromId"), getLong("toId"), optString("label"), optString("kind")) },
+            characters = root.list("characters") { Person(getLong("id"), getLong("bookId"), getString("name"), optString("about"), optString("picture").let { moved[it] ?: it }, getLong("at"), optString("role"), optBoolean("shared"), optF("x"), optF("y")) },
+            bonds = root.list("bonds") { Bond(getLong("id"), getLong("bookId"), getLong("fromId"), getLong("toId"), optString("label"), optString("kind"), optBoolean("mutual"), optString("icon"), optLong("argb")) },
         )
     }
 
     private fun JSONObject.optL(key: String): Long? = if (!has(key) || isNull(key)) null else getLong(key)
+    private fun JSONObject.optF(key: String): Float? = if (!has(key) || isNull(key)) null else getDouble(key).toFloat()
     private fun JSONObject.optI(key: String): Int? = if (!has(key) || isNull(key)) null else getInt(key)
 
     private fun <T> JSONObject.list(key: String, read: JSONObject.() -> T): List<T> {

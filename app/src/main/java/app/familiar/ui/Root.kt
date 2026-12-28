@@ -193,7 +193,7 @@ class Go(private val nav: NavHostController) {
 val lastFeast = MutableStateFlow<Library.Result?>(null)
 
 @Composable
-fun FamiliarRoot(settings: Settings, dim: (Boolean) -> Unit) {
+fun FamiliarRoot(settings: Settings, dim: (Boolean) -> Unit, asked: String? = null, went: () -> Unit = {}) {
     val context = LocalContext.current
     val container = context.container
     val nav = rememberNavController()
@@ -260,6 +260,12 @@ fun FamiliarRoot(settings: Settings, dim: (Boolean) -> Unit) {
     // A ritual left burning comes back to the front once, when the app opens.
     LaunchedEffect(Unit) {
         settings.ritual?.let { if (settings.onboarded) go.ritual(it.bookId) }
+    }
+    // From the widget of quotes to the album (#168); a candle that burns is not left for it.
+    LaunchedEffect(asked, loaded) {
+        if (asked == null || !loaded) return@LaunchedEffect
+        if (asked == app.familiar.MainActivity.QUOTES && settings.onboarded && settings.ritual == null) go.quotes()
+        went()
     }
     // Onboarded elsewhere (a restored backup, the demo seed): leave the welcome screens.
     LaunchedEffect(settings.onboarded, route) {

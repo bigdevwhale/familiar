@@ -342,6 +342,26 @@ class RenderArt {
         }
     }
 
+    /** The quote widget as the home screen draws it: short, long and none, wide and narrow. */
+    @Test
+    fun quoteWidget() {
+        val c = org.robolectric.RuntimeEnvironment.getApplication()
+        val dp = c.resources.displayMetrics.density
+        val book = app.familiar.data.Book(title = "Имя ветра", author = "Патрик Ротфусс", genre = "FANTASY", pages = 662, added = 0L)
+        val short = app.familiar.data.Quote(bookId = 1, text = "Рукописи не горят.", at = 0L)
+        val long = app.familiar.data.Quote(bookId = 1, text = "Больше всего нас учат вопросы, на которые мы не можем ответить. Они учат нас думать. Если дать человеку ответ, он получит лишь крупицу знаний. Но дайте ему вопрос, и он сам отыщет ответы.", at = 0L)
+        var n = 0
+        for (q in listOf(short, long, null)) for ((w, h) in listOf(250 to 110, 340 to 180, 130 to 110)) {
+            val v = app.familiar.widget.QuoteWidget.views(c, c, q, if (q == null) null else book, w, h, dp).apply(c, android.widget.FrameLayout(c))
+            val pw = (w * dp).toInt(); val ph = (h * dp).toInt()
+            v.measure(android.view.View.MeasureSpec.makeMeasureSpec(pw, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(ph, android.view.View.MeasureSpec.EXACTLY))
+            v.layout(0, 0, pw, ph)
+            val bmp = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888)
+            v.draw(android.graphics.Canvas(bmp))
+            File(out, "quote_${n++}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
     /** Every familiar asleep at every stage, and the demo's kitsune as it sleeps on Samhain in its shadow form. */
     @Test
     fun asleep() = sheet("asleep", Species.entries.map { sp ->

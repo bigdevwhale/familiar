@@ -216,6 +216,8 @@ object Import {
 
     /** Words in a site's genre names that tell which of ours it is, the more telling ones first. */
     private val WORDS = listOf(
+        // What a book is drawn as says more than what it is about: "Фэнтези-манга" is manga (#150).
+        Genre.COMICS to listOf("комикс", "манга", "манги", "манхва", "маньхуа", "графический роман", "графические романы", "comic", "manga", "manhwa", "manhua", "graphic novel"),
         Genre.HORROR to listOf("ужас", "хоррор", "horror", "мистик"),
         // Before mystery: "Детективное фэнтези" is fantasy first.
         Genre.FANTASY to listOf("фэнтези", "fantasy", "сказк"),

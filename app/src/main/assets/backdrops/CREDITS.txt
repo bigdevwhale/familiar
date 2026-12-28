@@ -10,4 +10,5 @@ classic.jpg: "Books Old" by Michal Jarmoluk, https://creativecommons.org/publicd
 history.jpg: "medieval castle hill town Luxembourg" by unknown, https://creativecommons.org/publicdomain/zero/1.0/, https://www.rawpixel.com/image/3291409/free-photo-image-cottage-architecture-building
 nonfiction.jpg: "Smartphone Mobile" by Raymond Sam, https://creativecommons.org/publicdomain/zero/1.0/, https://stocksnap.io/photo/smartphone-mobile-FFFK9P5EI6
 poetry.jpg: "Lavender Field" by Christopher Burns, https://creativecommons.org/publicdomain/zero/1.0/, https://stocksnap.io/photo/lavender-field-1QFT6K7S1N
+comics.jpg: drawn for Familiar with an image model
 other.jpg: "Still Items" by Aaron Burden, https://creativecommons.org/publicdomain/zero/1.0/, https://stocksnap.io/photo/still-items-0DS255SCBZ

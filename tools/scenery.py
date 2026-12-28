@@ -283,6 +283,8 @@ BADGES = [
     "guests", "shiny", "finds", "seasonal", "treasure", "dreams", "furniture",
     "quests", "items",
 ]
+# Drawn later, each on a sheet of its own (art/badges/badges_11.png ...).
+BADGES_LATER = [["comics"]]
 BADGES_PER_SHEET = 7
 # The canvas of a medal's picture (Badges.ART in the app), and how much of it the picture may fill:
 # it sits on a round field, so its corners stay clear of the rim.
@@ -292,7 +294,7 @@ BADGE, BADGE_FILL = 24, 18
 def badges():
     out = os.path.join(RES, "badges")
     os.makedirs(out, exist_ok=True)
-    sheets = [BADGES[i:i + BADGES_PER_SHEET] for i in range(0, len(BADGES), BADGES_PER_SHEET)]
+    sheets = [BADGES[i:i + BADGES_PER_SHEET] for i in range(0, len(BADGES), BADGES_PER_SHEET)] + BADGES_LATER
     for n, names in enumerate(sheets, start=1):
         path = os.path.join(ART, "badges", f"badges_{n:02d}.png")
         if not os.path.exists(path):

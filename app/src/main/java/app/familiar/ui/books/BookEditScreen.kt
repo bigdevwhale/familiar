@@ -285,7 +285,7 @@ private fun BookSection(label: Int, initiallyOpen: Boolean = false, content: @Co
             .clickable { open = !open }.padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(stringResource(label), style = UType.Button, modifier = Modifier.weight(1f))
+        Text(stringResource(label), style = UType.Button.copy(color = U.c.ink), modifier = Modifier.weight(1f))
         Text(if (open) "−" else "+", style = UType.Strong.copy(color = U.c.accent))
     }
     if (open) content()

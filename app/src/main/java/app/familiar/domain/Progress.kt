@@ -112,6 +112,7 @@ class Stats(
     val romance: Int = finished.count { it.genre == Genre.ROMANCE.name }
     val mysteries: Int = finished.count { it.genre == Genre.MYSTERY.name }
     val adventures: Int = finished.count { it.genre == Genre.ADVENTURE.name }
+    val comics: Int = finished.count { Genre.comics(it.genre, it.sub) }
 
     /** Books of a hundred pages or more read from the first sitting to the last in one day: the hare's sprints. */
     val sprints: Int = run {
@@ -226,6 +227,8 @@ object Unlocks {
     const val BUMBLEBEE_LINES = 3
     const val BOWERBIRD_THINGS = 3
     const val BAT_DUSKS = 5
+    /** The hero of 1.28 (#150). */
+    const val JUMPER_COMICS = 1
 
     /** A poem, or a book on paper or screen shorter than [PIXIE_PAGES] pages. */
     fun little(genre: String, pages: Int, audio: Boolean): Boolean = genre == Genre.POETRY.name || (!audio && pages in 1 until PIXIE_PAGES)
@@ -271,6 +274,7 @@ object Unlocks {
         if (s.figurines >= BOWERBIRD_THINGS) out += Species.BOWERBIRD
         if (s.reborn >= 1) out += Species.WEREWOLF
         if (s.dusks >= BAT_DUSKS) out += Species.BAT
+        if (s.comics >= JUMPER_COMICS) out += Species.JUMPER
         return out
     }
 
@@ -314,6 +318,7 @@ object Unlocks {
         Species.BOWERBIRD -> s.figurines.coerceAtMost(BOWERBIRD_THINGS) to BOWERBIRD_THINGS
         Species.WEREWOLF -> s.reborn.coerceAtMost(1) to 1
         Species.BAT -> s.dusks.coerceAtMost(BAT_DUSKS) to BAT_DUSKS
+        Species.JUMPER -> s.comics.coerceAtMost(JUMPER_COMICS) to JUMPER_COMICS
         else -> s.finished.size.coerceAtMost(STARTERS_BOOKS) to STARTERS_BOOKS
     }
 }
@@ -425,6 +430,8 @@ object Mana {
         val dusk: Boolean = false,
         /** The book is of another form than the familiar's own (or the one it leans to, before it has one). */
         val otherForm: Boolean = false,
+        /** The book is a comic or manga ([Genre.comics]). */
+        val comics: Boolean = false,
     )
 
     private fun loves(sp: Species, s: Sitting): Boolean = when (sp) {
@@ -467,6 +474,7 @@ object Mana {
         Species.BOWERBIRD -> s.shelved
         Species.WEREWOLF -> s.otherForm
         Species.BAT -> s.dusk
+        Species.JUMPER -> s.comics
         Species.MIMIC, Species.SLIME -> false
     }
 

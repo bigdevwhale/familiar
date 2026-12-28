@@ -12,14 +12,21 @@ enum class Genre(val argb: Long, val mood: Mood) {
     HISTORY(0xFFA4673E, Mood.NONE),
     NONFICTION(0xFF4E9A69, Mood.NONE),
     POETRY(0xFFC27FD0, Mood.HEARTS),
+    /** Comics, manga and other books in pictures (#150). */
+    COMICS(0xFFF0B429, Mood.STARS),
     OTHER(0xFF8C8577, Mood.NONE);
 
     companion object {
         fun of(name: String): Genre = entries.firstOrNull { it.name == name } ?: OTHER
 
         /** Genres that grow a tail, nine of them at most. «Other» and own genres standing alone grow one too, a grey one, and it
-         *  is the first to give way when all ten are read (#137). */
+         *  is the first to give way when more are read (#137). */
         val tails = entries.toList()
+
+        private val DRAWN = Regex("комикс|манг|манхв|маньхуа|графич|comic|manga|manhwa|manhua|graphic novel|bande dess", RegexOption.IGNORE_CASE)
+
+        /** Told in pictures: of the genre of comics, or of a genre the reader made for them before there was one (#150). */
+        fun comics(genre: String, sub: String): Boolean = genre == COMICS.name || DRAWN.containsMatchIn(sub)
     }
 }
 
@@ -36,7 +43,8 @@ enum class Species(val starter: Boolean) {
     PIXIE(false), RAVEN(false), SPHINX(false), OWLET(false),
     WISP(false), LOVEBIRDS(false), FERRET(false), KRAKEN(false), HARE(false), SLOTH(false),
     TOAD(false), MOUSE(false), RACCOON(false), MYNA(false), YETI(false), TORTOISE(false),
-    CHAMELEON(false), SPIDER(false), BUMBLEBEE(false), BOWERBIRD(false), WEREWOLF(false), BAT(false);
+    CHAMELEON(false), SPIDER(false), BUMBLEBEE(false), BOWERBIRD(false), WEREWOLF(false), BAT(false),
+    JUMPER(false);
 
     companion object {
         fun of(name: String): Species = entries.firstOrNull { it.name == name } ?: MIMIC
@@ -116,7 +124,7 @@ enum class Form(val argb: Long, vararg val genres: Genre) {
     SHADOW(0xFF5B3F86, Genre.MYSTERY, Genre.HORROR),
     BLOOM(0xFFE47FA6, Genre.ROMANCE, Genre.POETRY),
     SAGE(0xFFC9A04A, Genre.CLASSIC, Genre.HISTORY, Genre.NONFICTION),
-    WILD(0xFF5FA85A, Genre.ADVENTURE, Genre.OTHER);
+    WILD(0xFF5FA85A, Genre.ADVENTURE, Genre.COMICS, Genre.OTHER);
 
     companion object {
         fun of(name: String): Form = entries.firstOrNull { it.name == name } ?: NONE

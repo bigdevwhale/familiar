@@ -170,6 +170,20 @@ FAMILIARS = {
            "wings like a blanket. Young: holding a small orange paper lantern. Adult: wings half open, the lantern "
            "and a tiny striped scarf. Ancient: a dusk-blue cape with small gold stars, a crescent moon charm on a "
            "cord and a glowing amber lantern.",
+    # The hero spider of 2026-12-26, for comics and manga (#150). Not a copy of anybody's hero: his own colours.
+    "jumper": "A little jumping spider who is a comic-book superhero, cute and never scary, and clearly NOT any "
+              "existing superhero. Drawn in the reference's visible chunky square pixels with stair-stepped edges, not "
+              "smooth illustration lines. A round plush body in soft teal-blue fur with a cream belly. Only two eyes (no "
+              "extra eyes), no fangs, no web pattern, no emblem, nothing red, no hands with fingers. LEGS: EXACTLY EIGHT "
+              "short, stubby, fuzzy legs in every one of the four drawings, count them: four on the left side and four on "
+              "the right side, never more. A leg that holds something or rests on the hip is ONE OF the eight, not an "
+              "extra arm. Baby: tiny and round, no mask, a small mustard-yellow kerchief tied round the neck. Young: a "
+              "short mustard-yellow cape and a thin light mustard-yellow domino mask round the eyes; the dark round eyes "
+              "stand out clearly on the light mask. Adult: the same light mask and a longer cape behind the body, the "
+              "uppermost leg of each side resting on its hip in a hero's pose, the other three of each side on the "
+              "ground. Ancient: a grand cape with a gold clasp, the light mask, the uppermost left leg raised with an "
+              "ink brush in it, the uppermost right leg on the hip, the other three of each side on the ground; "
+              "nothing beside it.",
 }
 
 EGGS = (
@@ -205,6 +219,39 @@ EGGS_6 = (
     "over it; 3) an egg with honey-yellow and dark brown stripes; 4) a glossy deep blue egg with a small twig and a "
     "blue bead on it; 5) a silver-grey fluffy egg with a pale crescent moon; 6) a dusky brown egg with two small "
     "folded wing shapes and an orange dusk band."
+)
+
+# The hero spider's, alone (art/eggs/eggs_7.png).
+EGGS_7 = (
+    "ONE egg alone in the middle of the picture, standing upright, exactly in the shape, proportions and pixel size of "
+    "the eggs of the reference sheet. No face on it. A deep teal-blue egg with an orange band of zigzag lightning round "
+    "the middle, and a tiny mustard-yellow cape tied round its top with a small knot, hanging down at the back so that it "
+    "shows at both sides. Nothing on it may look like eyes, a mask or a face."
+)
+
+# What a genre added later needs besides its familiar (#150): (folder, reference, prompt without the style).
+GENRE = {
+    "find_ink_brush": ("finds", "find_quill.png",
+        "ONE small keepsake alone in the middle of the picture, drawn like the reference, filling most of it: a Japanese "
+        "ink brush with a short bamboo handle and a black wet tip, lying diagonally, with one round black ink drop."),
+    "badges_11": ("badges", "badges_10.png",
+        "ONE small emblem alone in the middle of the picture: a simple, bold object that reads at a glance when shrunk "
+        "to a tiny icon: a jagged yellow comic-book burst shape with an orange rim and a small white speech balloon "
+        "over it. Only the object itself: no medal, no ring, no ribbon."),
+    "dream_comics": ("dreams", "dream_poetry.png", None),
+}
+DREAM_COMICS = (
+    "Cosy pixel art in exactly the style, size (3:2) and level of detail of the attached reference picture; it fills the "
+    "WHOLE picture, no magenta, no frame, no text, no letters. A dream after reading comics and manga: quiet night "
+    "rooftops of a small old town under a big pale moon, the sky divided into three slanting comic panels by thin cream "
+    "gutters, each panel a different time of night (indigo, violet, warm dusk orange), a few round paper lanterns, "
+    "a mustard-yellow cape caught on a chimney and waving in the wind. No people, no animals. Calm, few details."
+)
+BACKDROP = (
+    "A soft, quiet photograph in portrait format (1:2), natural window light, shallow depth of field, muted warm colours: "
+    "a few worn paperback comics and manga stacked on a wooden table, seen from the side by their page edges and spines, "
+    "an ink brush and a small dish of black ink beside them, a dim blurred room behind. Nothing readable: no text, no "
+    "letters, no pictures of characters. No people. Calm and simple."
 )
 
 PIECE = (
@@ -439,6 +486,12 @@ def jobs():
     out.append(Job("eggs_4", "eggs", os.path.join(ART, "eggs", "eggs_4.png"), os.path.join(ART, "eggs", "eggs_1.png"), STYLE + EGGS_4))
     out.append(Job("eggs_5", "eggs", os.path.join(ART, "eggs", "eggs_5.png"), os.path.join(ART, "eggs", "eggs_1.png"), STYLE + EGGS_5))
     out.append(Job("eggs_6", "eggs", os.path.join(ART, "eggs", "eggs_6.png"), os.path.join(ART, "eggs", "eggs_1.png"), STYLE + EGGS_6))
+    out.append(Job("eggs_7", "eggs", os.path.join(ART, "eggs", "eggs_7.png"), os.path.join(ART, "eggs", "eggs_6.png"), STYLE + EGGS_7))
+    for name, (folder, ref, what) in GENRE.items():
+        out.append(Job(name, "genre", os.path.join(ART, folder, name + ".png"), os.path.join(ART, folder, ref),
+                       DREAM_COMICS if what is None else STYLE + what))
+    out.append(Job("comics", "genre", os.path.join(ART, "backdrops", "comics.png"),
+                   os.path.join(ROOT, "app", "src", "main", "assets", "backdrops", "classic.jpg"), BACKDROP))
     for name, what in ROOM.items():
         out.append(Job(name, "room", os.path.join(ART, "room", name + ".png"), os.path.join(ART, "room", "armchair.png"), STYLE + PIECE + what))
     for name, (what, day, night) in DENS.items():
@@ -506,7 +559,7 @@ def main():
     again, dry = "--again" in sys.argv, "--dry" in sys.argv
     all_jobs = jobs()
     if not args:
-        for group in ("familiars", "eggs", "room", "shelf", "badges", "garlands", "woods", "walls"):
+        for group in ("familiars", "eggs", "room", "shelf", "badges", "garlands", "woods", "walls", "genre"):
             mine = [j for j in all_jobs if j.group == group]
             missing = [j.name for j in mine if not os.path.exists(j.target)]
             print(f"{group}: {len(mine) - len(missing)} of {len(mine)} drawn" + (", missing: " + ", ".join(missing) if missing else ""))
@@ -525,7 +578,7 @@ def main():
             print(job.prompt, "\n  reference:", os.path.relpath(job.ref, ROOT), "\n")
         elif not draw(job):
             failed.append(job.name)
-    if dry:
+    if dry or "--no-cut" in sys.argv:
         return
     # Cut whatever is there for the app.
     groups = {j.group for j in todo}

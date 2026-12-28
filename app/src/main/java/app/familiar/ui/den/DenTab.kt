@@ -353,6 +353,7 @@ fun dreamText(g: Genre, name: String): String = stringResource(
         Genre.HISTORY -> R.string.dream_history
         Genre.NONFICTION -> R.string.dream_nonfiction
         Genre.POETRY -> R.string.dream_poetry
+        Genre.COMICS -> R.string.dream_comics
         Genre.OTHER -> R.string.dream_other
     }, name,
 )

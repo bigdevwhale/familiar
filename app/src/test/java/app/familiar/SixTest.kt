@@ -40,7 +40,7 @@ class SixTest {
 
     @Test
     fun noneOfThemComesForNothing() {
-        assertEquals(six, Species.entries.takeLast(6))
+        assertEquals(six, Species.entries.filter { it != Species.JUMPER }.takeLast(6))
         assertTrue(stats().unlocked.none { it in six })
     }
 

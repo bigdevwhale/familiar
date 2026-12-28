@@ -35,6 +35,7 @@ class AppContainer(private val context: Context) {
         Alarms.reschedule(context)
         DenWidget.refresh(context)
         app.familiar.widget.ReadingWidget.refresh(context)
+        app.familiar.widget.QuoteWidget.refresh(context)
     }
 }
 

@@ -132,7 +132,7 @@
     <string name="book_edit">Книга</string>
     <string name="from_shelf">Выбрать с полки</string>
     <string name="bestiary">Бестиарий</string>
-    <string name="bestiary_text">На этих страницах живёт сорок один фамильяр. Читай, и они придут к тебе один за другим, яйцами. Читаешь всегда с одним; остальные отдыхают в логове со всем, что успели съесть.</string>
+    <string name="bestiary_text">На этих страницах живут сорок два фамильяра. Читай, и они придут к тебе один за другим, яйцами. Читаешь всегда с одним; остальные отдыхают в логове со всем, что успели съесть.</string>
     <string name="bestiary_note">Мана достаётся тому, с кем ты читаешь. Сменить можно когда угодно.</string>
     <string name="with_you">с тобой</string>
     <string name="egg_waiting">Яйцо ждёт тебя</string>
@@ -376,7 +376,7 @@
     <string name="wr_desc">Книга, которую вы читаете, и сколько осталось</string>
     <string name="wr_label">ЧИТАЮ СЕЙЧАС</string>
     <string name="wr_none">Пока ничего не читаете</string>
-    <string name="wr_none_sub">Начните книгу – и она появится здесь</string>
+    <string name="wr_none_sub">Начни книгу – и она появится здесь</string>
     <string name="wr_pages">стр. %1$d из %2$d · %3$d%%</string>
     <string name="wr_page">стр. %1$d</string>
     <string name="wr_minutes">прослушано %1$d%%</string>
@@ -429,9 +429,9 @@
     <string name="tie_rival">Соперники</string>
     <string name="tie_enemy">Вражда</string>
     <string name="tie_other">Другое</string>
-    <string name="people_focus">Связи: %1$s · нажмите ещё раз, чтобы открыть</string>
-    <string name="people_focus_hint">Нажмите на персонажа, чтобы увидеть его связи</string>
-    <string name="people_ego_hint">Нажмите на соседа, чтобы перейти к нему, на центр – чтобы открыть</string>
+    <string name="people_focus">Связи: %1$s · нажми ещё раз, чтобы открыть</string>
+    <string name="people_focus_hint">Нажми на персонажа, чтобы увидеть его связи</string>
+    <string name="people_ego_hint">Сосед – перейти к нему, центр – открыть</string>
     <string name="people_alone">У персонажа %1$s пока нет связей</string>
     <string name="people_tab">Персонажи</string>
     <string name="book_notes_later">Цитаты появятся, когда начнёте читать.</string>
@@ -1559,7 +1559,7 @@
     <string name="decor_elsewhere">уже на полке</string>
     <string name="subgenre_line">Поджанр: %s</string>
     <string name="genres_mine">Мои жанры</string>
-    <string name="genres_mine_text">Переименуйте жанр или удалите его. Книги из него останутся – в жанре, в который он входил.</string>
+    <string name="genres_mine_text">Переименуй жанр или удали его. Книги из него останутся – в жанре, в который он входил.</string>
     <string name="genres_standalone">Сами по себе</string>
     <string name="genre_no_books">нет книг</string>
     <string name="subgenre_delete_title">Удалить поджанр «%s»?</string>
@@ -1804,4 +1804,36 @@
     <string name="person_shared">Во всех книгах цикла</string>
     <string name="person_shared_on">Виден в каждом томе цикла «%1$s»</string>
     <string name="person_shared_off">Пока только в этой книге</string>
+
+    <!-- 1.28: comics and manga, both-way bonds, bonds of one's own, the wide map, the quote widget -->
+    <string name="g_comics">Комиксы и манга</string>
+    <string name="sp_jumper">Паук-супергерой</string>
+    <string name="lore_jumper">Маска, плащ и восемь лап. Прыгает из кадра в кадр и всегда успевает к последней странице.</string>
+    <string name="loves_jumper" formatted="false">комиксы и манга (+50%)</string>
+    <string name="how_jumper">Дочитай комикс или мангу.</string>
+    <string name="tk_ink_brush">Кисть для туши</string>
+    <string name="tkt_ink_brush">Последний кадр ещё не высох.</string>
+    <string name="dream_comics">%s бежит по крышам из кадра в кадр и ловит свой плащ.</string>
+    <string name="prophecy_comics">Разглядывай каждый кадр: главное часто спрятано в углу.</string>
+    <string name="cover_turn">Повернуть</string>
+    <string name="bond_mutual">Взаимно</string>
+    <string name="bond_mutual_on">В обе стороны: %1$s ↔ %2$s</string>
+    <string name="bond_mutual_off">Только в одну сторону: %1$s → %2$s</string>
+    <string name="tie_own">Своя связь</string>
+    <string name="tie_look">Значок и цвет</string>
+    <string name="tie_default">Как у вида связи</string>
+    <string name="tie_rename">Переименовать связь</string>
+    <string name="tie_delete">Удалить связь из списка</string>
+    <string name="tie_delete_q">Слова «%1$s» и свой значок исчезнут у всех, кого так связали. Сами связи останутся.</string>
+    <string name="map_close">Закрыть</string>
+    <string name="map_open">На весь экран</string>
+    <string name="map_title">Кто кому кто</string>
+    <string name="map_hint">Портреты можно двигать пальцем. Щипок меняет масштаб.</string>
+    <string name="map_fit">Показать всех</string>
+    <string name="map_tidy">Расставить заново</string>
+    <string name="map_tidy_q">Портреты вернутся на места, которые подберёт приложение. Связи не изменятся.</string>
+    <string name="map_tidy_do">Расставить</string>
+    <string name="wq_name">Цитаты</string>
+    <string name="wq_desc">Цитата дня из твоего альбома: избранные, а если их нет – любые</string>
+    <string name="wq_none">Выпиши из книги первую цитату – и она появится здесь</string>
 </resources>

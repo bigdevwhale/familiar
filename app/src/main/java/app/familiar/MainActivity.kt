@@ -21,8 +21,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
+    /** Where a widget asked to go ([OPEN]); null once gone there. */
+    private val asked = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        asked.value = intent.getStringExtra(OPEN)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) asked.value = intent?.getStringExtra(OPEN)
         // A ritual in progress keeps the screen awake while the app is in front.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -42,7 +51,10 @@ class MainActivity : AppCompatActivity() {
             }
             FamiliarTheme(dark) {
                 // Wait for settings so the theme doesn't flash light-then-dark.
-                if (settings != null) FamiliarRoot(settings = settings!!, dim = ::dim)
+                if (settings != null) {
+                    val to by asked.collectAsStateWithLifecycle()
+                    FamiliarRoot(settings = settings!!, dim = ::dim, asked = to, went = { asked.value = null })
+                }
             }
         }
     }
@@ -55,6 +67,11 @@ class MainActivity : AppCompatActivity() {
     override fun onStop() {
         app.familiar.notify.CandleBell.front = false
         super.onStop()
+    }
+
+    companion object {
+        const val OPEN = "open"
+        const val QUOTES = "quotes"
     }
 
     /** Screen almost dark while the phone lies face down during a ritual. */

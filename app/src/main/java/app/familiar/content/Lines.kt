@@ -272,6 +272,10 @@ object Lines {
             State.HUNGRY to listOf("{n} waits for dusk at the window. Read with it then?", "{n} lights its paper lantern."),
             State.FED to listOf("{n} flutters round the lamp, very pleased.", "{n} wraps up in its wings like a blanket and dozes."),
         ),
+        Species.JUMPER to mapOf(
+            State.HUNGRY to listOf("{n} straightens its cape. Somewhere a page needs turning!", "{n} lands from the ceiling in a hero's pose. No one looked. Again?"),
+            State.FED to listOf("{n} has saved the day. To be continued…", "{n} rereads the best panel with all eight legs crossed."),
+        ),
     )
 
     private val RU: Map<Species, Map<State, List<String>>> = mapOf(
@@ -439,6 +443,10 @@ object Lines {
         Species.BAT to mapOf(
             State.HUNGRY to listOf("{n} ждёт сумерек у окна. Почитаем тогда?", "{n} зажигает бумажный фонарик."),
             State.FED to listOf("{n} кружит у лампы: как же хорошо!", "{n} заворачивается в крылья, как в плед, и дремлет."),
+        ),
+        Species.JUMPER to mapOf(
+            State.HUNGRY to listOf("{n} поправляет плащ. Где-то ждёт непрочитанная страница!", "{n} прыгает с потолка в геройскую позу. Никто не смотрел. Ещё раз?"),
+            State.FED to listOf("{n} спасает день. Продолжение следует…", "{n} пересматривает лучший кадр, скрестив все восемь лап."),
         ),
     )
 }

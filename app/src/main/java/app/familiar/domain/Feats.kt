@@ -52,6 +52,7 @@ enum class Feat(val group: FeatGroup, vararg val steps: Int) {
     HISTORY(FeatGroup.SHELF, 1, 5, 15),
     NONFICTION(FeatGroup.SHELF, 1, 5, 15),
     POETRY(FeatGroup.SHELF, 1, 5, 15),
+    COMICS(FeatGroup.SHELF, 1, 5, 15),
     SERIES(FeatGroup.SHELF, 1, 3, 10),
     AUTHOR(FeatGroup.SHELF, 3, 5, 10),
     AUTHORS(FeatGroup.SHELF, 10, 50),
@@ -65,7 +66,7 @@ enum class Feat(val group: FeatGroup, vararg val steps: Int) {
     OWN(FeatGroup.SHELF, 1, 5),
     LIBRARY(FeatGroup.SHELF, 50, 200, 500),
 
-    PETS(FeatGroup.FAMILIARS, 3, 7, 14, 23, 35, 41),
+    PETS(FeatGroup.FAMILIARS, 3, 7, 14, 23, 35, 41, 42),
     GROWN(FeatGroup.FAMILIARS, 1, 5, 10),
     ANCIENT(FeatGroup.FAMILIARS, 1, 3, 7),
     FORMS(FeatGroup.FAMILIARS, 1, 3, 5),
@@ -75,10 +76,10 @@ enum class Feat(val group: FeatGroup, vararg val steps: Int) {
     COMPANION(FeatGroup.FAMILIARS, 1),
     GUESTS(FeatGroup.FAMILIARS, 1, 5),
 
-    FINDS(FeatGroup.DEN, 5, 15, 25),
+    FINDS(FeatGroup.DEN, 5, 15, 25, 26),
     SEASONAL(FeatGroup.DEN, 1, 5),
     TREASURE(FeatGroup.DEN, 25, 100),
-    DREAMS(FeatGroup.DEN, 1, 6, 11),
+    DREAMS(FeatGroup.DEN, 1, 6, 11, 12),
     FURNITURE(FeatGroup.DEN, 1, 8, 16, 28, Item.entries.size),
     QUESTS(FeatGroup.DEN, 1, 10, 30),
     ITEMS(FeatGroup.DEN, 1, 10);
@@ -174,7 +175,7 @@ object Feats {
                 Feat.YEAR_GOAL -> if (d.yearGoal > 0 && Year(s, s.today.year).books.size >= d.yearGoal) 1 else 0
 
                 Feat.GENRES -> s.genresFinished.count { it != Genre.OTHER }
-                Feat.FANTASY, Feat.SCIFI, Feat.MYSTERY, Feat.HORROR, Feat.ROMANCE, Feat.ADVENTURE, Feat.CLASSIC, Feat.HISTORY, Feat.NONFICTION, Feat.POETRY ->
+                Feat.FANTASY, Feat.SCIFI, Feat.MYSTERY, Feat.HORROR, Feat.ROMANCE, Feat.ADVENTURE, Feat.CLASSIC, Feat.HISTORY, Feat.NONFICTION, Feat.POETRY, Feat.COMICS ->
                     s.finished.count { it.genre == f.name }
                 Feat.SERIES -> Series.all(s.books).count { it.complete }
                 Feat.AUTHOR -> authors.maxOfOrNull { it.value.size } ?: 0

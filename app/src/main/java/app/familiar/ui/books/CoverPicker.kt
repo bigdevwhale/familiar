@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.RotateRight
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,6 +46,10 @@ fun CoverPicker(title: String, genre: Genre, cover: String, argb: Long? = null, 
             SoftButton(stringResource(R.string.cover_pick), {
                 pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Image)
+            // A photo that lies on its side is stood up by hand (#171).
+            if (cover.isNotBlank()) SoftButton(stringResource(R.string.cover_turn), {
+                scope.launch { Covers.quarter(context, cover)?.let(onCover) }
+            }, Modifier.fillMaxWidth(), icon = Icons.Rounded.RotateRight)
             if (cover.isNotBlank()) SoftButton(stringResource(R.string.cover_remove), { onCover("") }, Modifier.fillMaxWidth(), color = U.c.muted, soft = U.c.surface2)
         }
     }

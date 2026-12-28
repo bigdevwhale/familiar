@@ -35,6 +35,14 @@ class Cast(val people: List<Person>, val bonds: List<Bond>) {
             })
         }
 
+        /** The same kind of bond in the same words, whoever it is between. */
+        fun sameTie(a: Bond, b: Bond) = a.kind == b.kind && a.label.trim().equals(b.label.trim(), ignoreCase = true)
+
+        /** Kinds of bond in the reader's own words, one bond of each to copy from, the commonest first (#166). */
+        fun ownTies(bonds: List<Bond>): List<Bond> = bonds.filter { it.label.isNotBlank() }
+            .groupBy { it.kind to it.label.trim().lowercase() }.values
+            .sortedByDescending { it.size }.map { same -> same.firstOrNull { it.icon.isNotBlank() || it.argb != 0L } ?: same.first() }
+
         private fun volumes(book: Book, books: List<Book>) = books.filter { sameCycle(it, book) }.map { it.id }.toSet()
 
         /**

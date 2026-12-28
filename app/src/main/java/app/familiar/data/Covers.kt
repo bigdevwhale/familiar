@@ -179,7 +179,7 @@ object Covers {
             while (side / sample > 1280) sample *= 2
             val image = resolver.openInputStream(uri)!!.use {
                 BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
-            } ?: return@runCatching null
+            }?.let { upright(context, uri, it) } ?: return@runCatching null
             val bytes = java.io.ByteArrayOutputStream().use {
                 check(image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
                 it.toByteArray()
@@ -201,10 +201,48 @@ object Covers {
             val bmp = context.contentResolver.openInputStream(uri)!!.use {
                 BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
             } ?: return@runCatching null
-            val dir = File(context.filesDir, "covers").apply { mkdirs() }
-            val out = File(dir, "own-${System.currentTimeMillis()}.jpg")
-            out.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, it) }
-            LOCAL + out.path
+            keep(context, upright(context, uri, bmp))
+        }.getOrNull()
+    }
+
+    private fun keep(context: Context, bmp: android.graphics.Bitmap): String {
+        val dir = File(context.filesDir, "covers").apply { mkdirs() }
+        val out = File(dir, "own-${System.currentTimeMillis()}.jpg")
+        out.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, it) }
+        return LOCAL + out.path
+    }
+
+    /** [bmp], read from [uri], the way it was meant to be seen: a camera writes a tall photo lying down, with a mark of how to turn it (#171). */
+    fun upright(context: Context, uri: android.net.Uri, bmp: android.graphics.Bitmap): android.graphics.Bitmap {
+        val mark = runCatching {
+            context.contentResolver.openInputStream(uri)!!.use {
+                android.media.ExifInterface(it).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL)
+            }
+        }.getOrDefault(android.media.ExifInterface.ORIENTATION_NORMAL)
+        return turned(bmp, mark)
+    }
+
+    /** [bmp] turned and mirrored by a photo's orientation mark. */
+    internal fun turned(bmp: android.graphics.Bitmap, mark: Int): android.graphics.Bitmap {
+        val m = android.graphics.Matrix()
+        when (mark) {
+            android.media.ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> m.setScale(-1f, 1f)
+            android.media.ExifInterface.ORIENTATION_ROTATE_180 -> m.setRotate(180f)
+            android.media.ExifInterface.ORIENTATION_FLIP_VERTICAL -> m.setScale(1f, -1f)
+            android.media.ExifInterface.ORIENTATION_TRANSPOSE -> { m.setRotate(90f); m.postScale(-1f, 1f) }
+            android.media.ExifInterface.ORIENTATION_ROTATE_90 -> m.setRotate(90f)
+            android.media.ExifInterface.ORIENTATION_TRANSVERSE -> { m.setRotate(-90f); m.postScale(-1f, 1f) }
+            android.media.ExifInterface.ORIENTATION_ROTATE_270 -> m.setRotate(270f)
+            else -> return bmp
+        }
+        return android.graphics.Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+    }
+
+    /** The cover [url] turned a quarter clockwise, as a picture of its own; null if it isn't on the phone (#171). */
+    suspend fun quarter(context: Context, url: String): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            val bmp = bytes(context, url)?.let { BitmapFactory.decodeByteArray(it, 0, it.size) } ?: return@runCatching null
+            keep(context, turned(bmp, android.media.ExifInterface.ORIENTATION_ROTATE_90))
         }.getOrNull()
     }
 
